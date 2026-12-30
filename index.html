@@ -261,6 +261,22 @@ select{min-height:44px;border-radius:10px;border:2px solid #c9a86f;background:#3
 .resHp i{position:absolute;left:0;top:0;bottom:0;background:#78cd6e}
 .resHp span{position:absolute;inset:0;display:grid;place-items:center;font-size:9.5px;font-weight:900;
  color:#fffaf0;text-shadow:0 1px 2px rgba(0,0,0,.85);white-space:nowrap;letter-spacing:-.03em}
+/* 종합 전투력 (작업자: 그늘이 직접): 강함 정도를 한 숫자로 보여준다.
+   큰 숫자는 fmt가 K→M→B→T→Q 순으로 줄여 카드가 길어지지 않는다 */
+.resPower{margin:2px 1px 4px;padding:2.5px 2px;background:rgba(74,53,28,.72);
+ border:1px solid rgba(255,217,104,.55);border-radius:4px;
+ font-size:clamp(9px,2.45vw,13px);font-weight:900;color:#ffe9a8;white-space:nowrap;
+ letter-spacing:-.03em;text-shadow:0 1.5px 2px rgba(0,0,0,.85)}
+.resPower b{color:#fff6d8}
+.villagePower{display:flex;align-items:center;justify-content:center;gap:7px;
+ margin:0 0 8px;padding:7px 10px;background:linear-gradient(180deg,#4a351c,#34251a);
+ border:1.5px solid #c4a470;border-radius:9px;color:#ffe9a8;
+ font-size:14px;font-weight:900;white-space:nowrap}
+.villagePower b{color:#fff6d8;font-size:17px}
+.charPower{margin-top:8px;padding:9px 6px;background:linear-gradient(180deg,#4a351c,#34251a);
+ border:1.5px solid rgba(255,217,104,.7);border-radius:8px;color:#ffe9a8;
+ font-size:14px;font-weight:900;white-space:nowrap;text-align:center}
+.charPower b{color:#fff6d8;font-size:19px;margin-left:4px}
 .resBtns{display:flex;gap:5px}
 .resBtns .infoBtn{flex:1;min-height:36px;border-radius:7px;border:1.5px solid #d2c09c;background:#383028;
  color:#fff6e2;font-size:13.5px;font-weight:900;padding:0}
@@ -8609,9 +8625,11 @@ function sortedResidents(){
  if(residentSort===1)list.sort(function(a,b){return b.lv-a.lv});
  else if(residentSort===2)list.sort(function(a,b){return order.indexOf(b.rarity)-order.indexOf(a.rarity)||b.lv-a.lv});
  else if(residentSort===3)list.sort(function(a,b){return a.job<b.job?-1:a.job>b.job?1:b.lv-a.lv});
+ else if(residentSort===4)list.sort(function(a,b){
+  return residentStats(b).power-residentStats(a).power});
  return list;
 }
-var SORT_NAMES=['기본 순서','레벨순','등급순','직업순'];
+var SORT_NAMES=['기본 순서','레벨순','등급순','직업순','전투력순'];
 /* 주민 이름 줄(목록·상세 공통): ★ 이름 등급. 이름이 길어지면 아래
    fitResidentNames가 이 줄의 글자 크기를 줄여 카드 너비 안에 한 줄로 맞춘다 */
 function residentNameHtml(r){
@@ -9014,6 +9032,8 @@ function renderResidents(){
   '<button class="closeBtn" id="sheetClose" aria-label="닫기">✕</button></div>';
  var bodyHtml=assign?assignBoardHtml():!displayResidents.length?
   '<p>주민이 없습니다. 새 주민 창에서 생존자를 받아 주세요.</p>':
+  '<div class="villagePower">마을 종합 전투력 <b id="villagePowerVal">'+
+   fmt(totalCombatPower())+'</b></div>'+
   '<div class="gridRes">'+displayResidents.map(function(r,i){
    var hp=residentHp(r),st=residentStatus(r);
    return '<div class="resCard" data-rid="'+r.id+'" style="'+rarityVars(r)+
@@ -9027,6 +9047,7 @@ function renderResidents(){
      '<img'+residentSpriteClass(r)+' src="'+residentSprite(r)+'" alt="'+esc(r.name)+'"></div>'+
     '<div class="resHp"><i style="width:'+(hp[0]/hp[1]*100).toFixed(1)+'%"></i>'+
      '<span>'+fmt(hp[0])+'/'+fmt(hp[1])+'</span></div>'+
+    '<div class="resPower">전투력 <b>'+fmt(residentStats(r).power)+'</b></div>'+
     '<div class="resStatus'+statusClass(st)+'">'+esc(st)+'</div>'+
     '<div class="resBtns"><button class="infoBtn" data-info="'+i+'">정보</button>'+
      '<button class="locBtn" data-loc="'+i+'" aria-label="'+esc(r.name)+' 위치로 이동">◎</button></div></div>';
@@ -9063,16 +9084,28 @@ function residentStats(r){
  var def=Math.round((30+jobBase[1]*lv)*m*facDefMult(r)*rb*passiveMult(r,'def'));
  var intl=Math.round((20+jobBase[2]*lv)*m*rb*passiveMult(r,'int')*courageMult(r)*
   (traitIs(r,'sage')?1.12:1)*(partyTrait('blessed')?1.03:1));
- return{atk:atk,def:def,
-  crit:Math.round((8+lv*.4+passiveAdd(r,'critAdd')+facCritAdd(r)+
-   (traitIs(r,'vital-aim')?8:0))*10)/10,
-  critDmg:150+Math.round(lv*.6)+passiveAdd(r,'critDmgAdd')+
+ var crit=Math.round((8+lv*.4+passiveAdd(r,'critAdd')+facCritAdd(r)+
+   (traitIs(r,'vital-aim')?8:0))*10)/10;
+ var critDmg=150+Math.round(lv*.6)+passiveAdd(r,'critDmgAdd')+
    Math.round(gearStatTotal(r,'critDmg'))+Math.round((courageMult(r)-1)*100)+
-   (traitIs(r,'sharpshooter')?20:0),
-  spd:((0.95+lv*0.008)*(1+gearStatTotal(r,'atkSpd'))*traitAtkSpdMult(r)*courageMult(r)).toFixed(2),
+   (traitIs(r,'sharpshooter')?20:0);
+ var spd=(0.95+lv*0.008)*(1+gearStatTotal(r,'atkSpd'))*
+   traitAtkSpdMult(r)*courageMult(r);
+ /* 종합 전투력 (작업자: 그늘이 직접): 공격·방어·지능에 최대 체력과
+    치명타 기대값, 공격속도를 함께 반영한 강함 정도 숫자다.
+    표시는 fmt가 K→M→B→T→Q 순으로 줄인다 */
+ var critExpect=1+(crit/100)*Math.max(0,critDmg-100)/100;
+ var power=Math.round(((atk*9+def*7+intl*5)*critExpect*spd+
+   residentHp(r)[1]*.5)*1.35);
+ return{atk:atk,def:def,crit:crit,critDmg:critDmg,
+  spd:spd.toFixed(2),
   int:intl,
   mana:Math.round((120+lv*6)*rb*courageMult(r)),
-  power:Math.round((atk*9+def*7+intl*5)*1.35)};
+  power:power};
+}
+/* 마을 종합 전투력: 주민 전원의 종합 전투력 합계 */
+function totalCombatPower(){
+ return RESIDENTS.reduce(function(sum,r){return sum+residentStats(r).power},0);
 }
 /* 최대 체력은 레벨·등급·환생 보너스에서, 현재 체력은 맵 위
    엔티티의 체력 비율(hero.hp, 이름표 아래 체력바와 같은 값)에서 가져온다 */
@@ -9218,7 +9251,7 @@ function statRows(r){
  return [['atk','공격력',fmt(st.atk)],['def','방어력',fmt(st.def)],
   ['crit','치명타율',st.crit+'%'],['critDmg','치명타 피해',st.critDmg+'%'],
   ['spd','공격속도',st.spd],['int','지능',fmt(st.int)],
-  ['mana','마나',fmt(st.mana)],['power','전투력',fmt(st.power)]];
+  ['mana','마나',fmt(st.mana)],['power','종합 전투력',fmt(st.power)]];
 }
 /* 환생 구획: 현재 횟수(별 5개), 다음 조건, 얻는 것(능력치 +35%뿐),
    환생 버튼. 스킬 목록은 없다 — 스킬은 전직으로만 생긴다는 안내만 둔다.
@@ -9487,7 +9520,9 @@ function renderCharacter(){
      '%;background:#ed7037"></i><span>'+Math.round(r.hunger)+'/100</span></div></div>'+
    '<div class="gauge gExp"><label>경험치</label><div class="bar"><i style="width:'+expPct(r).toFixed(1)+
      '%;background:#78bef0"></i><span>'+expText(r)+'</span></div></div>'+
-   '<button class="moveBtn" id="charMove">위치로 이동</button></div>'+
+   '<button class="moveBtn" id="charMove">위치로 이동</button>'+
+   /* 종합 전투력은 주민 상세 창 아래 빈 공간에 둔다 (작업자: 그늘이 직접) */
+   '<div class="charPower">종합 전투력 <b>'+fmt(residentStats(r).power)+'</b></div></div>'+
    '<div class="charPanel">'+charPanelHtml(r)+'</div></div>';
  showSheet(headHtml+bodyHtml,'full','character');
  $('#charPrev').onclick=function(){rebirthConfirmId=null;releaseConfirmId=null;charIdx=(charIdx+displayResidents.length-1)%displayResidents.length;renderCharacter()};
@@ -9600,7 +9635,9 @@ function refreshResidentSheet(){
    var cls='resStatus'+statusClass(st);
    if(statusEl&&statusEl.className!==cls)statusEl.className=cls;
    setBar(card.querySelector('.resHp'),hp[0]/hp[1]*100,fmt(hp[0])+'/'+fmt(hp[1]));
+   setText(card.querySelector('.resPower b'),fmt(residentStats(r).power));
   });
+  setText($('#villagePowerVal'),fmt(totalCombatPower()));
   if(residentView==='assign')refreshAssignBoard();
  }else if(sheetView==='character'){
   var r=displayResidents[charIdx];if(!r)return;
@@ -9614,6 +9651,7 @@ function refreshResidentSheet(){
   setBar(sheet.querySelector('.gEnergy .bar'),r.energy,Math.round(r.energy)+'/100');
   setBar(sheet.querySelector('.gHunger .bar'),r.hunger,Math.round(r.hunger)+'/100');
   setBar(sheet.querySelector('.gExp .bar'),expPct(r),expText(r));
+  setText(sheet.querySelector('.charPower b'),fmt(residentStats(r).power));
   if(charTab==='정보')setText($('#donationBalance'),donationBalance(r));
   var rows={};
   statRows(r).forEach(function(row){rows[row[0]]=row[2]});
