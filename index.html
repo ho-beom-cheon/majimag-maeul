@@ -204,6 +204,14 @@ select{min-height:44px;border-radius:10px;border:2px solid #c9a86f;background:#3
  text-align:center;overflow:hidden;text-overflow:ellipsis}
 .resHead .count{flex:0 0 64px;text-align:center;white-space:nowrap;
  font-size:16px;margin-left:auto}
+/* 생존자 방문 (작업자: 코덱스) */
+[data-menu="residents"]{position:relative}
+[data-menu="residents"].hasVisitor::after{content:"";position:absolute;top:3px;right:15%;width:10px;height:10px;border-radius:50%;background:#ff604b;border:2px solid #391f16}
+#visitCard{display:flex;align-items:center;gap:7px;padding:8px;margin-bottom:9px;border:1px solid var(--rc,#806748);border-radius:8px;background:#251f1b;color:#ffe1a3;font-size:13px;flex-wrap:wrap}
+#visitCard img{width:40px;height:56px;object-fit:contain;image-rendering:pixelated}
+#visitCard span{flex:1;line-height:1.5}
+#visitCard button{padding:9px 7px;background:#514139;color:#fff2d5;border:1px solid #987957;border-radius:5px;font-size:13px}
+#visitCard #welcome{background:#36593d;border-color:#88af75}
 .gridRes{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
 .resCard{--rc:#a8a092;--top:#3a3630;--bot:#262320;position:relative;border:2px solid var(--rc);border-radius:10px;
  box-shadow:inset 0 0 0 2px #1d150e,inset 0 0 0 3.5px rgba(238,224,192,.7);
@@ -2581,19 +2589,22 @@ function ensureFirstAdvance(r){
 }
 function ensureAllFirstAdvance(){
  var changed=false;
- RESIDENTS.forEach(function(r){if(ensureFirstAdvance(r))changed=true});
+ founders.forEach(function(r){if(ensureFirstAdvance(r))changed=true});
  return changed;
 }
 var MAX_RESIDENTS=20; /* 주민 최대 인원(기존 한도): 목록·HUD 인원 표시(현재/최대) 기준 */
 var residentSort=0,residentView='list',displayResidents=RESIDENTS.slice(),charIdx=0,charTab='정보';
-RESIDENTS.forEach(function(r,ri){
+/* 기존 주민과 합류 주민의 장비·가방 초기화를 공유한다 (작업자: 코덱스) */
+var founders=RESIDENTS.slice();
+RESIDENTS.forEach(initResidentItems);
+function initResidentItems(r,ri){
  if(!r.equipPlus){r.equipPlus=EQUIP_SLOTS.map(function(_,i){return Math.max(0,Math.round(r.lv/6)-((i+ri)%3))})}
  if(!r.equipRarity){var order=['NORMAL','RARE','UNIQUE','EPIC','LEGEND'];
   var base=Math.max(0,order.indexOf(r.rarity)-1);
   r.equipRarity=EQUIP_SLOTS.map(function(_,i){return order[Math.min(order.length-1,base+((i+ri)%2))]})}
  r.equip=EQUIP_SLOTS.map(function(slot,i){return{slot:slot,rarity:r.equipRarity[i],plus:r.equipPlus[i]}});
  r.inventory=[]; /* 주민마다 자기 6x6 인벤토리 (옛 저장은 빈 인벤토리로 마이그레이션) */
-});
+}
 
 /* ---------- 레벨·환생·전직 (작업자: 그늘이 직접) ----------
    레벨 상한 Lv.100, Lv.100에서 수동 환생(최대 5회, 자동 환생 없음).
@@ -2633,7 +2644,7 @@ function rebirthMult(r){return 1+.35*(r.rebirth||0)}
    saveGame이 저장에 기록해 새로고침해도 유지된다 */
 function ensureMaxRebirthLevel(){
  var changed=false;
- RESIDENTS.forEach(function(r){
+ founders.forEach(function(r){
   if(r.rebirth!==REBIRTH_MAX||r.lv!==LEVEL_MAX||r.exp!==0)changed=true;
   r.rebirth=REBIRTH_MAX;r.lv=LEVEL_MAX;r.exp=0;
  });
@@ -4110,6 +4121,10 @@ function drawHeroTag(h){
  var headScale=Math.min(2.2,Math.max(1,.5/cam.s))*(tsc/CHAR_SCALE)*.82;
  var hx=soulOn?h.soulX:h.x,hy=soulOn?h.soulY+4*tsc:h.y-72; /* 표시 실높이 약 67px 머리 위 */
  var soulOpacity=soulOn?(h.soulT<200?h.soulT/200:1):1;
+ if(h===visitorBody){
+  drawTag(hx,hy,headScale,'생존자 · '+visitor.name,h.nameColor,'',0,false,1);
+  return;
+ }
  if(soulOn||h.state==='death')
   drawTag(hx,hy,headScale,h.resident.name,h.nameColor,'',0,false,
    soulOn?soulOpacity:h.opacity,undefined,soulOn);
@@ -4475,6 +4490,9 @@ function renderWorld(now){
   var pb=placed[i];
   if(pb.x>left-260&&pb.x<right+260&&pb.y>top-280&&pb.y<bottom+100)
    pushDyn(pb.y,1,pb);
+ }
+ if(visitorBody&&visitorBody.ready){
+  pushDyn(visitorBody.y,2,visitorBody);pushDyn(visitorBody.y+2,3,visitorBody);
  }
  if(window.heroes)for(i=0;i<heroes.length;i++){
   var h=heroes[i];if(!h.ready)continue;
@@ -7353,8 +7371,9 @@ var RESIDENT_JOB={leon:'knight',kar:'berserker',noa:'rogue',mira:'archer',serin:
 function residentSprite(r){
  var b=currentClassDef(r); /* 전직 주민은 현재 직업 character_master 초상 */
  return b?'assets/advance/'+b.id+'-master.webp'
+  :r.variant?'assets/residents/'+r.jobKey+'-variant-'+r.variant+'.webp'
   :'assets/residents/'+RESIDENT_JOB[r.id]+'-portrait-hq.webp'}
-function residentSpriteClass(r){return currentClassDef(r)?' class="advSprite"':''}
+function residentSpriteClass(r){return (r.variant||currentClassDef(r))?' class="advSprite"':''}
 function rarityVars(r){var s=RARITY_STYLE[r.rarity];
  return '--rc:'+s.rc+';--top:'+s.top+';--bot:'+s.bot+';--job:'+JOB_COLOR[r.job]}
 function sortedResidents(){
@@ -7593,6 +7612,71 @@ function bindAssignBoard(){
   });
  });
 }
+/* 생존자는 수락 전까지 렌더링만 한다. 방문 시각은 배속과 무관한 절대 시각이다 (작업자: 코덱스) */
+var visitor=null,visitorBody=null,nextVisit=0,lastRefused=null;
+var visitNames='아린 카엘 리오 로안 나엘 루엔 이안 시아 레아 유나 리엘 테오 세나 아델 로이 제나 라온 에린 니아 렌델 에단 노엘 리안 제이드 이리스 카일 로웬 레나 엘라 미엘 아론 벨라 다린 키라 엘린 로제 타린 오린 마엘 리아 유엘 루카 레이 라엘'.split(' ');
+function visitPick(list){return list[Math.floor(Math.random()*list.length)]}
+function newVisitor(){
+ var base=visitPick(founders),key=RESIDENT_JOB[base.id];
+ var names=visitNames.filter(function(name){
+  return (!lastRefused||name!==lastRefused.name)&&!RESIDENTS.some(function(r){return r.name===name})});
+ var variants=[1,2,3],unused=variants.filter(function(n){
+  return !RESIDENTS.some(function(r){return r.jobKey===key&&r.variant===n})});
+ var pool=unused.length?unused:variants;
+ if(lastRefused&&lastRefused.jobKey===key&&pool.length>1)
+  pool=pool.filter(function(n){return n!==lastRefused.variant});
+ var roll=Math.random()*1000;
+ return {name:visitPick(names),job:base.job,jobKey:key,trait:base.trait,variant:visitPick(pool),
+  rarity:roll<700?'NORMAL':roll<900?'RARE':roll<970?'UNIQUE':roll<995?'EPIC':roll<999?'LEGEND':'GOD'};
+}
+function validVisitor(d){
+ return d&&visitNames.indexOf(d.name)>=0&&[1,2,3].indexOf(d.variant)>=0&&
+  Object.hasOwn(RARITY_STYLE,d.rarity)&&founders.some(function(r){
+   return r.job===d.job&&RESIDENT_JOB[r.id]===d.jobKey});
+}
+function addResident(id,d){
+ var r={id:id,name:d.name,job:d.job,jobKey:d.jobKey,trait:d.trait,variant:d.variant,
+  rarity:d.rarity,lv:1,exp:0,rebirth:0,stage:0,branch:null,energy:100,assign:'forest'};
+ syncSub(r);initResidentItems(r,RESIDENTS.length);RESIDENTS.push(r);
+ return r;
+}
+function visitText(){
+ if(RESIDENTS.length>=MAX_RESIDENTS)return '마을이 가득 찼다';
+ var sec=Math.max(0,Math.ceil((nextVisit-Date.now())/1000));
+ return '다음 방문까지 '+Math.floor(sec/60)+'분 '+sec%60+'초';
+}
+function visitCard(){
+ var v=visitor;
+ if(!v)return '<div id="visitCard"><b>새 주민</b><span id="visitTime">'+visitText()+'</span></div>';
+ return '<div id="visitCard" style="'+rarityVars(v)+'"><img src="'+residentSprite(v)+'" alt="">'+
+  '<span>새 주민 · <b>'+esc(v.name)+'</b><br>'+esc(v.job)+' Lv.1 <b style="color:var(--rc)">'+v.rarity+'</b></span>'+
+  '<button id="welcome">받기</button><button id="dismissVisit">돌려보내기</button></div>';
+}
+function refreshVisit(){
+ visitorBody=visitor?makeHero(visitor,-1):null;
+ document.querySelector('[data-menu="residents"]').classList.toggle('hasVisitor',!!visitor);
+ document.getElementById('residentCountVal').textContent=RESIDENTS.length+'/'+MAX_RESIDENTS;
+ if(sheet.classList.contains('open')&&document.getElementById('visitCard'))renderResidents();
+}
+function checkVisit(){
+ if(visitor||RESIDENTS.length>=MAX_RESIDENTS)return;
+ if(Date.now()>=nextVisit){
+  visitor=newVisitor();lastRefused=null;refreshVisit();saveGame();
+ }else{
+  var el=document.getElementById('visitTime');
+  if(el)el.textContent=visitText();
+ }
+}
+function decideVisit(accept){
+ if(!visitor||RESIDENTS.length>=MAX_RESIDENTS)return;
+ if(accept){
+  var r=addResident('survivor-'+(RESIDENTS.length+1),visitor);
+  residentGoods(r);heroes.push(makeHero(r,heroes.length));
+ }else lastRefused=visitor;
+ visitor=null;
+ nextVisit=RESIDENTS.length>=MAX_RESIDENTS?0:Date.now()+(90+RESIDENTS.length*30)*1000;
+ refreshVisit();saveGame();
+}
 function renderResidents(){
  displayResidents=sortedResidents();
  /* 주민목록 창 안에서 목록/배치를 전환한다 (작업자: 그늘이 직접).
@@ -7608,7 +7692,7 @@ function renderResidents(){
   (assign?'':'<button class="tab" id="sortBtn">주민 정렬 · '+SORT_NAMES[residentSort]+'</button>')+
   '<span class="count">'+RESIDENTS.length+'/'+MAX_RESIDENTS+'명</span>'+
   '<button class="closeBtn" id="sheetClose" aria-label="닫기">✕</button></div>';
- var bodyHtml=assign?assignBoardHtml():
+ var bodyHtml=assign?assignBoardHtml():visitCard()+
   '<div class="gridRes">'+displayResidents.map(function(r,i){
    var hp=residentHp(r),st=residentStatus(r);
    return '<div class="resCard" data-rid="'+r.id+'" style="'+rarityVars(r)+
@@ -7631,6 +7715,10 @@ function renderResidents(){
   if(residentView===b.dataset.rview)return;
   residentView=b.dataset.rview;assignSel=null;renderResidents()}});
  if(assign){bindAssignBoard();startSyncTimer();return}
+ if(visitor){
+  $('#welcome').onclick=function(){decideVisit(true)};
+  $('#dismissVisit').onclick=function(){decideVisit(false)};
+ }
  $('#sortBtn').onclick=function(){
   residentSort=(residentSort+1)%SORT_NAMES.length;renderResidents();
   toast('주민 정렬 · '+SORT_NAMES[residentSort])};
@@ -8642,7 +8730,7 @@ HERO_JOBS.forEach(function(j){HERO_CFG[j.job]=j});
 /* 원거리 사거리(isoDist 단위): 이 안쪽이면 멈춰 쏘고, 너무 붙으면 거리부터 벌린다 */
 var RANGED_RANGE=360,RANGED_MIN=170,RANGED_STAND=300;
 /* 대열 오프셋: 인원수 기준 가운데를 0으로 잡아 입구·샘 앞에서 겹치지 않게 퍼진다 */
-function heroOff(h){return (h.index-(HERO_JOBS.length-1)/2)*34}
+function heroOff(h){return (h.index%HERO_JOBS.length-(HERO_JOBS.length-1)/2)*34}
 var heroes=[],knight=null,gameLast=0,heroesReduced=false;
 /* 부활의 샘: 마을 중앙 십자 길 교차점 한가운데 (작업자: 그늘이 직접).
    예전에는 교차점에서 남동쪽으로 비켜 있어(4096,2336) 십자 길
@@ -8737,6 +8825,7 @@ function loadHeroSheet(key,priority){
  st.img.fetchPriority=priority||'auto';
  var done=function(){
   if(st.loaded)return;st.loaded=true;
+  if(visitorBody&&visitorBody.pendingKey===key)applyHeroSheet(visitorBody,'idle',key);
   heroes.forEach(function(h){
    if(h.pendingKey===key&&h.pendingMotion)
     applyHeroSheet(h,h.pendingMotion,key);
@@ -8905,13 +8994,14 @@ function raidPriorityStep(h){
  }
 }
 function heroEntryCell(h){
- var i=h.index%3;
- if(h.destRegion==='deep_forest')return cellXY(50,49+h.index); /* 패드 남쪽에 퍼져 서고 동상(49,50)은 피한다 */
+ /* 진입 칸만 기존 여섯 자리를 순환하고 전투 기여도 인덱스는 유지한다 (작업자: 코덱스) */
+ var slot=h.index%HERO_JOBS.length,i=slot%3;
+ if(h.destRegion==='deep_forest')return cellXY(50,49+slot); /* 패드 남쪽에 퍼져 서고 동상(49,50)은 피한다 */
  if(h.destRegion==='frost')return cellXY(29+i,48); /* 동쪽 다리 착지 안쪽 */
  if(h.destRegion==='lava')return cellXY(15,30+i); /* 북쪽 다리 착지 안쪽, 동상(14,29) 회피 */
  if(h.destRegion==='demon')return cellXY(13,47+i); /* 패드 북쪽, 동상(15,50) 회피 */
- if(h.destRegion==='raid')return cellXY(28+h.index,14); /* 레이드 다리 착지 안쪽에 한 명씩 퍼져 선다 */
- return cellXY(47,28+h.index); /* 숲 입구 안쪽 칸에 한 명씩 퍼져 선다 */
+ if(h.destRegion==='raid')return cellXY(28+slot,14); /* 레이드 다리 착지 안쪽에 한 명씩 퍼져 선다 */
+ return cellXY(47,28+slot); /* 숲 입구 안쪽 칸에 한 명씩 퍼져 선다 */
 }
 /* 배치 이동 경로 (작업자: 그늘이 직접): 사냥터끼리 직접 걸어 넘어가지
    않고 항상 마을을 거친다. 숲·혹한·용암 구간은 그 구역+마을+다리 칸만,
@@ -9216,7 +9306,8 @@ function heroWaypointArrived(h){
 }
 function heroTakeDamage(h,dmg,src){
  if(!heroAlive(h))return;
- dmg=dmg/(0.75+h.resident.lv/28)/hallHpMult()/facHpMult(h.resident)/
+ /* 표시 체력과 같은 등급 배율로 실제 체력 소모를 보정한다 (작업자: 코덱스) */
+ dmg=dmg/RARITY_STYLE[h.resident.rarity].mult/(0.75+h.resident.lv/28)/hallHpMult()/facHpMult(h.resident)/
   reviveHpBonus(h)/facDefMult(h.resident)/
   ((1+.12*(h.resident.rebirth||0))*passiveMult(h.resident,'def'));
  dmg*=buffMult(h,'dtaken'); /* 방패 막기·수호의 맹세·광폭화·거대화 */
@@ -9743,10 +9834,9 @@ function applySpeedUI(){
  btn.classList.toggle('on',fast);
  btn.setAttribute('aria-pressed',fast?'true':'false');
 }
-function createHeroes(){
- preloadHeroSheets();
- HERO_JOBS.forEach(function(j,idx){
-  var res=RESIDENTS.filter(function(r){return r.id===j.residentId})[0]||RESIDENTS[0];
+/* 변형은 초상 전용이다. 맵은 직업 기본 모션 시트, 전직 후에는 전직 시트를 쓴다 (작업자: 코덱스) */
+function makeHero(res,idx){
+  var j=HERO_CFG[res.jobKey||RESIDENT_JOB[res.id]];
   var sc=RESIDENT_SCALE; /* 몸 배율: 셀 실높이 63px를 약 108px로 (6명 공통) */
   var tsc=j.tagScale||CHAR_SCALE; /* 이름표·그림자·충돌 배율(기존 크기 유지) */
   var cellH=128;
@@ -9770,10 +9860,20 @@ function createHeroes(){
    teleportT:0,teleportStage:'out',teleportDest:null,
    shownMotion:null,shownKey:null,shownFrames:1,pendingMotion:null,pendingKey:null,sheetImg:null,
    ready:false};
-  res.hero=h; /* 주민 데이터와 맵 엔티티를 서로 연결한다 */
-  heroes.push(h);
+  if(res.variant){
+   h.x=h.tx=h.stuckAnchorX=FOUNTAIN.reviveX+76;
+   h.y=h.ty=h.stuckAnchorY=FOUNTAIN.reviveY;
+  }
+  if(idx>=0)res.hero=h;
   setHeroMotion(h,'idle');
- });
+  return h;
+}
+function createHeroes(){
+ preloadHeroSheets();
+ /* 기존 맵 인덱스와 시작 좌표를 유지한다 (작업자: 코덱스) */
+ var roster=HERO_JOBS.map(function(j){return residentById(j.residentId)})
+  .concat(RESIDENTS.slice(founders.length));
+ roster.forEach(function(r,i){heroes.push(makeHero(r,i))});
  knight=heroes[0];
  /* 배속 토글: 버튼 표시는 1배속↔2배속 그대로, 실제 배율은 1.3↔2.3.
     모션·이동·전투·혼·텔레포트가 dt 배율로 함께 빨라진다 */
@@ -11801,6 +11901,10 @@ function snapshotGame(minimal){
   currency:{gold:Math.floor(currency.gold),
    crystal:Math.floor(currency.crystal),diamond:Math.floor(currency.diamond)},
   residents:residents,
+  visit:{candidate:visitor,next:nextVisit,refused:lastRefused},
+  recruits:RESIDENTS.slice(founders.length).map(function(r){
+   return {id:r.id,name:r.name,job:r.job,jobKey:r.jobKey,trait:r.trait,variant:r.variant,rarity:r.rarity};
+  }),
   hall:{lv:hall.lv,tax:Math.floor(hall.tax),policy:hall.policy,
    bless:{gold:hall.bless.gold,atk:hall.bless.atk,hp:hall.bless.hp},
    taxAt:hall.taxAt,taxRate:hall.taxRate,taxCap:hall.taxCap},
@@ -11876,6 +11980,16 @@ function applySaveData(data){
   ['gold','crystal','diamond'].forEach(function(k){
    if(isFinite(data.currency[k]))
     currency[k]=Math.max(0,Math.floor(data.currency[k]));});
+ }
+ /* 정의를 먼저 복원해야 장비·시설·맵 상태가 새 주민에게도 연결된다 (작업자: 코덱스) */
+ if(Array.isArray(data.recruits))data.recruits.forEach(function(d){
+  if(RESIDENTS.length<MAX_RESIDENTS&&validVisitor(d)&&d.id==='survivor-'+(RESIDENTS.length+1))
+   addResident(d.id,d);
+ });
+ if(data.visit&&RESIDENTS.length<MAX_RESIDENTS){
+  visitor=validVisitor(data.visit.candidate)?data.visit.candidate:null;
+  lastRefused=validVisitor(data.visit.refused)?data.visit.refused:null;
+  if(Number.isFinite(data.visit.next)&&data.visit.next>0)nextVisit=data.visit.next;
  }
  if(data.residents&&typeof data.residents==='object'){
   RESIDENTS.forEach(function(r){
@@ -12034,7 +12148,7 @@ function restoreHeroesState(){
       건물 배치와 주민 상태(레벨·체력·배치)는 그대로 보존한다 */
    var savedRc=cellAt(h.x,h.y);
    if(cellRegion(savedRc[0],savedRc[1])===0){
-    h.x=4032+h.index*40-100;h.y=mapY(2528);
+    h.x=4032+(h.index%HERO_JOBS.length)*40-100;h.y=mapY(2528);
    }
    h.tx=h.x;h.ty=h.y;
    if(s.face===1||s.face===-1)h.face=s.face;
@@ -12797,7 +12911,7 @@ function combatDecide(h){
    실제 전투 피해에 그대로 반영된다 */
 function heroDamage(h,critBonus){
  var r=h.resident;
- var dmg=(95+Math.random()*50)*(0.65+r.lv/30)*hallAtkMult()*facAtkMult(r)*
+ var dmg=RARITY_STYLE[r.rarity].mult*(95+Math.random()*50)*(0.65+r.lv/30)*hallAtkMult()*facAtkMult(r)*
   rebirthMult(r)*passiveMult(r,'atk')*buffMult(h,'atk');
  var critChance=8+r.lv*.4+passiveAdd(r,'critAdd')+facCritAdd(r)+
   (buffActive(h,'hawk_eye')?35:0)+(critBonus||0);
@@ -13690,7 +13804,7 @@ function runAutotest(){
    h.recovering=saved.recovering;h.resident.energy=saved.energy;
   })();
   out.push('residents maxRebirthLevel '+
-   RESIDENTS.every(function(r){return r.rebirth===5&&r.lv===100&&
+   founders.every(function(r){return r.rebirth===5&&r.lv===100&&
     r.exp===0&&expText(r)==='MAX'&&rebirthMult(r)===2.75})+' '+
    RESIDENTS.map(function(r){
    return r.name+' Lv.'+r.lv+' exp '+Math.floor(r.exp)+'/'+
@@ -14006,12 +14120,12 @@ function runAutotest(){
   heroes.forEach(raidPriorityStep);
   var noBoss=heroes.filter(function(h){
    return h.destRegion===h.resident.assign&&h.phase==='village'}).length;
-  out.push('raid priority gather '+gather+'/6 lowHp '+
+  out.push('raid priority gather '+gather+'/'+heroes.length+' lowHp '+
    (lowHpLeave?'leave':'FAIL')+'/'+(lowHpRejoin?'rejoin':'FAIL')+
    ' energy '+(lowEnLeave?'leave':'FAIL')+'/'+
    (lowEnRejoin?'rejoin':'FAIL')+' revive '+
    (reviveRejoin?'rejoin':'FAIL')+' bossDeath leave '+leave+
-   '/6 noBoss stay '+noBoss+'/6');
+   '/'+heroes.length+' noBoss stay '+noBoss+'/'+heroes.length);
   heroes.forEach(function(h,i){var v=saved[i];
    h.x=v.x;h.y=v.y;h.phase=v.phase;h.state=v.state;h.destRegion=v.dest;
    h.target=v.target;h.hp=v.hp;h.resident.energy=v.energy;
@@ -14786,8 +14900,10 @@ function init(){
  restoreRaidBoss(); /* 저장된 보스는 복원하지 않는다: 수동 소환 전용 */
  restoreHeroesState();
  applySpeedUI();
- document.getElementById('residentCountVal').textContent=RESIDENTS.length+'/'+MAX_RESIDENTS;
+ if(!nextVisit&&RESIDENTS.length<MAX_RESIDENTS)nextVisit=Date.now()+45000;
+ refreshVisit();
  gameReady=true;
+ checkVisit();setInterval(checkVisit,500);
  startAutosave();
  /* 마이그레이션 결과를 통합 저장으로 확정하되, 읽지 못한 저장본이
     있으면 기본값으로 덮어쓰지 않는다 (건물 배치 보존, 그늘이 직접) */
