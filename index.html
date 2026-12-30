@@ -2484,6 +2484,18 @@ function isAssignZone(id){return !!ASSIGN_NAME[id]}
 var REGION_LEVEL_RANGE={forest:[1,30],deep_forest:[31,45],frost:[46,70],
  lava:[71,90],demon:[91,100]};
 var EASY_LEVEL_RANGE=REGION_LEVEL_RANGE;
+/* 사냥터 레벨 초과 경험치 감소 (작업자: 그늘이 직접): 주민 레벨이
+   사냥터 레벨 범위 최댓값을 넘으면 초과한 레벨 1당 경험치가 8%p씩
+   줄어든다. 10레벨 이상 초과하면 원래의 5분의 1(20%)만 들어온다.
+   범위 안이면 감소 없음. 레이드 보스는 범위 논외라 적용하지 않는다.
+   막타·함께 때린 주민 각각 자기 레벨 기준으로 따로 계산한다 */
+function regionExpMult(r,region){
+ var range=REGION_LEVEL_RANGE[region];
+ if(!range||!r)return 1;
+ var over=(r.lv||1)-range[1];
+ if(over<=0)return 1;
+ return Math.max(.2,1-over*.08);
+}
 /* 사냥터 입구 동상 (위치 조정, 작업자: 그늘이 직접): 각 사냥터 입구
    옆 빈 땅에 두어 나무·바위 등 오브젝트와 겹치지 않고,
    입구·다리 진입로·캐릭터 이동 경로를 막지 않는다. 마을 쪽을 바라봄
@@ -12572,10 +12584,10 @@ function monsterTakeDamage(m,dmg,h){
     if(o!==h&&m.hitters&&m.hitters[o.index]>0){
      others.push(o);totalOther+=m.hitters[o.index]}});
    if(others.length&&totalOther>0){
-    gainExp(h.resident,m.expReward*.6*facExpMult(h.resident));
+    gainExp(h.resident,m.expReward*.6*facExpMult(h.resident)*regionExpMult(h.resident,m.region));
     others.forEach(function(o){
-     gainExp(o.resident,m.expReward*.4*m.hitters[o.index]/totalOther*facExpMult(o.resident))});
-   }else gainExp(h.resident,m.expReward*facExpMult(h.resident));
+     gainExp(o.resident,m.expReward*.4*m.hitters[o.index]/totalOther*facExpMult(o.resident)*regionExpMult(o.resident,m.region))});
+   }else gainExp(h.resident,m.expReward*facExpMult(h.resident)*regionExpMult(h.resident,m.region));
    currency.gold+=Math.round(m.goldReward*hallGoldMult()*facGoldMult(h.resident));updateHud();
    onQuestKill(m); /* 게시판 의뢰 진행 */
    grantDrops(m,h.resident,rollMonsterDrops(m)); /* 재료 드랍: 막타 주민 인벤토리로 */
@@ -14790,7 +14802,7 @@ window.__game={heroes:function(){return heroes},monsters:function(){return monst
  villageLevel:villageLevel,hallTaxRate:hallTaxRate,hallTaxCap:hallTaxCap,
  collectTax:collectTax,setPolicy:setPolicy,buyBlessing:buyBlessing,
  upgradeHall:upgradeHall,residentStats:residentStats,residentHp:residentHp,
- gainExp:gainExp,needExp:needExp,expPct:expPct,expText:expText,
+ gainExp:gainExp,needExp:needExp,expPct:expPct,expText:expText,regionExpMult:regionExpMult,
  doRebirth:doRebirth,rebirthState:rebirthState,
  advanceSkills:advanceSkills,learnedAdvanceSkills:learnedAdvanceSkills,
  doAdvance:doAdvance,advanceState:advanceState,advanceNeedLv:advanceNeedLv,
