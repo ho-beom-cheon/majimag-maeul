@@ -5615,8 +5615,8 @@ var SHOP_ITEMS={
    move:[.04,.06,.08,.11,.15],min:[5,6,7,8,10]}),
  /* 난이도 장비·포션 (작업자: 그늘이 직접): 무기·방어구·장신구·포션은
     건물 단계 품목이 아니라 전체난이도 쉬움~헬3 8종이다. 재료만 있으면
-    창고 재료로 제작해 창고에 쌓고, 주민이 사서 착용·사용하거나
-    사용자가 주민에게 바로 장착·지급한다. 난이도가 높을수록 능력치가
+    창고 재료로 제작해 창고에 쌓고, 장비는 사용자가 골라 셋팅하며
+    포션은 주민이 알아서 사서 챙긴다. 난이도가 높을수록 능력치가
     높고 주민 구매가도 오른다 */
  'potion-shop':mkItems('🧪',
   ['하급 회복약','회복약','상급 회복약','고대 회복약','태고 회복약',
@@ -5885,8 +5885,7 @@ function carriedPotionCount(r){
    재료상점에서 골드로 그 재료를 사서 마을 창고(fac.warehouse.materials)로
    옮긴다. 무기·방어구·장신구·포션상점에서는 창고 재료를 소모해
    전체난이도 쉬움~헬3 장비를 제작해 창고 재고(fac.goods.stock)에 쌓고,
-   주민이 마을에서 골드를 내고 사서 착용·사용하거나 사용자가 주민에게
-   바로 장착·지급한다. 착용 장비는 주민별 난이도(0~7)로 저장돼
+   장비는 사용자가 골라 셋팅하고, 포션은 주민이 알아서 사서 챙긴다. 착용 장비는 주민별 난이도(0~7)로 저장돼
    공격·방어·체력·치명타·경험치·골드 배율에 실제로 반영되고,
    바꾼 옛 장비는 창고로 돌아온다 */
 var GEAR_SHOPS=['weapon-shop','armor-shop','accessory-shop','potion-shop'];
@@ -6059,21 +6058,6 @@ function equipGear(r,id,diff){
   fmt(before.atk)+'→'+fmt(after.atk)+' · 방어력 '+fmt(before.def)+'→'+
   fmt(after.def)+' · 체력 '+fmt(hpBefore)+'→'+fmt(hpAfter));
  if(sheetView==='facility:'+id)renderFacility(id);
- else if(sheetView==='storage')renderStorage();
- return true;
-}
-/* 창고 포션을 주민에게 바로 지급한다 */
-function givePotion(r,diff){
- var it=itemDef('potion-shop',diff);
- if(!r||!it||itemStock('potion-shop',diff)<=0){
-  toast('창고에 '+DIFFS[diff]+' '+it.name+'가 없어요 · 먼저 제작하세요');
-  return false}
- fac.goods.stock['potion-shop'][diff]--;
- residentGoods(r).potions[diff]++;
- updateHud();saveFacilities();
- toast(r.name+' · '+DIFFS[diff]+' '+it.name+' 지급 · 보유 '+
-  carriedPotionCount(r)+'개');
- if(sheetView==='facility:potion-shop')renderFacility('potion-shop');
  else if(sheetView==='storage')renderStorage();
  return true;
 }
@@ -7393,21 +7377,14 @@ function gearBodyHtml(id,mode){
   (qty>=maxQty?' disabled':'')+'>+</button></div>'+
   '</div>';
  if(!slot){
-  html+='<div class="facSec"><div class="facSecTitle">주민에게 바로 지급'+
-   ' · 주민이 마을에서 사서 챙기기도 해요</div>'+
-   '<div class="trainGrid gearResGrid">'+RESIDENTS.map(function(r){
-    return '<button class="trainChip'+(r.id===selR.id?' on':'')+
-     '" data-gear-res="'+r.id+'" aria-pressed="'+(r.id===selR.id)+'">'+
-     esc(r.name)+'<small>보유 포션 '+carriedPotionCount(r)+
-     '개</small></button>';
-   }).join('')+'</div>';
-  if(!selR)html+='<p>새 주민을 먼저 받아 주세요.</p>';
-  else html+='<button class="hallBtn main gearEquipBtn" data-give-potion="'+
-   diff+'"'+(stock<=0?' disabled':'')+'>'+esc(selR.name)+'에게 '+
-   DIFFS[diff]+' '+esc(it.name)+' 지급<small>'+
-   (stock<=0?'창고 재고 없음 · 먼저 제작하세요'
-    :'전투 중 체력 30% 이하에서 자동으로 써요')+'</small></button>';
-  html+='</div>';
+  /* 포션은 장비와 달리 주민 자율구매 (작업자: 그늘이 직접): 클릭해서
+     보내고 셋팅하는 방식이 아니라, 보유 포션이 2개 미만이면 주민이
+     알아서 포션상점에 가서 자기 골드로 산다 */
+  html+='<div class="facSec"><div class="facSecTitle">주민 자율구매</div>'+
+   '<div class="facNote">포션은 주민이 알아서 사요. 보유 포션이 '+
+   '2개 미만이면 포션상점에 가서 자기 골드로 구매하고, 재고나 '+
+   '골드가 부족하면 말풍선으로 알려요. 전투 중 체력 30% 이하에서 '+
+   '자동으로 써요.</div></div>';
  }
  html+='<div class="facNote">건물 Lv.'+buildingLevel(slot?'forge':id)+
   '/5 · '+(slot?'장비는 대장간에서 제작해 각 상점에 진열해요 · 제작 시 '+
@@ -7888,9 +7865,6 @@ function bindFacility(id){
   btn.onclick=function(){
    var parts=btn.dataset.equipGear.split(':');
    equipGear(residentById(gearSelResident),parts[0],+parts[1])}});
- sheet.querySelectorAll('[data-give-potion]').forEach(function(btn){
-  btn.onclick=function(){
-   givePotion(residentById(gearSelResident),+btn.dataset.givePotion)}});
  var diffSelect=sheet.querySelector('#matShopDiff');
  if(diffSelect){
   function refreshMaterials(){
