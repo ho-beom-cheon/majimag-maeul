@@ -1436,7 +1436,7 @@ button:not(:disabled):active{transform:scale(.955,.935);
     <button class="cur" data-plus="gold" aria-label="골드 획득처"><span class="ico gold"></span><span id="goldVal">1.3M</span></button>
     <button class="cur" data-plus="crystal" aria-label="크리스탈 획득처"><span class="ico crystal"></span><span id="crystalVal">4.6K</span></button>
     <button class="cur" data-plus="diamond" aria-label="다이아 안내"><span class="ico diamond"></span><span id="diamondVal">400</span></button>
-    <span id="residentCount" aria-label="주민 수"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7.5" r="4.2"/><path d="M3.5 21c.8-4.4 4.2-6.6 8.5-6.6s7.7 2.2 8.5 6.6z"/></svg><span id="residentCountVal">6/20</span></span>
+    <span id="residentCount" aria-label="주민 수"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7.5" r="4.2"/><path d="M3.5 21c.8-4.4 4.2-6.6 8.5-6.6s7.7 2.2 8.5 6.6z"/></svg><span id="residentCountVal">0/20</span></span>
   </div>
   <button id="globalDiffBtn" aria-label="전체 난이도 쉬움, 눌러서 변경"><span class="gDot" id="globalDiffDot"></span><span id="globalDiffLabel">전체 난이도 쉬움</span><span aria-hidden="true">›</span></button>
   <div id="buffBar" aria-label="적용 중인 버프"></div>
@@ -2410,21 +2410,14 @@ var RARITY_STYLE={
  LEGEND:{rc:'#f8b040',top:'#7a4a16',bot:'#4c2e0e',mult:1.92},
  GOD:{rc:'#ffe282',top:'#8c6822',bot:'#5c4214',mult:2.3}};
 var JOB_COLOR={'기사':'#8cbef0','버서커':'#f09678','도적':'#aadcaa','궁수':'#96e18c','마법사':'#bea0fa','성직자':'#fae6a0'};
-var RESIDENTS=[
- {id:'leon',name:'레온',lv:24,job:'기사',rarity:'EPIC',sub:'암흑기사',stage:1,branch:'dark-knight',assign:'lava',
-  trait:'용맹한 · 앞장서서 싸울 때 방어력 상승',energy:72,exp:68,
-  equipPlus:[7,5,3,7,4,5,2,1,4],
-  equipRarity:['EPIC','UNIQUE','RARE','EPIC','RARE','UNIQUE','RARE','NORMAL','UNIQUE']},
- {id:'kar',name:'카르',lv:21,job:'버서커',rarity:'UNIQUE',sub:'광전사',stage:1,branch:'frenzy-warrior',assign:'frost',
-  trait:'거침없는 · 체력이 낮을수록 공격력 상승',energy:64,exp:41},
- {id:'mira',name:'미라',lv:18,job:'궁수',rarity:'RARE',sub:'저격수',stage:1,branch:'sniper',assign:'forest',
-  trait:'예리한 · 먼 거리의 적에게 치명타율 상승',energy:88,exp:73},
- {id:'serin',name:'세린',lv:27,job:'마법사',rarity:'LEGEND',sub:'비전술사',stage:1,branch:'arcanist',assign:'demon',
-  trait:'냉철한 · 마나 회복 속도 상승',energy:57,exp:22},
- {id:'lua',name:'루아',lv:15,job:'성직자',rarity:'RARE',sub:'수도사',stage:1,branch:'monk',assign:'forest',
-  trait:'자애로운 · 아군 회복량 상승',energy:93,exp:56},
- {id:'noa',name:'노아',lv:20,job:'도적',rarity:'UNIQUE',sub:'암살자',stage:1,branch:'assassin',assign:'deep_forest',
-  trait:'날렵한 · 회피율 상승',energy:71,exp:84}
+var RESIDENTS=[];
+var visitorJobs=[
+ {id:'leon',job:'기사',trait:'용맹한 · 앞장서서 싸울 때 방어력 상승'},
+ {id:'kar',job:'버서커',trait:'거침없는 · 체력이 낮을수록 공격력 상승'},
+ {id:'mira',job:'궁수',trait:'예리한 · 먼 거리의 적에게 치명타율 상승'},
+ {id:'serin',job:'마법사',trait:'냉철한 · 마나 회복 속도 상승'},
+ {id:'lua',job:'성직자',trait:'자애로운 · 아군 회복량 상승'},
+ {id:'noa',job:'도적',trait:'날렵한 · 회피율 상승'}
 ];
 var EQUIP_SLOTS=['검','방패','투구','갑옷','장갑','신발','목걸이','반지','귀걸이'];
 var JOB_SKILLS={
@@ -2571,44 +2564,14 @@ function syncSub(r){
  r.sub=b?b.name:JOB_STAGES[r.job][Math.min(r.stage||0,2)];
  return r.sub;
 }
-/* 랜덤 갈래 1차 전직 (작업자: 그늘이 직접): 주민 6명 각각 두 갈래 중
-   하나를 무작위로 뽑아 고정했다 — 레온 암흑기사·카르 광전사·
-   노아 암살자·미라 저격수·세린 비전술사·루아 수도사. 뽑힌 갈래를
-   값으로 박아 두어 새로고침해도 다시 뽑히지 않고, 적용 결과는
-   기존 저장(stage·branch)에 그대로 기록돼 유지된다. 이미 1차 이상
-   전직해 갈래가 있는 주민은 그 단계와 갈래를 그대로 유지하고,
-   아직 전직하지 않은 주민만 레벨과 무관하게 이 갈래로 1차 전직한다.
-   1차 이상인데 갈래가 없는 옛 저장 주민은 단계는 유지한 채 뽑힌
-   갈래만 채운다. 레벨·경험치·인벤토리·배치·환생 별은 건드리지 않는다 */
-var RANDOM_FIRST_ADVANCE={leon:'dark-knight',kar:'frenzy-warrior',
- noa:'assassin',mira:'sniper',serin:'arcanist',lua:'monk'};
 function advanceLabel(r){
  var stage=Math.max(0,Math.min(3,r.stage||0)),b=currentClassDef(r);
  if(stage<1)return '전직 전';
  return stage+'차 전직'+(b?' · '+b.name:'');
 }
-function ensureFirstAdvance(r){
- if(!r)return false;
- if((r.stage||0)>=1&&branchDef(r)){syncSub(r);return false}
- var pick=validBranchId(r,RANDOM_FIRST_ADVANCE[r.id]);
- if(!pick)return false;
- r.branch=pick;advBranchSel[r.id]=pick;
- if((r.stage||0)<1)r.stage=1;
- syncSub(r);
- if(r.hero&&typeof refreshHeroAppearance==='function')
-  refreshHeroAppearance(r.hero); /* 맵 모습·모션을 뽑힌 갈래로 교체 */
- return true;
-}
-function ensureAllFirstAdvance(){
- var changed=false;
- founders.forEach(function(r){if(ensureFirstAdvance(r))changed=true});
- return changed;
-}
 var MAX_RESIDENTS=20; /* 주민 최대 인원(기존 한도): 목록·HUD 인원 표시(현재/최대) 기준 */
 var residentSort=0,residentView='list',displayResidents=RESIDENTS.slice(),charIdx=0,charTab='정보';
 /* 기존 주민과 합류 주민의 장비·가방 초기화를 공유한다 (작업자: 코덱스) */
-var founders=RESIDENTS.slice();
-RESIDENTS.forEach(initResidentItems);
 function initResidentItems(r,ri){
  if(!r.equipPlus){r.equipPlus=EQUIP_SLOTS.map(function(_,i){return Math.max(0,Math.round(r.lv/6)-((i+ri)%3))})}
  if(!r.equipRarity){var order=['NORMAL','RARE','UNIQUE','EPIC','LEGEND'];
@@ -2646,22 +2609,6 @@ function expText(r){
  return fmt(Math.floor(r.exp))+'/'+fmt(needExp(r.lv,r.rebirth));
 }
 function rebirthMult(r){return 1+.35*(r.rebirth||0)}
-/* 환생 5회·레벨 100 확정 (작업자: 그늘이 직접): 주민 6명 전원을
-   환생 5회 완료 + Lv.100 상태로 맞춘다. 경험치는 Lv.100 기준
-   MAX(exp 0, 표시 MAX)로 채우고, 환생 보너스 +35% 누적 5회분
-   (×2.75)은 rebirthMult가 능력치·최대 체력·실제 피해에 그대로
-   곱한다. 1차 전직 갈래·단계와 스킬, 인벤토리·배치·재화는
-   건드리지 않는다. 옛 저장 복원 직후와 통합 저장 복원 뒤(init)에
-   불러, 어떤 저장본으로 시작해도 이 상태로 맞춰지고 init의
-   saveGame이 저장에 기록해 새로고침해도 유지된다 */
-function ensureMaxRebirthLevel(){
- var changed=false;
- founders.forEach(function(r){
-  if(r.rebirth!==REBIRTH_MAX||r.lv!==LEVEL_MAX||r.exp!==0)changed=true;
-  r.rebirth=REBIRTH_MAX;r.lv=LEVEL_MAX;r.exp=0;
- });
- return changed;
-}
 /* 전직 스킬 구조 (작업자: 그늘이 직접): 1차 액티브·2차 액티브·
    3차 궁극기. 2차 패시브는 없고, 2차 24종·3차 48종 전부 갈래마다
    이름·효과·쿨타임이 다른 액티브 스킬이라 전투 중 쿨타임마다
@@ -2948,12 +2895,6 @@ function saveResidents(){
   });
  }catch(e){}
 })();
-/* 옛 주민 저장 복원 직후 랜덤 갈래 1차 전직과 환생 5회·레벨 100을
-   맞춘다. 통합 저장 복원(loadGameState)이 주민 상태를 다시 덮을 수
-   있어 init에서 한 번 더 맞추고, 그 결과를 saveGame으로 저장해
-   고정한다 */
-ensureAllFirstAdvance();
-ensureMaxRebirthLevel();
 addEventListener('beforeunload',saveResidents);
 document.addEventListener('visibilitychange',function(){
  if(document.hidden)saveResidents()});
@@ -5900,7 +5841,7 @@ function facDefaults(){
   forge:{atk:0,def:0},
   weapon:{stage:0},armor:{stage:0},accessory:{stage:0},
   tavern:{drinks:0,buff:null,last:''},
-  training:{eff:0,trains:0,sel:'leon'},
+  training:{eff:0,trains:0,sel:null},
   potion:{count:0,bought:0,used:0},
   fountain:{speed:0,hp:0,revives:0},
   arena:{stage:1,clears:0,wins:0,losses:0,best:0,active:null,last:'',nextAt:0}};
@@ -5947,7 +5888,7 @@ function applyFacilities(data){
   move:Math.max(0,Math.min(.3,+s.buff.move||0))};
  s=sec('training');d.training.eff=facNum(s.eff,10);
  d.training.trains=facNum(s.trains);
- d.training.sel=residentById(s.sel)?s.sel:'leon';
+ d.training.sel=residentById(s.sel)?s.sel:null;
  s=sec('potion');d.potion.count=facNum(s.count,99);
  d.potion.bought=facNum(s.bought);d.potion.used=facNum(s.used);
  s=sec('fountain');d.fountain.speed=facNum(s.speed,10);
@@ -6781,7 +6722,7 @@ function levelCompactHtml(id,note){
 function gearStatLines(id,it,selR){
  function pct(v){return '+'+(Math.round(v*1000)/10)+'%'}
  if(id==='weapon-shop')return[['공격력',pct(it.bonus)],
-  ['공격속도',residentStats(selR).spd+' ('+selR.name+' 기준)']];
+  ['공격속도',selR?residentStats(selR).spd+' ('+selR.name+' 기준)':'주민 합류 후 표시']];
  if(id==='armor-shop')return[['방어력',pct(it.bonus)],
   ['체력',pct(it.hpBonus)]];
  if(id==='accessory-shop')return[['치명타','+'+it.crit+'%'],
@@ -6799,8 +6740,8 @@ function gearBodyHtml(id){
  var it=itemDef(id,diff),stock=itemStock(id,diff);
  var slot=GEAR_SLOT[id];
  if(!gearSelResident||!residentById(gearSelResident))
-  gearSelResident=RESIDENTS[0].id;
- var selR=residentById(gearSelResident),selG=residentGoods(selR);
+  gearSelResident=RESIDENTS.length?RESIDENTS[0].id:null;
+ var selR=residentById(gearSelResident),selG=selR&&residentGoods(selR);
  var maxQty=Math.max(1,Math.min(20,GOODS_STOCK_MAX-stock));
  var qty=Math.max(1,Math.min(maxQty,gearCraftQty[id]||1));
  gearCraftQty[id]=qty;
@@ -6855,7 +6796,8 @@ function gearBodyHtml(id){
     '" data-gear-res="'+r.id+'" aria-pressed="'+(r.id===selR.id)+'">'+
     esc(r.name)+'<small>'+esc(cur)+'</small></button>';
   }).join('')+'</div>';
- if(slot){
+ if(!selR)html+='<p>새 주민을 먼저 받아 주세요.</p>';
+ else if(slot){
   var curDiff=selG[slot];
   var equipLack=stock<=0?'창고 재고 없음 · 먼저 제작하세요':
    curDiff===diff?'이미 착용 중':
@@ -7007,6 +6949,7 @@ function facilityBodyHtml(id){
 }
 /* 이용주민 탭 아래 특수 섹션: 의뢰·전직·아레나·안내는 기존 그대로 */
 function facilityExtraHtml(id){
+ if(id==='class-change'&&!RESIDENTS.length)return '<p>새 주민을 먼저 받아 주세요.</p>';
  var html='';
  if(id==='notice-board'){
   ensureQuests();
@@ -7283,7 +7226,7 @@ function bindFacility(id){
    fac.board.quests.splice(idx,1);
    ensureQuests();
    updateHud();saveFacilities();renderFacility(id);
-   if(RESIDENTS[0].hero)heroFx(RESIDENTS[0].hero,
+   if(RESIDENTS.length&&RESIDENTS[0].hero)heroFx(RESIDENTS[0].hero,
     itemDef('notice-board',tier).name+' · 골드 +'+fmt(gold),
     '#ffeec4',itemDef('notice-board',tier));
    toast('의뢰 완료 · '+itemDef('notice-board',tier).name+
@@ -7629,12 +7572,13 @@ function bindAssignBoard(){
 /* 생존자는 수락 전까지 렌더링만 한다. 방문 시각은 배속과 무관한 절대 시각이다 (작업자: 코덱스) */
 const VISIT_NORMAL_SECONDS=3600, VISIT_TEST_SECONDS=300;
 const VISIT_INTERVAL_MS=VISIT_TEST_SECONDS*1000; // 테스트 종료 시 VISIT_NORMAL_SECONDS로 전환
-const VISIT_LIMIT=10, INVITE_PRICE=30;
+const VISIT_LIMIT=10, INVITE_PRICE=50, SPEED_PRICE=300;
+var inviteTickets=0,tripleUnlocked=false;
 var visitQueue=[],visitorBody=null,nextVisit=0,lastRefused=null;
 var visitNames='아린 카엘 리오 로안 나엘 루엔 이안 시아 레아 유나 리엘 테오 세나 아델 로이 제나 라온 에린 니아 렌델 에단 노엘 리안 제이드 이리스 카일 로웬 레나 엘라 미엘 아론 벨라 다린 키라 엘린 로제 타린 오린 마엘 리아 유엘 루카 레이 라엘'.split(' ');
 function visitPick(list){return list[Math.floor(Math.random()*list.length)]}
-function newVisitor(){
- var base=visitPick(founders),key=RESIDENT_JOB[base.id];
+function newVisitor(rare){
+ var base=visitPick(visitorJobs),key=RESIDENT_JOB[base.id];
  var names=visitNames.filter(function(name){
   return (!lastRefused||name!==lastRefused.name)&&!RESIDENTS.concat(visitQueue).some(function(r){return r.name===name})});
  var variants=[1,2,3],unused=variants.filter(function(n){
@@ -7642,13 +7586,13 @@ function newVisitor(){
  var pool=unused.length?unused:variants;
  if(lastRefused&&lastRefused.jobKey===key&&pool.length>1)
   pool=pool.filter(function(n){return n!==lastRefused.variant});
- var roll=Math.random()*1000;
+ var roll=rare?700+Math.random()*300:Math.random()*1000;
  return {name:visitPick(names),job:base.job,jobKey:key,trait:base.trait,variant:visitPick(pool),rebirth:joinRebirth(),
   rarity:roll<700?'NORMAL':roll<900?'RARE':roll<970?'UNIQUE':roll<995?'EPIC':roll<999?'LEGEND':'GOD'};
 }
 function validVisitor(d){
  return d&&visitNames.indexOf(d.name)>=0&&[1,2,3].indexOf(d.variant)>=0&&
-  Object.hasOwn(RARITY_STYLE,d.rarity)&&founders.some(function(r){
+  Object.hasOwn(RARITY_STYLE,d.rarity)&&visitorJobs.some(function(r){
    return r.job===d.job&&RESIDENT_JOB[r.id]===d.jobKey});
 }
 function addResident(id,d){
@@ -7670,6 +7614,8 @@ function renderVisits(){
   '<span class="count">대기 '+visitQueue.length+'/'+VISIT_LIMIT+'</span>'+
   '<button class="closeBtn" id="sheetClose" aria-label="닫기">✕</button></div>'+
   '<p id="visitTime">'+visitText()+'</p>'+
+  '<button class="hallBtn main" id="useInvite"'+(!inviteTickets||visitQueue.length>=VISIT_LIMIT?' disabled':'')+'>초대권 사용 · 보유 '+inviteTickets+'장</button>'+
+  '<p>레어 이상 주민 후보 1명 즉시 추가</p>'+
   (full?'<p>마을 정원 20명에 도달해 받을 수 없습니다.</p>':'')+
   (visitQueue.length?'':'<p>대기 중인 생존자가 없습니다.</p>')+
   visitQueue.map(function(v){
@@ -7679,6 +7625,7 @@ function renderVisits(){
   }).join(''),'tall','visits');
  stopSyncTimer();
  sheet.scrollTop=scroll;
+ $('#useInvite').onclick=useInvite;
  sheet.querySelectorAll('.visitCard').forEach(function(card,i){
   var v=visitQueue[i];
   card.querySelector('.welcome').onclick=function(){decideVisit(v,true)};
@@ -7691,8 +7638,8 @@ function refreshVisit(){
  $('#residentCountVal').textContent=RESIDENTS.length+'/'+MAX_RESIDENTS;
  if(sheetView==='visits')renderVisits();
 }
-function enqueueVisitor(){
- visitQueue.push(newVisitor());
+function enqueueVisitor(rare){
+ visitQueue.push(newVisitor(rare));
  lastRefused=null;
  if(visitQueue.length===VISIT_LIMIT)nextVisit=0;
 }
@@ -7719,13 +7666,25 @@ function decideVisit(v,accept){
  refreshVisit();saveGame();
 }
 function buyInvite(){
- checkVisit();
- if(visitQueue.length>=VISIT_LIMIT)return toast('대기열이 가득 찼습니다 (10/10)');
  if(currency.diamond<INVITE_PRICE)return toast('다이아가 부족합니다');
  currency.diamond-=INVITE_PRICE;
- enqueueVisitor();
- refreshVisit();updateHud();saveGame();renderShop();
- toast('생존자 한 명이 대기열에 추가되었습니다');
+ inviteTickets++;
+ updateHud();saveGame();renderShop();
+}
+function useInvite(){
+ checkVisit();
+ if(visitQueue.length>=VISIT_LIMIT)return toast('대기열이 가득 찼습니다 (10/10)');
+ if(!inviteTickets)return toast('초대권이 없습니다');
+ enqueueVisitor(true);
+ inviteTickets--;
+ refreshVisit();saveGame();
+}
+function buyTriple(){
+ if(tripleUnlocked)return;
+ if(currency.diamond<SPEED_PRICE)return toast('다이아가 부족합니다');
+ currency.diamond-=SPEED_PRICE;
+ tripleUnlocked=true;
+ updateHud();saveGame();renderShop();
 }
 function renderResidents(){
  displayResidents=sortedResidents();
@@ -7742,7 +7701,8 @@ function renderResidents(){
   (assign?'':'<button class="tab" id="sortBtn">주민 정렬 · '+SORT_NAMES[residentSort]+'</button>')+
   '<span class="count">'+RESIDENTS.length+'/'+MAX_RESIDENTS+'명</span>'+
   '<button class="closeBtn" id="sheetClose" aria-label="닫기">✕</button></div>';
- var bodyHtml=assign?assignBoardHtml():
+ var bodyHtml=assign?assignBoardHtml():!displayResidents.length?
+  '<p>주민이 없습니다. 새 주민 창에서 생존자를 받아 주세요.</p>':
   '<div class="gridRes">'+displayResidents.map(function(r,i){
    var hp=residentHp(r),st=residentStatus(r);
    return '<div class="resCard" data-rid="'+r.id+'" style="'+rarityVars(r)+
@@ -8082,6 +8042,7 @@ function charPanelHtml(r){
   '<h3>장비</h3>'+equipGridHtml(r);
 }
 function renderCharacter(){
+ if(!displayResidents[charIdx])return renderResidents();
  var r=displayResidents[charIdx],hp=residentHp(r),st=residentStatus(r);
  var TABS=['정보','스킬','환생','전직','강화','인벤토리','스킨'];
  var headHtml='<div class="charHead"><div class="charNav">'+
@@ -8498,9 +8459,12 @@ function renderShop(){
  showSheet('<div class="sheetHead"><span class="sheetTitle">상점</span>'+
   '<span class="shopBalance"><span class="ico diamond"></span>보유 다이아 '+fmt(currency.diamond)+'</span>'+
   '<button class="closeBtn" id="sheetClose" aria-label="닫기">✕</button></div>'+
-  '<button class="shopStarter" id="buyInvite"><span class="grow"><span class="shopName">생존자 초대장</span>'+
-  '<span class="shopDesc" style="display:block">구매 즉시 새 주민 대기열에 1명 추가</span></span>'+
+  '<button class="shopStarter" id="buyInvite"><span class="grow"><span class="shopName">레어 이상 주민 초대권</span>'+
+  '<span class="shopDesc" style="display:block">보유 '+inviteTickets+'장 · 새 주민 창에서 사용</span></span>'+
   '<span class="shopPrice">다이아 '+INVITE_PRICE+'</span></button>'+
+  '<button class="shopStarter" id="buyTriple"'+(tripleUnlocked?' disabled':'')+'><span class="grow"><span class="shopName">3배속 해금</span>'+
+  '<span class="shopDesc" style="display:block">영구 해금 · 1 → 2 → 3배속</span></span>'+
+  '<span class="shopPrice">'+(tripleUnlocked?'보유':'다이아 '+SPEED_PRICE)+'</span></button>'+
   '<button class="shopStarter" data-buy="스타터 패키지" aria-label="스타터 패키지 다이아 300개 ₩3,300 구매">'+
   '<span class="ico diamond"></span><span class="grow">'+
   '<span class="shopTag">첫 구매 한정</span>'+
@@ -8515,6 +8479,7 @@ function renderShop(){
     '<span class="shopPrice">'+p[2]+'</span></button>'}).join('')+'</div>'+
   '<p class="shopNote" id="shopNote">결제 연동 전이라 표시 가격은 상품 안내용이며, 실제 청구는 일어나지 않습니다.</p>',
   'shop','shop');
+ $('#buyTriple').onclick=buyTriple;
  $('#buyInvite').onclick=buyInvite;
  stopSyncTimer(); /* 상점 창은 실시간 동기화가 필요 없다 */
  sheet.querySelectorAll('[data-buy]').forEach(function(b){b.onclick=function(){
@@ -8703,7 +8668,7 @@ function resolveCollisions(h,dtMs){
    기반 동작이 전부 이 배율을 따르고, 동상 쿨타임 같은 실제 시간 타이머는
    배속과 무관하게 유지된다. 아래 MOTIONS는 몬스터 공용 시간표이고,
    주민은 그 아래 HERO_FRAMES를 쓴다 */
-var SPEED_NORMAL=1.3,SPEED_FAST=2.3; /* 표시 1배속=실제 1.3배, 표시 2배속=실제 2.3배 */
+var SPEED_NORMAL=1.3,SPEED_FAST=2.3,SPEED_TRIPLE=3.3;
 var GAME_SPEED=SPEED_NORMAL;
 /* 체력 자연 회복 (작업자: 그늘이 직접). 마을에서 쉬는 동안만 찬다:
    표시 1배속 체감 기준 초당 최대 체력 1%(30%→90% 약 60초)이고,
@@ -8781,7 +8746,7 @@ HERO_JOBS.forEach(function(j){HERO_CFG[j.job]=j});
 var RANGED_RANGE=360,RANGED_MIN=170,RANGED_STAND=300;
 /* 대열 오프셋: 인원수 기준 가운데를 0으로 잡아 입구·샘 앞에서 겹치지 않게 퍼진다 */
 function heroOff(h){return (h.index%HERO_JOBS.length-(HERO_JOBS.length-1)/2)*34}
-var heroes=[],knight=null,gameLast=0,heroesReduced=false;
+var heroes=[],gameLast=0,heroesReduced=false;
 /* 부활의 샘: 마을 중앙 십자 길 교차점 한가운데 (작업자: 그늘이 직접).
    예전에는 교차점에서 남동쪽으로 비켜 있어(4096,2336) 십자 길
    무늬에 묻혀 안 보인다는 지적이 있었다. 원형 광장은 되살리지
@@ -9879,8 +9844,8 @@ function stepGame(now){
 }
 function applySpeedUI(){
  var btn=document.getElementById('speedBtn');if(!btn)return;
- var fast=GAME_SPEED===SPEED_FAST;
- btn.textContent=fast?'2배속':'1배속';
+ var fast=GAME_SPEED!==SPEED_NORMAL;
+ btn.textContent=GAME_SPEED===SPEED_TRIPLE?'3배속':fast?'2배속':'1배속';
  btn.classList.toggle('on',fast);
  btn.setAttribute('aria-pressed',fast?'true':'false');
 }
@@ -9920,16 +9885,11 @@ function makeHero(res,idx){
 }
 function createHeroes(){
  preloadHeroSheets();
- /* 기존 맵 인덱스와 시작 좌표를 유지한다 (작업자: 코덱스) */
- var roster=HERO_JOBS.map(function(j){return residentById(j.residentId)})
-  .concat(RESIDENTS.slice(founders.length));
- roster.forEach(function(r,i){heroes.push(makeHero(r,i))});
- knight=heroes[0];
- /* 배속 토글: 버튼 표시는 1배속↔2배속 그대로, 실제 배율은 1.3↔2.3.
-    모션·이동·전투·혼·텔레포트가 dt 배율로 함께 빨라진다 */
+ RESIDENTS.forEach(function(r,i){heroes.push(makeHero(r,i))});
  var speedBtn=document.getElementById('speedBtn');
  speedBtn.onclick=function(){
-  GAME_SPEED=GAME_SPEED!==SPEED_FAST?SPEED_FAST:SPEED_NORMAL;
+  GAME_SPEED=GAME_SPEED===SPEED_NORMAL?SPEED_FAST:
+   GAME_SPEED===SPEED_FAST&&tripleUnlocked?SPEED_TRIPLE:SPEED_NORMAL;
   applySpeedUI();
   if(typeof saveGame==='function')saveGame(); /* 배속 저장 */
  };
@@ -11952,7 +11912,7 @@ function snapshotGame(minimal){
    crystal:Math.floor(currency.crystal),diamond:Math.floor(currency.diamond)},
   residents:residents,
   visit:{queue:visitQueue,next:nextVisit,refused:lastRefused},
-  recruits:RESIDENTS.slice(founders.length).map(function(r){
+  recruits:RESIDENTS.map(function(r){
    return {id:r.id,name:r.name,job:r.job,jobKey:r.jobKey,trait:r.trait,variant:r.variant,rarity:r.rarity,rebirth:r.rebirth};
   }),
   hall:{lv:hall.lv,tax:Math.floor(hall.tax),policy:hall.policy,
@@ -11964,7 +11924,8 @@ function snapshotGame(minimal){
   globalDiff:globalDiff,globalDiffStage:globalDiffStage,unlockedDiff:unlockedDiff,
   statueOf:Object.assign({},statueOf),
   cooldownUntil:minimal?{}:Object.assign({},cooldownUntil),
-  speed:GAME_SPEED===SPEED_FAST?'fast':'normal',
+  rosterVersion:1,inviteTickets:inviteTickets,tripleUnlocked:tripleUnlocked,
+  speed:GAME_SPEED===SPEED_TRIPLE?'triple':GAME_SPEED===SPEED_FAST?'fast':'normal',
   graphics:gfxMode, /* 그래픽 최저/보통/고품질 (그늘이 직접) */
   cam:minimal?null:{x:Math.round(cam.x),y:Math.round(cam.y),s:cam.s,up:1},
   heroes:heroState,
@@ -12035,7 +11996,7 @@ function applySaveData(data){
  recordUnlockedDiff(data.unlockedDiff);
  recordUnlockedDiff(globalDiff);
  /* 정의를 먼저 복원해야 장비·시설·맵 상태가 새 주민에게도 연결된다 (작업자: 코덱스) */
- if(Array.isArray(data.recruits))data.recruits.forEach(function(d){
+ if(data.rosterVersion===1&&Array.isArray(data.recruits))data.recruits.forEach(function(d){
   if(RESIDENTS.length<MAX_RESIDENTS&&validVisitor(d)&&d.id==='survivor-'+(RESIDENTS.length+1))
    addResident(d.id,d);
  });
@@ -12073,9 +12034,6 @@ function applySaveData(data){
     if(RARITY_STYLE[s.equipRarity[i]])e.rarity=s.equipRarity[i]});
    if(s.inventory!==undefined)r.inventory=sanitizeInventory(s.inventory);
   });
-  /* 통합 저장이 전직 전 상태여도 랜덤 갈래 1차 전직으로 맞추고,
-     이미 전직한 주민의 단계·갈래는 그대로 둔다 (그늘이 직접) */
-  ensureAllFirstAdvance();
  }
  if(data.hall&&typeof data.hall==='object'){
   var sh=data.hall;
@@ -12106,7 +12064,10 @@ function applySaveData(data){
   HUNT_CYCLE.forEach(function(id){
    var until=+data.cooldownUntil[id];
    if(isFinite(until)&&until>Date.now())cooldownUntil[id]=until;});
- if(data.speed==='fast')GAME_SPEED=SPEED_FAST;
+ tripleUnlocked=data.tripleUnlocked===true;
+ inviteTickets=Number.isSafeInteger(data.inviteTickets)?Math.max(0,data.inviteTickets):0;
+ if(tripleUnlocked&&data.speed==='triple')GAME_SPEED=SPEED_TRIPLE;
+ else if(data.speed==='fast')GAME_SPEED=SPEED_FAST;
  else if(data.speed==='normal')GAME_SPEED=SPEED_NORMAL;
  /* 그래픽 설정 복원: 없거나 모르는 값이면 기본 보통 */
  if(GFX_MODES.indexOf(data.graphics)>=0)
@@ -13350,9 +13311,7 @@ window.__game={heroes:function(){return heroes},monsters:function(){return monst
  advanceSkills:advanceSkills,learnedAdvanceSkills:learnedAdvanceSkills,
  doAdvance:doAdvance,advanceState:advanceState,advanceNeedLv:advanceNeedLv,
  ADVANCE_BRANCHES:ADVANCE_BRANCHES,branchDef:branchDef,
- RANDOM_FIRST_ADVANCE:RANDOM_FIRST_ADVANCE,
- ensureAllFirstAdvance:ensureAllFirstAdvance,advanceLabel:advanceLabel,
- ensureMaxRebirthLevel:ensureMaxRebirthLevel,restoreRaidBoss:restoreRaidBoss,
+ advanceLabel:advanceLabel,restoreRaidBoss:restoreRaidBoss,
  residentSprite:residentSprite,chooseBranch:chooseBranch,
  advanceSheetsStatus:advanceSheetsStatus,
  heroSheetState:function(){return heroSheetState},
@@ -13861,9 +13820,7 @@ function runAutotest(){
    h.idleLeft=saved.idleLeft;h.destRegion=saved.destRegion;
    h.recovering=saved.recovering;h.resident.energy=saved.energy;
   })();
-  out.push('residents maxRebirthLevel '+
-   founders.every(function(r){return r.rebirth===5&&r.lv===100&&
-    r.exp===0&&expText(r)==='MAX'&&rebirthMult(r)===2.75})+' '+
+  out.push('residents '+RESIDENTS.length+' '+
    RESIDENTS.map(function(r){
    return r.name+' Lv.'+r.lv+' exp '+Math.floor(r.exp)+'/'+
     (r.lv>=100?'MAX':needExp(r.lv,r.rebirth))+' reb '+(r.rebirth||0)+
@@ -14944,12 +14901,6 @@ function init(){
     않는다. 저장본이 없으면 옛 저장 마이그레이션 값과 기본값으로
     시작한다 */
  loadGameState();
- /* 저장 복원이 끝난 뒤 랜덤 갈래 1차 전직과 환생 5회·레벨 100을
-    확정한다. 주민 엔티티를 만들기 전이라 맵 모습·모션·초상화가
-    처음부터 뽑힌 갈래로 나오고, 아래 saveGame이 stage·branch와
-    환생 5회·Lv.100을 저장해 새로고침해도 고정된다 */
- ensureAllFirstAdvance();
- ensureMaxRebirthLevel();
  if(!restoredCam)cam.s=villageScale();
  applyCam();updateHud();updateGlobalDiffBtn();updateBuffHud();
  createStatues();createMapObjects();createFountain();
