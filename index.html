@@ -7,13 +7,13 @@
 <link rel="icon" href="data:,">
 <title>마지막 마을</title>
 <!-- 숲 몬스터 대기·걷기 격자 시트 우선 로딩 (가로 4096px 넘는 한 줄 시트는 모바일 캔버스에서 몸이 투명해진다) -->
-<link rel="preload" as="image" fetchpriority="high" href="assets/motion/forest-bandit-idle-grid.webp">
+<link rel="preload" as="image" fetchpriority="high" href="assets/motion/forest-bandit-idle-px.webp">
 <link rel="preload" as="image" fetchpriority="high" href="assets/motion/forest-bandit-walk-grid.webp">
 <link rel="preload" as="image" fetchpriority="high" href="assets/motion/forest-deserter-pack-idle.webp">
 <link rel="preload" as="image" fetchpriority="high" href="assets/motion/forest-deserter-pack-walk.webp">
-<link rel="preload" as="image" fetchpriority="high" href="assets/motion/forest-wolf-beast-idle-grid.webp">
+<link rel="preload" as="image" fetchpriority="high" href="assets/motion/forest-wolf-beast-idle-px.webp">
 <link rel="preload" as="image" fetchpriority="high" href="assets/motion/forest-wolf-beast-walk-grid.webp">
-<link rel="preload" as="image" fetchpriority="high" href="assets/motion/forest-boar-beast-idle-grid.webp">
+<link rel="preload" as="image" fetchpriority="high" href="assets/motion/forest-boar-beast-idle-px.webp">
 <link rel="preload" as="image" fetchpriority="high" href="assets/motion/forest-boar-beast-walk-grid.webp">
 <!-- 주민 6명 사용자 제공 팩(Resident_Motions_24: 기사·버서커·도적·궁수·성직자 v0, 마법사 v1)
      대기·걷기 8열 격자 시트 우선 로딩 -->
@@ -4162,14 +4162,16 @@ function drawSoul(h){
 function drawMonsterBody(m){
  if(m.boss){drawBossBody(m);return}
  var sp=m.sp;
- var native=(m.shownMotion==='attack'&&sp.attackFace)?sp.attackFace
+ var pxShown=monsterPx(sp,m.shownMotion)?MON_PX[monsterSheetKey(m,m.shownMotion)]:null;
+ var native=(pxShown&&sp.pxFace)?sp.pxFace
+  :(m.shownMotion==='attack'&&sp.attackFace)?sp.attackFace
   :(m.shownMotion==='walk'&&sp.walkFace)?sp.walkFace:sp.face;
  var flip=m.face*native;
  drawGroundShadow(m.x,m.y-4.95,(m.dispH||sp.dispH)*.52,9.9);
  if(!m.sheetImg||!m.sheetImg.naturalWidth)return;
  var shownFrame=m.frame%(m.shownFrames||1);
  var ox=0,oy=0,alpha=1,tilt=0,sy=1;
- if(sp.walkOnly){ /* 대기·공격·피격·사망 시트가 없어 절차 변형으로 처리 */
+ if(sp.walkOnly&&!pxShown){ /* 피격·시트 도착 전 대체 몸은 절차 변형으로 처리 */
   var wt=m.motionT||0;
   if(m.state==='attack'){
    var keys=[[0,0],[.35,-12],[.514,28],[.7,18],[1,0]],pp=Math.min(1,wt/700);
@@ -4194,7 +4196,14 @@ function drawMonsterBody(m){
  gtx.translate(m.x+ox,m.y+oy);gtx.rotate(tilt);gtx.scale(flip,sy);
  /* 네임드는 시트 보라 윤곽에 옅은 보라 글로우를 더해 한눈에 구분된다.
     글로우는 테두리와 함께 구운 캐시를 쓴다(폰 최적화) */
- drawSpriteCell(m.sheetImg,(shownFrame%8)*sp.cellW,
+ if(pxShown){ /* 트리밍 셀: 발 앵커·표시 높이는 기존과 동일 */
+  var psc=(m.dispH||sp.dispH)/pxShown[7];
+  drawSpriteCell(m.sheetImg,(shownFrame%pxShown[4])*pxShown[2],
+   Math.floor(shownFrame/pxShown[4])*pxShown[3],pxShown[2],pxShown[3],
+   (pxShown[0]-pxShown[5])*psc,(pxShown[1]-pxShown[6])*psc,
+   pxShown[2]*psc,pxShown[3]*psc,m.flashT>0,false,true,
+   m.named?'rgba(190,90,255,.85)':null);
+ }else drawSpriteCell(m.sheetImg,(shownFrame%8)*sp.cellW,
   Math.floor(shownFrame/8)*sp.cellH,sp.cellW,sp.cellH,
   -sp.anchorX*m.scale,-(sp.groundY+1)*m.scale,
   sp.cellW*m.scale,sp.cellH*m.scale,m.flashT>0,false,true,
@@ -9828,16 +9837,16 @@ function createHeroes(){
    배율(표시 1배속=1.3·2배속=2.3)이 이미 들어 있어 두 배속 모두
    동기화가 유지된다. 스탯·드랍은 그대로다 */
 var MONSTER_SPECIES=[
- {id:'bandit',name:'산적',face:-1,cellW:256,cellH:176,anchorX:148,groundY:167,bodyH:120,dispH:67,lv:5,hp:460,dmg:.055,count:2},
- {id:'deserter',name:'탈영병',face:-1,walkFace:-1,walkFrames:42,walkDistCycle:21,sheetBase:'forest-deserter-pack',cellW:256,cellH:256,anchorX:128,groundY:225,bodyH:150,dispH:67,lv:6,hp:520,dmg:.06,count:2},
- {id:'wolf-beast',name:'늑대 마물',face:-1,cellW:144,cellH:104,anchorX:84,groundY:95,bodyH:80,dispH:45,lv:3,hp:300,dmg:.04,count:3},
- {id:'boar-beast',name:'멧돼지 마물',face:-1,cellW:152,cellH:104,anchorX:88,groundY:95,bodyH:78,dispH:43,lv:4,hp:380,dmg:.05,count:3}
+ {id:'bandit',name:'산적',face:-1,px:{idle:1,attack:1,death:1},cellW:256,cellH:176,anchorX:148,groundY:167,bodyH:120,dispH:67,lv:5,hp:460,dmg:.055,count:2},
+ {id:'deserter',name:'탈영병',face:-1,walkFace:-1,px:{attack:1},pxFace:1,walkFrames:42,walkDistCycle:21,sheetBase:'forest-deserter-pack',cellW:256,cellH:256,anchorX:128,groundY:225,bodyH:150,dispH:67,lv:6,hp:520,dmg:.06,count:2},
+ {id:'wolf-beast',name:'늑대 마물',face:-1,px:{idle:1,attack:1,death:1},pxFace:1,cellW:144,cellH:104,anchorX:84,groundY:95,bodyH:80,dispH:45,lv:3,hp:300,dmg:.04,count:3},
+ {id:'boar-beast',name:'멧돼지 마물',face:-1,px:{idle:1,attack:1,death:1},pxFace:1,cellW:152,cellH:104,anchorX:88,groundY:95,bodyH:78,dispH:43,lv:4,hp:380,dmg:.05,count:3}
 ];
 /* 보통 모션 종: 표시 배율=목표 실높이(dispH)÷manifest 실높이(bodyH=h).
    방향 수정판(Normal_Facing_Fix): 20종 모두 오른쪽 기본(face:1), 개별
    leftFacing/attackFace 보정 없음. 쉬움 종 방향 설정은 그대로 둔다 */
 function normalSpecies(region,id,name,sheetBase,namedName,h,dispH,extra){
- var sp={motion:true,region:region,id:id,name:name,sheetBase:sheetBase,
+ var sp={motion:true,px:{idle:1,attack:1,death:1},region:region,id:id,name:name,sheetBase:sheetBase,
   namedName:namedName,face:1,cellW:128,cellH:128,anchorX:64,groundY:108,
   bodyH:h,dispH:dispH*ENTITY_SCALE,ranged:false,projKind:null};
  if(extra)for(var k in extra)sp[k]=extra[k];
@@ -9873,7 +9882,7 @@ var NORMAL_SPECIES={
 /* 쉬움 걷기 전용 종(Easy_Walk_v2): 셀128 앵커64,108 24프레임, 종별
    cycleMs 주기와 baseFacing(face)을 manifest대로 지킨다 */
 function easySpecies(region,id,name,sheetBase,face,cycleMs,dispH){
- return{motion:true,walkOnly:true,region:region,id:id,name:name,
+ return{motion:true,walkOnly:true,px:{idle:1,attack:1,death:1},region:region,id:id,name:name,
   sheetBase:sheetBase,face:face,cycleMs:cycleMs,cellW:128,cellH:128,
   anchorX:64,groundY:108,bodyH:72,dispH:dispH*ENTITY_SCALE,ranged:false,projKind:null};
 }
@@ -10037,6 +10046,33 @@ var monsters=[];
 /* 숲 쉬움 모션 시트는 8열 격자(grid.webp): 한 줄 시트는 가로 4096px를 넘어
    모바일에서 몸이 투명해졌던 문제 때문에 격자로 다시 쌌다 */
 var MONSTER_GRID_COLS=8;
+/* PixelLab 몬스터 모션(작업자: 그늘이 직접): 쉬움 20종·보통 20종
+   대기 8·공격 16·사망 12프레임을 투명 여백 트리밍한 무손실 WebP 시트로
+   교체했다(걷기·피격·보통 특수공격은 기존 시트 유지, 탈영병은 공격만
+   교체하고 걷기·대기·사망 확정본 무손상). MON_PX[시트키]=
+   [잘린 셀 x,y,w,h,열 수,발 앵커 x,y,원본 몸 높이]이며 표시 높이는
+   기존 dispH 그대로라 크기·이름표·체력바가 변하지 않는다. 네임드는
+   같은 몸에 보라 아우라를 구워 넣었다. 타격 시점은 기존대로 공격
+   360ms·합 700ms, 대기 주기 2400ms, 사망 합 1300ms를 유지한다 */
+var MON_PX={"bandit-idle-px":[43,27,106,152,8,96,177,144],"bandit-attack-px":[0,9,176,170,8,96,177,144],"bandit-death-px":[16,25,163,154,8,96,177,144],"wolf-beast-idle-px":[23,25,142,154,8,96,177,144],"wolf-beast-attack-px":[8,30,177,149,8,96,177,144],"wolf-beast-death-px":[10,24,170,155,8,96,177,144],"boar-beast-idle-px":[13,22,164,157,8,96,177,144],"boar-beast-attack-px":[7,16,178,163,8,96,177,144],"boar-beast-death-px":[9,24,172,155,8,96,177,144],"deserter-attack-px":[15,20,166,159,8,96,177,144],"easy-deep-forest-black-wolf-idle-px":[6,24,176,155,8,96,177,144],"easy-deep-forest-black-wolf-attack-px":[3,15,189,164,8,96,177,144],"easy-deep-forest-black-wolf-death-px":[0,26,191,153,8,96,177,144],"easy-deep-forest-bear-monster-idle-px":[25,19,141,160,8,96,177,144],"easy-deep-forest-bear-monster-attack-px":[9,4,175,175,8,96,177,144],"easy-deep-forest-bear-monster-death-px":[3,13,186,166,8,96,177,144],"easy-deep-forest-forest-spirit-idle-px":[31,25,129,154,8,96,177,144],"easy-deep-forest-forest-spirit-attack-px":[15,27,162,152,8,96,177,144],"easy-deep-forest-forest-spirit-death-px":[13,22,166,157,8,96,177,144],"easy-frost-frost-ice-spirit-idle-px":[54,29,83,150,8,96,177,144],"easy-frost-frost-ice-spirit-attack-px":[20,31,153,148,8,96,177,144],"easy-frost-frost-ice-spirit-death-px":[22,31,150,148,8,96,177,144],"easy-frost-frost-snow-wolf-idle-px":[18,24,149,155,8,96,177,144],"easy-frost-frost-snow-wolf-attack-px":[10,24,173,155,8,96,177,144],"easy-frost-frost-snow-wolf-death-px":[2,31,187,148,8,96,177,144],"easy-frost-frost-frost-skeleton-idle-px":[36,26,126,153,8,96,177,144],"easy-frost-frost-frost-skeleton-attack-px":[7,31,181,148,8,96,177,144],"easy-frost-frost-frost-skeleton-death-px":[6,31,181,148,8,96,177,144],"easy-frost-frost-snow-golem-idle-px":[20,20,151,159,8,96,177,144],"easy-frost-frost-snow-golem-attack-px":[15,5,177,174,8,96,177,144],"easy-frost-frost-snow-golem-death-px":[5,28,182,151,8,96,177,144],"easy-lava-lava-fire-spirit-idle-px":[44,20,103,159,8,96,177,144],"easy-lava-lava-fire-spirit-attack-px":[9,14,172,165,8,96,177,144],"easy-lava-lava-fire-spirit-death-px":[39,24,118,155,8,96,177,144],"easy-lava-lava-lava-lizard-idle-px":[0,50,192,129,8,96,177,123],"easy-lava-lava-lava-lizard-attack-px":[0,0,192,179,8,96,177,123],"easy-lava-lava-lava-lizard-death-px":[0,23,192,156,8,96,177,123],"easy-lava-lava-lava-skeleton-idle-px":[39,27,113,152,8,96,177,144],"easy-lava-lava-lava-skeleton-attack-px":[11,15,161,164,8,96,177,144],"easy-lava-lava-lava-skeleton-death-px":[10,12,171,167,8,96,177,144],"easy-lava-lava-rock-golem-idle-px":[20,18,152,161,8,96,177,144],"easy-lava-lava-rock-golem-attack-px":[11,12,175,167,8,96,177,144],"easy-lava-lava-rock-golem-death-px":[10,19,173,160,8,96,177,144],"easy-lava-lava-lesser-demon-idle-px":[36,26,120,153,8,96,177,144],"easy-lava-lava-lesser-demon-attack-px":[14,31,168,148,8,96,177,144],"easy-lava-lava-lesser-demon-death-px":[8,28,177,151,8,96,177,144],"easy-demon-dark-knight-idle-px":[44,29,105,150,8,96,177,144],"easy-demon-dark-knight-attack-px":[20,15,148,164,8,96,177,144],"easy-demon-dark-knight-death-px":[17,23,160,156,8,96,177,144],"easy-demon-low-demonkin-idle-px":[40,31,111,148,8,96,177,144],"easy-demon-low-demonkin-attack-px":[21,8,158,171,8,96,177,144],"easy-demon-low-demonkin-death-px":[14,24,163,155,8,96,177,144],"easy-demon-shadow-beast-idle-px":[51,24,90,155,8,96,177,144],"easy-demon-shadow-beast-attack-px":[11,29,168,150,8,96,177,144],"easy-demon-shadow-beast-death-px":[10,24,169,155,8,96,177,144],"easy-demon-skeleton-knight-idle-px":[37,26,117,153,8,96,177,144],"easy-demon-skeleton-knight-attack-px":[30,31,145,148,8,96,177,144],"easy-demon-skeleton-knight-death-px":[16,31,158,148,8,96,177,144],"forest-bandit-chief-normal-idle-px":[85,54,86,156,8,128,208,144],"forest-bandit-chief-normal-attack-px":[33,62,213,148,8,128,208,144],"forest-bandit-chief-normal-death-px":[45,60,162,150,8,128,208,144],"forest-bandit-chief-named-idle-px":[73,42,110,180,8,128,208,144],"forest-bandit-chief-named-attack-px":[21,50,235,172,8,128,208,144],"forest-bandit-chief-named-death-px":[33,48,186,174,8,128,208,144],"forest-deserter-knight-normal-idle-px":[85,49,85,161,8,128,208,144],"forest-deserter-knight-normal-attack-px":[45,47,183,163,8,128,208,144],"forest-deserter-knight-normal-death-px":[42,61,170,149,8,128,208,144],"forest-deserter-knight-named-idle-px":[73,37,109,185,8,128,208,144],"forest-deserter-knight-named-attack-px":[33,35,207,187,8,128,208,144],"forest-deserter-knight-named-death-px":[30,49,194,173,8,128,208,144],"forest-feral-wolf-normal-idle-px":[52,82,148,128,8,128,208,121],"forest-feral-wolf-normal-attack-px":[46,77,200,133,8,128,208,121],"forest-feral-wolf-normal-death-px":[40,81,173,129,8,128,208,121],"forest-feral-wolf-named-idle-px":[40,70,172,152,8,128,208,121],"forest-feral-wolf-named-attack-px":[34,65,222,157,8,128,208,121],"forest-feral-wolf-named-death-px":[28,69,197,153,8,128,208,121],"forest-venom-snake-normal-idle-px":[78,81,99,129,8,128,208,122],"forest-venom-snake-normal-attack-px":[43,64,209,146,8,128,208,122],"forest-venom-snake-normal-death-px":[45,78,160,132,8,128,208,122],"forest-venom-snake-named-idle-px":[66,69,123,153,8,128,208,122],"forest-venom-snake-named-attack-px":[31,52,225,170,8,128,208,122],"forest-venom-snake-named-death-px":[33,66,184,156,8,128,208,122],"deep-forest-sabertooth-normal-idle-px":[49,72,154,138,8,128,208,122],"deep-forest-sabertooth-normal-attack-px":[37,47,200,163,8,128,208,122],"deep-forest-sabertooth-normal-death-px":[41,82,174,128,8,128,208,122],"deep-forest-sabertooth-named-idle-px":[37,60,178,162,8,128,208,122],"deep-forest-sabertooth-named-attack-px":[25,35,224,187,8,128,208,122],"deep-forest-sabertooth-named-death-px":[29,70,198,152,8,128,208,122],"deep-forest-giant-bear-normal-idle-px":[53,82,146,128,8,128,208,122],"deep-forest-giant-bear-normal-attack-px":[53,54,200,190,8,128,208,122],"deep-forest-giant-bear-normal-death-px":[40,83,176,127,8,128,208,122],"deep-forest-giant-bear-named-idle-px":[41,70,170,152,8,128,208,122],"deep-forest-giant-bear-named-attack-px":[41,42,215,214,8,128,208,122],"deep-forest-giant-bear-named-death-px":[28,71,200,151,8,128,208,122],"deep-forest-mist-spirit-normal-idle-px":[46,50,164,160,8,128,208,144],"deep-forest-mist-spirit-normal-attack-px":[0,45,211,165,8,128,208,144],"deep-forest-mist-spirit-normal-death-px":[38,45,182,165,8,128,208,144],"deep-forest-mist-spirit-named-idle-px":[34,38,188,184,8,128,208,144],"deep-forest-mist-spirit-named-attack-px":[0,33,223,189,8,128,208,144],"deep-forest-mist-spirit-named-death-px":[26,33,206,189,8,128,208,144],"frost-frost-spirit-normal-idle-px":[81,62,94,148,8,128,208,143],"frost-frost-spirit-normal-attack-px":[54,63,202,147,8,128,208,143],"frost-frost-spirit-normal-death-px":[81,63,93,147,8,128,208,143],"frost-frost-spirit-named-idle-px":[69,50,118,172,8,128,208,143],"frost-frost-spirit-named-attack-px":[42,51,214,171,8,128,208,143],"frost-frost-spirit-named-death-px":[69,51,117,171,8,128,208,143],"frost-frost-snow-leopard-normal-idle-px":[32,57,190,153,8,128,208,140],"frost-frost-snow-leopard-normal-attack-px":[34,30,208,180,8,128,208,140],"frost-frost-snow-leopard-normal-death-px":[32,59,191,151,8,128,208,140],"frost-frost-snow-leopard-named-idle-px":[20,45,214,177,8,128,208,140],"frost-frost-snow-leopard-named-attack-px":[22,18,232,204,8,128,208,140],"frost-frost-snow-leopard-named-death-px":[20,47,215,175,8,128,208,140],"frost-frost-skeleton-archer-normal-idle-px":[71,59,113,151,8,128,208,144],"frost-frost-skeleton-archer-normal-attack-px":[0,62,184,148,8,128,208,144],"frost-frost-skeleton-archer-normal-death-px":[40,60,169,150,8,128,208,144],"frost-frost-skeleton-archer-named-idle-px":[59,47,137,175,8,128,208,144],"frost-frost-skeleton-archer-named-attack-px":[0,50,196,172,8,128,208,144],"frost-frost-skeleton-archer-named-death-px":[28,48,193,174,8,128,208,144],"frost-frost-ice-golem-normal-idle-px":[47,57,161,153,8,128,208,144],"frost-frost-ice-golem-normal-attack-px":[7,37,243,210,8,128,208,144],"frost-frost-ice-golem-normal-death-px":[47,51,162,159,8,128,208,144],"frost-frost-ice-golem-named-idle-px":[35,45,185,177,8,128,208,144],"frost-frost-ice-golem-named-attack-px":[0,25,256,231,8,128,208,144],"frost-frost-ice-golem-named-death-px":[35,39,186,183,8,128,208,144],"lava-lava-flame-spirit-normal-idle-px":[72,49,112,161,8,128,208,144],"lava-lava-flame-spirit-normal-attack-px":[44,48,212,162,8,128,208,144],"lava-lava-flame-spirit-normal-death-px":[72,46,112,164,8,128,208,144],"lava-lava-flame-spirit-named-idle-px":[60,37,136,185,8,128,208,144],"lava-lava-flame-spirit-named-attack-px":[32,36,224,186,8,128,208,144],"lava-lava-flame-spirit-named-death-px":[60,34,136,188,8,128,208,144],"lava-lava-fire-bear-normal-idle-px":[80,65,89,145,8,128,208,122],"lava-lava-fire-bear-normal-attack-px":[59,40,161,190,8,128,208,122],"lava-lava-fire-bear-normal-death-px":[69,70,129,140,8,128,208,122],"lava-lava-fire-bear-named-idle-px":[68,53,113,169,8,128,208,122],"lava-lava-fire-bear-named-attack-px":[47,28,185,214,8,128,208,122],"lava-lava-fire-bear-named-death-px":[57,58,153,164,8,128,208,122],"lava-lava-skeleton-archer-normal-idle-px":[62,49,132,161,8,128,208,144],"lava-lava-skeleton-archer-normal-attack-px":[0,50,210,160,8,128,208,144],"lava-lava-skeleton-archer-normal-death-px":[47,50,149,160,8,128,208,144],"lava-lava-skeleton-archer-named-idle-px":[50,37,156,185,8,128,208,144],"lava-lava-skeleton-archer-named-attack-px":[0,38,222,184,8,128,208,144],"lava-lava-skeleton-archer-named-death-px":[35,38,173,184,8,128,208,144],"lava-lava-lava-golem-normal-idle-px":[53,54,149,156,8,128,208,144],"lava-lava-lava-golem-normal-attack-px":[1,40,253,201,8,128,208,144],"lava-lava-lava-golem-normal-death-px":[49,44,166,166,8,128,208,144],"lava-lava-lava-golem-named-idle-px":[41,42,173,180,8,128,208,144],"lava-lava-lava-golem-named-attack-px":[0,28,256,225,8,128,208,144],"lava-lava-lava-golem-named-death-px":[37,32,190,190,8,128,208,144],"lava-lava-demon-warrior-normal-idle-px":[65,62,127,148,8,128,208,144],"lava-lava-demon-warrior-normal-attack-px":[33,40,190,190,8,128,208,144],"lava-lava-demon-warrior-normal-death-px":[42,60,173,150,8,128,208,144],"lava-lava-demon-warrior-named-idle-px":[53,50,151,172,8,128,208,144],"lava-lava-demon-warrior-named-attack-px":[21,28,214,214,8,128,208,144],"lava-lava-demon-warrior-named-death-px":[30,48,197,174,8,128,208,144],"demon-fallen-knight-normal-idle-px":[78,57,97,153,8,128,208,144],"demon-fallen-knight-normal-attack-px":[71,40,170,190,8,128,208,144],"demon-fallen-knight-normal-death-px":[47,62,160,148,8,128,208,144],"demon-fallen-knight-named-idle-px":[66,45,121,177,8,128,208,144],"demon-fallen-knight-named-attack-px":[59,28,194,214,8,128,208,144],"demon-fallen-knight-named-death-px":[35,50,184,172,8,128,208,144],"demon-demon-warrior-normal-idle-px":[62,56,130,154,8,128,208,144],"demon-demon-warrior-normal-attack-px":[41,40,195,190,8,128,208,144],"demon-demon-warrior-normal-death-px":[47,59,162,151,8,128,208,144],"demon-demon-warrior-named-idle-px":[50,44,154,178,8,128,208,144],"demon-demon-warrior-named-attack-px":[29,28,219,214,8,128,208,144],"demon-demon-warrior-named-death-px":[35,47,186,175,8,128,208,144],"demon-hellhound-normal-idle-px":[68,80,123,130,8,128,208,122],"demon-hellhound-normal-attack-px":[28,44,182,179,8,128,208,122],"demon-hellhound-normal-death-px":[40,84,175,126,8,128,208,122],"demon-hellhound-named-idle-px":[56,68,147,154,8,128,208,122],"demon-hellhound-named-attack-px":[16,32,206,203,8,128,208,122],"demon-hellhound-named-death-px":[28,72,199,150,8,128,208,122],"demon-demon-skeleton-mage-normal-idle-px":[71,54,113,156,8,128,208,144],"demon-demon-skeleton-mage-normal-attack-px":[0,62,189,148,8,128,208,144],"demon-demon-skeleton-mage-normal-death-px":[44,55,167,155,8,128,208,144],"demon-demon-skeleton-mage-named-idle-px":[59,42,137,180,8,128,208,144],"demon-demon-skeleton-mage-named-attack-px":[0,50,201,172,8,128,208,144],"demon-demon-skeleton-mage-named-death-px":[32,43,191,179,8,128,208,144]};
+var PX_FRAMES={idle:[300,300,300,300,300,300,300,300],
+ attack:MOTIONS.attack.frames,
+ death:[60,60,80,80,100,100,100,100,110,110,200,200]};
+function monsterPx(sp,name){return !!(sp.px&&sp.px[name])}
+function monsterPxKey(sp,named,name){
+ if(sp.walkOnly)return sp.sheetBase.replace(/-walk$/,'')+'-'+name+'-px';
+ if(sp.motion)return sp.sheetBase+'-'+(named?'named':'normal')+'-'+name+'-px';
+ return sp.id+'-'+name+'-px';
+}
+function monsterFrameList(m,name){
+ if(monsterPx(m.sp,name))return PX_FRAMES[name];
+ if(m.sp.walkOnly)return null; /* 걷기·피격은 기존 절차 재생 */
+ return MOTIONS[name].frames;
+}
+function monsterFrameCount(m,name){
+ var f=monsterFrameList(m,name);
+ return f?f.length:24;
+}
 function monsterSheet(sp,name){
  /* 탈영병은 재생성 시트(sheetBase)를 쓰고 나머지는 기존 격자 시트 */
  return sp.sheetBase?'assets/motion/'+sp.sheetBase+'-'+name+'.webp'
@@ -10044,11 +10080,15 @@ function monsterSheet(sp,name){
 }
 /* 모션 시트 키: 숲 쉬움은 '종-모션', 보통 모션 종은 '파일접두-변형-모션' */
 function monsterSheetKey(m,name){
- if(m.sp.walkOnly)return m.sp.sheetBase; /* 걷기 시트 하나로 전 상태 처리 */
+ if(monsterPx(m.sp,name))return monsterPxKey(m.sp,m.named,name);
+ if(m.sp.walkOnly)return m.sp.sheetBase; /* 걷기·피격은 걷기 시트 */
  return m.sp.motion?m.sp.sheetBase+'-'+(m.named?'named':'normal')+'-'+name
   :m.sp.id+'-'+name;
 }
 function monsterSheetSrc(m,name){
+ if(monsterPx(m.sp,name))
+  return (m.sp.motion?'assets/motion-normal/':'assets/motion/forest-')
+   +monsterSheetKey(m,name)+'.webp';
  return m.sp.motion?'assets/motion-normal/'+monsterSheetKey(m,name)+'.webp'
   :monsterSheet(m.sp,name);
 }
@@ -10118,7 +10158,8 @@ function loadMonsterSheet(key,src,priority){
 function preloadMonsterSheets(){
  MONSTER_SPECIES.forEach(function(sp){
   ['idle','walk','attack','hit','death'].forEach(function(name){
-   loadMonsterSheet(sp.id+'-'+name,monsterSheet(sp,name),
+   var fake={sp:sp,named:false};
+   loadMonsterSheet(monsterSheetKey(fake,name),monsterSheetSrc(fake,name),
     (name==='idle'||name==='walk')?'high':'auto');
   });
  });
@@ -10130,13 +10171,13 @@ function preloadMonsterSheets(){
    240장을 한꺼번에 걸면 숲 다음 지역이 밀려 안 보였다 */
 function preloadNormalSheets(regionId,name){
  (NORMAL_SPECIES[regionId]||[]).forEach(function(sp){
-  var key=sp.sheetBase+'-normal-'+name;
-  loadMonsterSheet(key,'assets/motion-normal/'+key+'.webp','auto');
+  var fake={sp:sp,named:false},key=monsterSheetKey(fake,name);
+  loadMonsterSheet(key,monsterSheetSrc(fake,name),'auto');
  });
 }
 function applyMonsterSheet(m,name){
- var frames=m.sp.walkOnly?24:(name==='walk'&&m.sp.walkFrames)
-  ?m.sp.walkFrames:MOTIONS[name].frames.length;
+ var frames=(name==='walk'&&m.sp.walkFrames)
+  ?m.sp.walkFrames:monsterFrameCount(m,name);
  m.sheetImg=monsterSheetState[monsterSheetKey(m,name)].img;
  m.shownMotion=name;m.shownFrames=frames;m.pendingMotion=null;m.pendingKey=null;
  if(!m.ready)m.ready=true; /* 몸 시트가 준비된 뒤에만 이름표와 함께 보인다 */
@@ -10153,16 +10194,14 @@ function setMonsterMotion(m,name){
      먼저 보여준다. 시트 하나가 늦거나 실패해도 몬스터가 통째로
      사라져 보이지 않는다 (작업자: 그늘이 직접) */
   var shown=false;
-  if(!m.sp.walkOnly){
-   var fallbacks=['idle','walk'];
-   for(var fi=0;fi<fallbacks.length&&!shown;fi++){
-    var fst=monsterSheetState[monsterSheetKey(m,fallbacks[fi])];
-    if(fst&&fst.loaded&&fst.img.naturalWidth){
-     m.sheetImg=fst.img;m.shownMotion=fallbacks[fi];
-     m.shownFrames=(fallbacks[fi]==='walk'&&m.sp.walkFrames)
-      ?m.sp.walkFrames:MOTIONS[fallbacks[fi]].frames.length;
-     m.ready=true;shown=true;
-    }
+  var fallbacks=['idle','walk'];
+  for(var fi=0;fi<fallbacks.length&&!shown;fi++){
+   var fst=monsterSheetState[monsterSheetKey(m,fallbacks[fi])];
+   if(fst&&fst.loaded&&fst.img.naturalWidth){
+    m.sheetImg=fst.img;m.shownMotion=fallbacks[fi];
+    m.shownFrames=(fallbacks[fi]==='walk'&&m.sp.walkFrames)
+     ?m.sp.walkFrames:monsterFrameCount(m,fallbacks[fi]);
+    m.ready=true;shown=true;
    }
   }
   if(!shown){m.sheetImg=null;m.ready=false}
@@ -10276,6 +10315,8 @@ function preloadEasySheets(){
  Object.keys(EASY_SPECIES).forEach(function(r){
   EASY_SPECIES[r].forEach(function(sp){
    loadMonsterSheet(sp.sheetBase,'assets/motion-normal/'+sp.sheetBase+'.webp','auto');
+   var fake={sp:sp,named:false};
+   loadMonsterSheet(monsterSheetKey(fake,'idle'),monsterSheetSrc(fake,'idle'),'auto');
   });
  });
 }
@@ -10421,24 +10462,17 @@ function monsterOnMotionEnd(m){
  }
 }
 function advanceMonsterFrames(m,ms){
- if(m.sp.walkOnly){
+ if(m.sp.walkOnly&&!monsterPx(m.sp,m.state)){
   m.motionT+=ms;
   var cyc=m.sp.cycleMs||840;
   if(m.state==='walk')m.frame=Math.floor(m.motionT/cyc*24)%24;
-  else if(m.state==='idle')m.frame=Math.floor(m.motionT/(cyc*3)*24)%24;
-  else if(m.state==='attack'){
-   if(!m.struck&&m.motionT>=360){m.struck=true;monsterStrike(m,1)}
-   m.frame=Math.min(23,Math.floor(m.motionT/700*8));
-   if(m.motionT>=700)monsterOnMotionEnd(m);
-  }else if(m.state==='hit'){
+  else if(m.state==='hit'){
    if(m.motionT>=380)monsterOnMotionEnd(m);
-  }else if(m.state==='death'){
-   if(m.motionT>=1300)monsterOnMotionEnd(m);
   }
   return;
  }
  if(m.state==='walk'&&m.sp.walkDistCycle)return; /* 탈영병: 이동 거리로 프레임 선택 */
- var frames=MOTIONS[m.state].frames;
+ var frames=monsterFrameList(m,m.state);
  if(m.state==='attack'||m.state==='special'){
   m.motionT+=ms;
   /* 타격 시점: attack 프레임8 시작 360ms, special 500ms (특수는 1.8배) */
@@ -10452,7 +10486,7 @@ function advanceMonsterFrames(m,ms){
   if(m.frameT<frameMs)break;
   m.frameT-=frameMs;m.frame++;
   if(m.frame>=frames.length){
-   if(MOTIONS[m.state].loop)m.frame=0;
+   if(MOTIONS[m.state].loop)m.frame=0; /* 대기·걷기 루프 (px 대기 포함) */
    else{m.frame=frames.length-1;m.frameT=0;monsterOnMotionEnd(m);return}
   }
  }
@@ -10651,17 +10685,21 @@ var BOSS_DEFS={
   actions:{
    idle:{frames:32,ms:2400,loop:true},
    walk:{frames:24,ms:840,loop:true},
-   attack:{frames:18,ms:780,impactMs:390,impactFrame:9,mult:1,fx:true,
-    shape:{type:'cone',range:1.6*128}},
+   /* 공격·스킬 3종은 PixelLab 시트(-px, 이펙트 합성본이라 옛 fx/ground
+      시트는 쓰지 않는다). 총 시간·타격 시점·쿨타임·범위는 기존 유지 */
+   attack:{frames:16,ms:780,impactMs:390,impactFrame:7,mult:1,
+    shape:{type:'cone',range:1.6*128},sheet:{x:5,y:5,w:312,h:282,cols:4,ax:171,ay:219,scaleMul:172/155}},
    hit:{frames:10,ms:380},
    death:{frames:24,ms:1600,fx:true},
-   special1:{frames:28,ms:1400,impactMs:700,impactFrame:14,mult:1.6,fx:true,
-    cd:6500,skillName:'흑익 참격',shape:{type:'cone',range:3*128}},
-   special2:{frames:30,ms:1350,impactMs:675,impactFrame:15,mult:2,fx:true,
+   special1:{frames:20,ms:1400,impactMs:700,impactFrame:9,mult:1.6,
+    cd:6500,skillName:'흑익 참격',shape:{type:'cone',range:3*128},
+    sheet:{x:16,y:5,w:292,h:298,cols:4,ax:171,ay:219,scaleMul:172/155}},
+   special2:{frames:20,ms:1350,impactMs:675,impactFrame:10,mult:2,
     cd:10000,skillName:'어둠 돌진',shape:{type:'line',range:4*128},
-    dash:{fromMs:630,toMs:855,dist:3*128}},
-   ultimate:{frames:48,ms:2400,impactMs:1400,impactFrame:28,mult:3,fx:true,
-    cd:22000,skillName:'종말의 흑익',shape:{type:'circle',range:4.8*128}}}}};
+    dash:{fromMs:630,toMs:855,dist:3*128},sheet:{x:8,y:70,w:288,h:196,cols:4,ax:171,ay:219,scaleMul:172/155}},
+   ultimate:{frames:20,ms:2400,impactMs:1400,impactFrame:10,mult:3,
+    cd:22000,skillName:'종말의 흑익',shape:{type:'circle',range:4.8*128},
+    sheet:{x:5,y:30,w:312,h:286,cols:4,ax:171,ay:219,scaleMul:172/155}}}}};
 function raidBossDef(diff){
  return diff==='쉬움'?BOSS_DEFS.brak:diff==='보통'?BOSS_DEFS.captain:null;
 }
@@ -11014,11 +11052,12 @@ function drawBossBody(m){
     광폭화 빨간 글로우는 몸체 테두리와 함께 구운 캐시를 쓴다(폰 최적화) */
  if(ground)drawSpriteCell(ground,(frame%4)*192,Math.floor(frame/4)*160,
   192,160,-192*m.scale,-232*m.scale,384*m.scale,320*m.scale,false);
- var cell=cut?cut.map[frame]:frame,cols=cut?cut.cols:8;
+ var cell=cut&&cut.map?cut.map[frame]:frame,cols=cut?cut.cols:8;
  var box=cut||{x:0,y:0,w:256,h:256};
+ var bsc=m.scale*(box.scaleMul||1);
  drawSpriteCell(body,(cell%cols)*box.w/2,Math.floor(cell/cols)*box.h/2,
-  box.w/2,box.h/2,(box.x-128)*m.scale,(box.y-196)*m.scale,
-  box.w*m.scale,box.h*m.scale,m.flashT>0,false,true,
+  box.w/2,box.h/2,(box.x-(box.ax||128))*bsc,(box.y-(box.ay||196))*bsc,
+  box.w*bsc,box.h*bsc,m.flashT>0,false,true,
   m.enraged?'rgba(255,60,40,.75)':null);
  if(front)drawSpriteCell(front,(frame%4)*192,Math.floor(frame/4)*160,
   192,160,-192*m.scale,(-232+(act.fxDy||0))*m.scale,384*m.scale,320*m.scale,false);
