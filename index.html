@@ -9877,48 +9877,48 @@ var NORMAL_SPECIES={
   normalSpecies('demon','hellhound','지옥견','demon-hellhound','불씨 꼬리 모르바',53,84,{projKind:'fire'}),
   normalSpecies('demon','skeleton-mage','해골 마법사','demon-demon-skeleton-mage','먼지 로브 오르반',65,104,{ranged:true,projKind:'magic'})]
 };
-/* 어려움~헬3 모션 종 120종 (작업자: 클로드코드, 지시·검수: 그늘이):
+/* 어려움~헬3 모션 종 120종 (작업자: 코덱스, 지시·검수: 그늘이):
    난이도마다 20종. PixelLab 대기8·공격16·사망12를 192 셀(발 앵커 96,177)
    트리밍 WebP로 구웠다. 걷기는 대기, 피격은 대기, 특수공격은 공격 시트를
    함께 쓰고(pxSame) 네임드도 같은 시트에 보라 글로우만 더한다.
-   원본 깊은 숲 3종·용암 5종에서 용암 1종을 깊은 숲에 배치해 지역당 4종으로 맞춘다. 시트 키는 유지한다.
+   species.json 기준으로 숲 4종·깊은 숲 3종·혹한 4종·용암 5종·마계 4종을 배치한다.
    행: [키, 이름, 원본 몸 높이, 표시 높이 기준, 추가 속성] */
 var HARDPLUS_DATA={
  '어려움':['hard',{
   forest:[["forest-ferocious-bandit","흉포한 산적",144,104],["forest-deserter-officer","탈영 장교",144,104],["forest-alpha-wolf","우두머리 늑대",122,84],["forest-giant-boar","거대 멧돼지",122,84,{"face":-1}]],
-  deep_forest:[["deep-forest-giant-sabertooth","거대 검치호",122,84],["deep-forest-old-tree-fiend","고목 마물",144,112],["deep-forest-venom-spirit","독 정령",144,100,{"ranged":true,"projKind":"venom"}],["lava-demon-knight","마족 기사",144,104]],
+  deep_forest:[["deep-forest-giant-sabertooth","거대 검치호",122,84],["deep-forest-old-tree-fiend","고목 마물",144,112],["deep-forest-venom-spirit","독 정령",144,100,{"ranged":true,"projKind":"venom"}]],
   frost:[["frost-ice-queen-spirit","얼음 여왕 정령",144,100,{"ranged":true,"projKind":"frost"}],["frost-giant-yeti","거대 예티",144,112],["frost-frost-skeleton-knight","서리 해골 기사",144,104],["frost-crystal-golem","수정 골렘",144,112]],
-  lava:[["lava-lava-lord-spirit","용암 군주 정령",144,100,{"ranged":true,"projKind":"fire"}],["lava-giant-fire-lizard","거대 불도마뱀",122,84,{"face":-1}],["lava-lava-skeleton-knight","용암 해골 기사",144,104],["lava-obsidian-golem","흑요석 골렘",144,112]],
+  lava:[["lava-lava-lord-spirit","용암 군주 정령",144,100,{"ranged":true,"projKind":"fire"}],["lava-giant-fire-lizard","거대 불도마뱀",122,84,{"face":-1}],["lava-lava-skeleton-knight","용암 해골 기사",144,104],["lava-obsidian-golem","흑요석 골렘",144,112],["lava-demon-knight","마족 기사",144,104]],
   demon:[["demon-dark-knight-commander","다크나이트 지휘관",144,104],["demon-demon-knight","마족 기사",144,104],["demon-chimera","키메라",120,88],["demon-lich","리치",144,104,{"ranged":true,"projKind":"magic"}]]}],
  '매우 어려움':['veryhard',{
   forest:[["forest-bandit-king","산적왕",144,104],["forest-betrayed-knight","배신한 기사",144,104],["forest-calamity-boar","재앙 멧돼지",122,84],["forest-demon-wolf-king","마랑왕",122,84]],
-  deep_forest:[["deep-forest-ancient-old-tree","고대 거목",144,112],["deep-forest-corrupted-great-spirit","타락한 대정령",144,100,{"ranged":true,"projKind":"magic"}],["deep-forest-forest-calamity","숲의 재앙",122,84],["lava-demon-noble","마족 귀족",144,104]],
+  deep_forest:[["deep-forest-ancient-old-tree","고대 거목",144,112],["deep-forest-corrupted-great-spirit","타락한 대정령",144,100,{"ranged":true,"projKind":"magic"}],["deep-forest-forest-calamity","숲의 재앙",122,84]],
   frost:[["frost-ancient-ice-golem","고대 얼음 골렘",144,112],["frost-ancient-yeti","고대 설인",144,112],["frost-frost-death-knight","혹한 죽음의 기사",144,104],["frost-great-frost-spirit","혹한의 대정령",144,100,{"ranged":true,"projKind":"frost"}]],
-  lava:[["lava-ancient-lava-golem","고대 용암 골렘",144,112],["lava-great-flame-spirit","화염의 대정령",144,100,{"ranged":true,"projKind":"fire"}],["lava-lava-death-knight","용암 죽음의 기사",144,104],["lava-lava-dragon-whelp","용암 드래곤 새끼",122,88,{"face":-1}]],
+  lava:[["lava-ancient-lava-golem","고대 용암 골렘",144,112],["lava-demon-noble","마족 귀족",144,104],["lava-great-flame-spirit","화염의 대정령",144,100,{"ranged":true,"projKind":"fire"}],["lava-lava-death-knight","용암 죽음의 기사",144,104],["lava-lava-dragon-whelp","용암 드래곤 새끼",122,88,{"face":-1}]],
   demon:[["demon-abyss-dark-knight","심연 다크나이트",144,104],["demon-archlich","아크리치",144,104,{"ranged":true,"projKind":"magic"}],["demon-demon-noble","마족 귀족",144,104],["demon-hell-fiend","지옥 마물",122,84]]}],
  '극한':['extreme',{
   forest:[["forest-divine-beast-wolf","신수 늑대",122,84],["forest-earth-boar","대지 멧돼지",122,84],["forest-fallen-paladin","타락 성기사",144,104],["forest-legendary-bandit-king","전설의 산적왕",144,104]],
-  deep_forest:[["deep-forest-primordial-sabertooth","태고 검치호",122,84],["deep-forest-spirit-king","정령왕",144,100,{"ranged":true,"projKind":"magic"}],["deep-forest-worldtree-fiend","세계수 마물",144,112],["lava-ancient-dragon-whelp","고대 드래곤 새끼",122,88,{"face":-1}]],
+  deep_forest:[["deep-forest-primordial-sabertooth","태고 검치호",122,84],["deep-forest-spirit-king","정령왕",144,100,{"ranged":true,"projKind":"magic"}],["deep-forest-worldtree-fiend","세계수 마물",144,112]],
   frost:[["frost-frost-wraith-lord","서리 망령군주",144,104,{"ranged":true,"projKind":"frost"}],["frost-primordial-golem","태고 골렘",144,112],["frost-primordial-yeti","태고 설인",144,112],["frost-winter-spirit-king","겨울 정령왕",144,100,{"ranged":true,"projKind":"frost"}]],
-  lava:[["lava-fire-spirit-king","화염 정령왕",144,100,{"ranged":true,"projKind":"fire"}],["lava-lava-demon-officer","용암 마족 장교",144,104],["lava-lava-wraith-lord","용암 망령군주",144,104,{"ranged":true,"projKind":"fire"}],["lava-primordial-lava-golem","태고 용암 골렘",144,112]],
+  lava:[["lava-ancient-dragon-whelp","고대 드래곤 새끼",122,88,{"face":-1}],["lava-fire-spirit-king","화염 정령왕",144,100,{"ranged":true,"projKind":"fire"}],["lava-lava-demon-officer","용암 마족 장교",144,104],["lava-lava-wraith-lord","용암 망령군주",144,104,{"ranged":true,"projKind":"fire"}],["lava-primordial-lava-golem","태고 용암 골렘",144,112]],
   demon:[["demon-abyss-fiend","심연 마물",144,88],["demon-demon-king-knight-commander","마왕 기사단장",144,104],["demon-demon-king-officer","마왕군 장교",144,104],["demon-wraith-emperor","망령 황제",144,104,{"ranged":true,"projKind":"magic"}]]}],
  '헬1':['hell1',{
   forest:[["forest-hell-bandit","지옥 산적",144,104],["forest-hell-boar","지옥 멧돼지",122,84],["forest-hell-deserter","지옥 탈영병",144,104],["forest-hell-wolf","지옥 늑대",122,84]],
-  deep_forest:[["deep-forest-hell-old-tree","지옥 거목",144,112],["deep-forest-hell-sabertooth","지옥 검치호",122,84],["deep-forest-hell-spirit","지옥 정령",144,100,{"ranged":true,"projKind":"magic"}],["lava-hell-demon","지옥 마족",144,104]],
+  deep_forest:[["deep-forest-hell-old-tree","지옥 거목",144,112],["deep-forest-hell-sabertooth","지옥 검치호",122,84],["deep-forest-hell-spirit","지옥 정령",144,100,{"ranged":true,"projKind":"magic"}]],
   frost:[["frost-hell-frost-golem","지옥 혹한 골렘",144,112],["frost-hell-frost-skeleton","지옥 혹한 해골",144,104],["frost-hell-ice-spirit","지옥 얼음 정령",144,100,{"ranged":true,"projKind":"frost"}],["frost-hell-yeti","지옥 설인",144,112]],
-  lava:[["lava-hell-fire-spirit","지옥 화염 정령",144,100,{"ranged":true,"projKind":"fire"}],["lava-hell-lava-golem","지옥 용암 골렘",144,112],["lava-hell-lava-lizard","지옥 용암 도마뱀",109,84,{"face":-1}],["lava-hell-lava-skeleton","지옥 용암 해골",144,104]],
+  lava:[["lava-hell-demon","지옥 마족",144,104],["lava-hell-fire-spirit","지옥 화염 정령",144,100,{"ranged":true,"projKind":"fire"}],["lava-hell-lava-golem","지옥 용암 골렘",144,112],["lava-hell-lava-lizard","지옥 용암 도마뱀",109,84,{"face":-1}],["lava-hell-lava-skeleton","지옥 용암 해골",144,104]],
   demon:[["demon-hell-dark-knight","지옥 다크나이트",144,104],["demon-hell-demonkin","지옥 마족 전사",144,104],["demon-hell-fiend","지옥 마물",144,88],["demon-hell-undead","지옥 언데드",144,104]]}],
  '헬2':['hell2',{
   forest:[["forest-abyss-bandit","심연 산적",144,104],["forest-abyss-boar","심연 멧돼지",122,84],["forest-abyss-deserter","심연 탈영병",144,104],["forest-abyss-wolf","심연 늑대",122,84]],
-  deep_forest:[["deep-forest-abyss-old-tree","심연 거목",144,112],["deep-forest-abyss-sabertooth","심연 검치호",122,84],["deep-forest-abyss-spirit","심연 정령",144,100,{"ranged":true,"projKind":"magic"}],["lava-abyss-demon","심연 마족",144,104]],
+  deep_forest:[["deep-forest-abyss-old-tree","심연 거목",144,112],["deep-forest-abyss-sabertooth","심연 검치호",122,84],["deep-forest-abyss-spirit","심연 정령",144,100,{"ranged":true,"projKind":"magic"}]],
   frost:[["frost-abyss-frost-golem","심연 혹한 골렘",144,112],["frost-abyss-frost-skeleton","심연 혹한 해골",144,104],["frost-abyss-ice-spirit","심연 얼음 정령",144,100,{"ranged":true,"projKind":"frost"}],["frost-abyss-yeti","심연 설인",144,112]],
-  lava:[["lava-abyss-fire-spirit","심연 화염 정령",144,100,{"ranged":true,"projKind":"fire"}],["lava-abyss-lava-golem","심연 용암 골렘",144,112],["lava-abyss-lava-lizard","심연 용암 도마뱀",122,84,{"face":-1}],["lava-abyss-lava-skeleton","심연 용암 해골",144,104]],
+  lava:[["lava-abyss-demon","심연 마족",144,104],["lava-abyss-fire-spirit","심연 화염 정령",144,100,{"ranged":true,"projKind":"fire"}],["lava-abyss-lava-golem","심연 용암 골렘",144,112],["lava-abyss-lava-lizard","심연 용암 도마뱀",122,84,{"face":-1}],["lava-abyss-lava-skeleton","심연 용암 해골",144,104]],
   demon:[["demon-abyss-dark-knight","심연 다크나이트",144,104],["demon-abyss-demonkin","심연 마족 전사",144,104],["demon-abyss-fiend","심연 마물",144,88],["demon-abyss-undead","심연 언데드",144,104]]}],
  '헬3':['hell3',{
   forest:[["forest-doom-bandit","종말 산적",144,104],["forest-doom-boar","종말 멧돼지",122,84],["forest-doom-deserter","종말 탈영병",144,104],["forest-doom-wolf","종말 늑대",122,84]],
-  deep_forest:[["deep-forest-doom-old-tree","종말 거목",144,112],["deep-forest-doom-sabertooth","종말 검치호",122,84],["deep-forest-doom-spirit","종말 정령",144,100,{"ranged":true,"projKind":"magic"}],["lava-doom-demon","종말 마족",144,104]],
+  deep_forest:[["deep-forest-doom-old-tree","종말 거목",144,112],["deep-forest-doom-sabertooth","종말 검치호",122,84],["deep-forest-doom-spirit","종말 정령",144,100,{"ranged":true,"projKind":"magic"}]],
   frost:[["frost-doom-frost-golem","종말 혹한 골렘",144,112],["frost-doom-frost-skeleton","종말 혹한 해골",144,104],["frost-doom-ice-spirit","종말 얼음 정령",144,100,{"ranged":true,"projKind":"frost"}],["frost-doom-yeti","종말 설인",144,112]],
-  lava:[["lava-doom-fire-spirit","종말 화염 정령",144,100,{"ranged":true,"projKind":"fire"}],["lava-doom-lava-golem","종말 용암 골렘",144,112],["lava-doom-lava-lizard","종말 용암 도마뱀",122,84,{"face":-1}],["lava-doom-lava-skeleton","종말 용암 해골",144,104]],
+  lava:[["lava-doom-demon","종말 마족",144,104],["lava-doom-fire-spirit","종말 화염 정령",144,100,{"ranged":true,"projKind":"fire"}],["lava-doom-lava-golem","종말 용암 골렘",144,112],["lava-doom-lava-lizard","종말 용암 도마뱀",122,84,{"face":-1}],["lava-doom-lava-skeleton","종말 용암 해골",144,104]],
   demon:[["demon-doom-dark-knight","종말 다크나이트",144,104],["demon-doom-demonkin","종말 마족 전사",144,104],["demon-doom-fiend","종말 마물",144,88],["demon-doom-undead","종말 언데드",144,104]]}]};
 function hardplusSpecies(diffKey,region,row){
  var sp={motion:true,pxSame:true,
@@ -11142,7 +11142,7 @@ var BOSS_DEFS={
    ultimate:{frames:20,ms:2400,impactMs:1400,impactFrame:10,mult:3,
     cd:22000,skillName:'종말의 흑익',shape:{type:'circle',range:4.8*128},
     sheet:{x:5,y:30,w:312,h:286,cols:4,ax:171,ay:219,scaleMul:172/155}}}}};
-/* 어려움~헬3 보스 6종 (작업자: 클로드코드, 지시·검수: 그늘이): 320 셀
+/* 어려움~헬3 보스 6종 (작업자: 코덱스, 지시·검수: 그늘이): 320 셀
    (발 앵커 160,292, 몸 높이 240) 8모션 트리밍 시트, 이펙트 합성본이라
    fx/ground 시트는 없다. artFace=원본이 왼쪽을 향해 반전이 필요한 보스,
    line=직선기 그림만 왼쪽으로 뻗는 보스. dash는 돌진 기술인 보스만 */
