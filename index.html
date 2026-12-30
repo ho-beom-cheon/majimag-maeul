@@ -7864,12 +7864,23 @@ var PRODUCE_MATS={
  'inn':['@wood','@cloth','@leather'], /* 침대: 목재·천·가죽 */
  'training-ground':['@cloth','@wood','@ore'], /* 허수아비: 천·목재·광석 */
  'notice-board':['bandit_pouch','@cloth','ancient_bark'], /* 의뢰서: 산적 주머니·천·고목 껍질 */
- 'class-change':['@gem','@cloth','@essence'], /* 전직서: 보석·천·정수 */
+ 'class-change':['alpha_fang','world_tree_sap','seal_chain'], /* 전직서: 아래 단계별 유니크 재료로 대체 */
  'arena':['wolf_fang','@bone','@ore'], /* 도전권: 송곳니·뼈·광석 */
  'resurrection-fountain':['wraith_soul_shard','@gem','@essence'], /* 부활석: 영혼 조각·보석·정수 */
  'forge':['@reinforcement_stone','@ore','@gem']}; /* 강화석: 강화석·광석·보석 */
 var PRODUCE_DIFF_PRE=['easy','normal','hard','very_hard','extreme'];
+/* 전직서는 일반 재료가 아니라 네임드·레이드 유니크 재료로만 만든다
+   (사용자 지시). 단계가 오를수록 더 깊은 네임드·레이드 재료를 쓴다 */
+var CLASS_CHANGE_MATS=[
+ ['alpha_fang','world_tree_sap','seal_chain'], /* 1차: 숲·깊은숲 네임드, 쉬움 레이드 */
+ ['frost_heart','fire_heart','warden_core'], /* 2차: 혹한·용암 네임드, 쉬움 레이드 핵 */
+ ['abyss_crystal','fallen_feather','commander_signet'], /* 3차: 마계 네임드, 보통·어려움 레이드 */
+ ['guard_sword_fragment','melted_crown','abyss_king_heart'], /* 고급: 보통·매우 어려움 레이드 */
+ ['elder_dragon_scale','dragon_heart','apocalypse_core']]; /* 전설: 극한·헬3 레이드 */
 function produceMats(id,tier){
+ if(id==='class-change')
+  return CLASS_CHANGE_MATS[Math.min(4,tier)].map(function(mid){
+   return{id:mid,per:1,yield:1}});
  var spec=PRODUCE_MATS[id]||['@wood','@essence','@gem'];
  var pre=PRODUCE_DIFF_PRE[Math.min(4,tier)];
  return spec.map(function(m){
