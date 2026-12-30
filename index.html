@@ -5384,7 +5384,7 @@ function openMenu(name){
  if(name==='build')renderBuild();
  else if(name==='raid')renderRaid();
  else if(name==='visits')renderVisits();
- else if(name==='residents')renderResidents();
+ else if(name==='residents'){residentView='list';assignSel=null;renderResidents()}
  else if(name==='storage')renderStorage();
  else if(name==='shop')renderShop();
 }
