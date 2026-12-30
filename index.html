@@ -1945,7 +1945,15 @@ var regionById={};REGIONS.forEach(function(r){regionById[r.id]=r});
    곱한다. 각 난이도 10단계가 다음 난이도 1단계보다 살짝 아래라
    (예: 보통 10단계 체력 3×2.77=8.31 < 어려움 1단계 9) 벽 없이 이어진다 */
 var DIFFS=['쉬움','보통','어려움','매우 어려움','극한','헬1','헬2','헬3'];
-var globalDiff='쉬움',globalDiffStage=1;
+var globalDiff='쉬움',globalDiffStage=1,unlockedDiff='쉬움';
+var JOIN_REBIRTH={'쉬움':0,'보통':1,'어려움':2,'매우 어려움':3,'극한':4,'헬1':5,'헬2':5,'헬3':5};
+function joinRebirth(){
+ return Math.min(REBIRTH_MAX,JOIN_REBIRTH[unlockedDiff]);
+}
+// 해금 조건 도입 시 선택 기록 대신 환생 인원 기준으로 unlockedDiff를 갱신한다.
+function recordUnlockedDiff(diff){
+ if(DIFFS.indexOf(diff)>DIFFS.indexOf(unlockedDiff))unlockedDiff=diff;
+}
 var DIFF_BASE_MULT={
  '쉬움':{hp:1,atk:1,reward:1},'보통':{hp:3,atk:2.4,reward:3.6},
  '어려움':{hp:9,atk:5.8,reward:13},'매우 어려움':{hp:27,atk:14,reward:47},
@@ -4865,6 +4873,7 @@ function updateGlobalDiffBtn(){
 function setGlobalDiff(diff,stage){
  if(DIFFS.indexOf(diff)<0)return;
  globalDiff=diff;globalDiffStage=clampStage(stage);
+ recordUnlockedDiff(diff);
  updateGlobalDiffBtn();
  noticeCdId=null;
  showNotice('전체 난이도: '+diffLabel(),4000);
@@ -7626,7 +7635,7 @@ function newVisitor(){
  if(lastRefused&&lastRefused.jobKey===key&&pool.length>1)
   pool=pool.filter(function(n){return n!==lastRefused.variant});
  var roll=Math.random()*1000;
- return {name:visitPick(names),job:base.job,jobKey:key,trait:base.trait,variant:visitPick(pool),
+ return {name:visitPick(names),job:base.job,jobKey:key,trait:base.trait,variant:visitPick(pool),rebirth:joinRebirth(),
   rarity:roll<700?'NORMAL':roll<900?'RARE':roll<970?'UNIQUE':roll<995?'EPIC':roll<999?'LEGEND':'GOD'};
 }
 function validVisitor(d){
@@ -7636,7 +7645,7 @@ function validVisitor(d){
 }
 function addResident(id,d){
  var r={id:id,name:d.name,job:d.job,jobKey:d.jobKey,trait:d.trait,variant:d.variant,
-  rarity:d.rarity,lv:1,exp:0,rebirth:0,stage:0,branch:null,energy:100,assign:'forest'};
+  rarity:d.rarity,lv:1,exp:0,rebirth:saveClamp(Math.round(d.rebirth),0,0,REBIRTH_MAX),stage:0,branch:null,energy:100,assign:'forest'};
  syncSub(r);initResidentItems(r,RESIDENTS.length);RESIDENTS.push(r);
  return r;
 }
@@ -7649,7 +7658,7 @@ function visitCard(){
  var v=visitor;
  if(!v)return '<div id="visitCard"><b>새 주민</b><span id="visitTime">'+visitText()+'</span></div>';
  return '<div id="visitCard" style="'+rarityVars(v)+'"><img src="'+residentSprite(v)+'" alt="">'+
-  '<span>새 주민 · <b>'+esc(v.name)+'</b><br>'+esc(v.job)+' Lv.1 <b style="color:var(--rc)">'+v.rarity+'</b></span>'+
+  '<span>새 주민 · <b>'+esc(v.name)+'</b><br>'+esc(v.job)+' <b style="color:var(--rc)">'+v.rarity+'</b><br>Lv.1 · 환생 '+v.rebirth+'회</span>'+
   '<button id="welcome">받기</button><button id="dismissVisit">돌려보내기</button></div>';
 }
 function refreshVisit(){
@@ -11903,7 +11912,7 @@ function snapshotGame(minimal){
   residents:residents,
   visit:{candidate:visitor,next:nextVisit,refused:lastRefused},
   recruits:RESIDENTS.slice(founders.length).map(function(r){
-   return {id:r.id,name:r.name,job:r.job,jobKey:r.jobKey,trait:r.trait,variant:r.variant,rarity:r.rarity};
+   return {id:r.id,name:r.name,job:r.job,jobKey:r.jobKey,trait:r.trait,variant:r.variant,rarity:r.rarity,rebirth:r.rebirth};
   }),
   hall:{lv:hall.lv,tax:Math.floor(hall.tax),policy:hall.policy,
    bless:{gold:hall.bless.gold,atk:hall.bless.atk,hp:hall.bless.hp},
@@ -11911,7 +11920,7 @@ function snapshotGame(minimal){
   placed:placed.filter(function(p){return !p.fixed}).map(function(p){
    return{id:p.id,x:Math.round(p.x),y:Math.round(p.y),dir:p.dir||0}}),
   facilities:snapshotFacilities(),
-  globalDiff:globalDiff,globalDiffStage:globalDiffStage,
+  globalDiff:globalDiff,globalDiffStage:globalDiffStage,unlockedDiff:unlockedDiff,
   statueOf:Object.assign({},statueOf),
   cooldownUntil:minimal?{}:Object.assign({},cooldownUntil),
   speed:GAME_SPEED===SPEED_FAST?'fast':'normal',
@@ -11981,6 +11990,9 @@ function applySaveData(data){
    if(isFinite(data.currency[k]))
     currency[k]=Math.max(0,Math.floor(data.currency[k]));});
  }
+ if(DIFFS.indexOf(data.globalDiff)>=0)globalDiff=data.globalDiff;
+ recordUnlockedDiff(data.unlockedDiff);
+ recordUnlockedDiff(globalDiff);
  /* 정의를 먼저 복원해야 장비·시설·맵 상태가 새 주민에게도 연결된다 (작업자: 코덱스) */
  if(Array.isArray(data.recruits))data.recruits.forEach(function(d){
   if(RESIDENTS.length<MAX_RESIDENTS&&validVisitor(d)&&d.id==='survivor-'+(RESIDENTS.length+1))
@@ -11988,6 +12000,7 @@ function applySaveData(data){
  });
  if(data.visit&&RESIDENTS.length<MAX_RESIDENTS){
   visitor=validVisitor(data.visit.candidate)?data.visit.candidate:null;
+  if(visitor)visitor.rebirth=saveClamp(Math.round(visitor.rebirth),joinRebirth(),0,REBIRTH_MAX);
   lastRefused=validVisitor(data.visit.refused)?data.visit.refused:null;
   if(Number.isFinite(data.visit.next)&&data.visit.next>0)nextVisit=data.visit.next;
  }
@@ -12038,7 +12051,6 @@ function applySaveData(data){
   hall.taxAt=0; /* accrueTax가 다시 시계를 시작한다 */
  }
  if(data.facilities)applyFacilities(data.facilities);
- if(DIFFS.indexOf(data.globalDiff)>=0)globalDiff=data.globalDiff;
  globalDiffStage=clampStage(data.globalDiffStage); /* 없으면 1단계 */
  if(data.statueOf&&typeof data.statueOf==='object')
   HUNT_CYCLE.forEach(function(id){
