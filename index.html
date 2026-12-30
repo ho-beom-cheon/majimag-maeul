@@ -10606,14 +10606,23 @@ var BOSS_DEFS={
   actions:{
    idle:{frames:32,ms:2400,loop:true},
    walk:{frames:24,ms:1120,loop:true},
-   attack:{frames:20,ms:900,impactMs:450,impactFrame:10,mult:1,fx:true,
-    shape:{type:'cone',range:1.4*128}},
+   /* 일반 공격·대지 강타 몸체는 PixelLab 시트(<이름>-px): 여백을 잘라낸
+      고유 셀만 담고 map[재생 프레임]=셀 번호, x/y/w/h는 256 셀 안의 잘린
+      위치. 깨진 생성 프레임(공격 3·8번, 스킬 5번)은 빼고 이웃 프레임을
+      늘려 프레임 수·타격 시점은 그대로다. 공격 바닥 시트는 빈 그림이라 없음 */
+   attack:{frames:20,ms:900,impactMs:450,impactFrame:10,mult:1,fx:true,noGround:true,fxDy:46, /* 타격 링을 내려찍는 지점 높이로 */
+   
+    shape:{type:'cone',range:1.4*128},
+    sheet:{x:28,y:50,w:224,h:158,cols:3,
+     map:[0,0,1,1,2,3,4,4,5,5,6,7,8,9,10,11,11,12,13,13]}},
    hit:{frames:10,ms:420},
    death:{frames:24,ms:1600,fx:true},
    special1:{frames:28,ms:1400,impactMs:700,impactFrame:14,mult:1.6,fx:true,
     cd:6500,skillName:'쇠사슬 휩쓸기',shape:{type:'cone',range:2.8*128}},
    special2:{frames:32,ms:1600,impactMs:850,impactFrame:17,mult:2,fx:true,
-    cd:10000,skillName:'대지 강타',shape:{type:'circle',range:3*128}},
+    cd:10000,skillName:'대지 강타',shape:{type:'circle',range:3*128},
+    sheet:{x:12,y:30,w:234,h:198,cols:4,
+     map:[0,0,0,1,1,1,2,2,2,3,3,3,2,2,3,3,3,4,4,5,5,6,6,7,8,9,10,11,12,12,13,14]}},
    ultimate:{frames:48,ms:2400,impactMs:1400,impactFrame:28,mult:3,fx:true,
     cd:22000,skillName:'봉인 붕괴',shape:{type:'circle',range:4.8*128}}}},
  captain:{id:'captain',file:'normal-captain',name:'타락한 근위대장',diff:'보통',
@@ -10661,14 +10670,15 @@ function loadBossSheet(key){
  return st;
 }
 function loadBossAction(def,name){
- loadBossSheet(def.file+'-'+name);
+ loadBossSheet(def.file+'-'+name+(def.actions[name].sheet?'-px':''));
  if(def.actions[name].fx){
-  loadBossSheet(def.file+'-'+name+'_ground');
+  if(!def.actions[name].noGround)loadBossSheet(def.file+'-'+name+'_ground');
   loadBossSheet(def.file+'-'+name+'_fx');
  }
 }
 function bossSheetImg(def,name,suffix){
- var st=bossSheetState[def.file+'-'+name+(suffix||'')];
+ var st=bossSheetState[def.file+'-'+name+
+  (suffix||(def.actions[name].sheet?'-px':''))];
  return st&&st.loaded?st.canvas:null;
 }
 /* 소환 상태: raidCleared는 처치 후 재소환 전 표시용이고 저장된다.
@@ -10974,6 +10984,7 @@ function drawBossBody(m){
  var ground=(act.fx&&!gfxLow())?bossSheetImg(def,m.state,'_ground'):null;
  var body=bossSheetImg(def,m.state,'');
  var front=act.fx?bossSheetImg(def,m.state,'_fx'):null;
+ var cut=body?act.sheet:null; /* 대체로 쓰는 idle 시트는 기본 격자 */
  if(!body){body=bossSheetImg(def,'idle','');frame=frame%def.actions.idle.frames}
  if(!body)return;
  gtx.save();
@@ -10982,11 +10993,14 @@ function drawBossBody(m){
     광폭화 빨간 글로우는 몸체 테두리와 함께 구운 캐시를 쓴다(폰 최적화) */
  if(ground)drawSpriteCell(ground,(frame%4)*192,Math.floor(frame/4)*160,
   192,160,-192*m.scale,-232*m.scale,384*m.scale,320*m.scale,false);
- drawSpriteCell(body,(frame%8)*128,Math.floor(frame/8)*128,128,128,
-  -128*m.scale,-196*m.scale,256*m.scale,256*m.scale,m.flashT>0,false,true,
+ var cell=cut?cut.map[frame]:frame,cols=cut?cut.cols:8;
+ var box=cut||{x:0,y:0,w:256,h:256};
+ drawSpriteCell(body,(cell%cols)*box.w/2,Math.floor(cell/cols)*box.h/2,
+  box.w/2,box.h/2,(box.x-128)*m.scale,(box.y-196)*m.scale,
+  box.w*m.scale,box.h*m.scale,m.flashT>0,false,true,
   m.enraged?'rgba(255,60,40,.75)':null);
  if(front)drawSpriteCell(front,(frame%4)*192,Math.floor(frame/4)*160,
-  192,160,-192*m.scale,-232*m.scale,384*m.scale,320*m.scale,false);
+  192,160,-192*m.scale,(-232+(act.fxDy||0))*m.scale,384*m.scale,320*m.scale,false);
  gtx.restore();
 }
 
