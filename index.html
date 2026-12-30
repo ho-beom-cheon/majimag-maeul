@@ -5712,17 +5712,18 @@ function buyBlessing(id){
  toast(b.name+' '+hall.bless[id]+'단계 · '+b.desc+' +'+(b.per*hall.bless[id])+'%');
 }
 function upgradeHall(){
- if(hall.lv>=5)return;
+ if(hall.lv>=5)return false;
  var lock=buildingUpgradeLockText('village-hall');
- if(lock){toast(lock);return}
+ if(lock){toast(lock);return false}
  var cost=HALL_UP_COST[hall.lv];
- if(currency.gold<cost){toast('골드가 부족합니다');return}
+ if(currency.gold<cost){toast('골드가 부족합니다');return false}
  accrueTax();
  currency.gold-=cost;hall.lv++;
  hall.taxRate=hallTaxRate();hall.taxCap=hallTaxCap();
  saveHall();updateHud();renderHall();
  var hb=hallPlaced();if(hb)spawnBurst(hb.x,hb.y-180,'#ffd968',24);
  toast('마을회관 Lv.'+hall.lv+' · '+HALL_UNLOCK[hall.lv]);
+ return true;
 }
 
 /* ---------- 건물 창 15종 (작업자: 그늘이 직접) ----------
@@ -5994,7 +5995,7 @@ function lvPipsHtml(lv){
 /* 건물 레벨업: 비용을 내면 레벨이 오르고 다음 단계 품목이 해금된다.
    레벨·재고는 fac.goods에 저장돼 새로고침해도 유지된다 */
 function upgradeBuilding(id){
- if(id==='village-hall'){upgradeHall();return true}
+ if(id==='village-hall')return upgradeHall();
  var lv=buildingLevel(id);
  if(lv>=5)return false;
  var lock=buildingUpgradeLockText(id);
@@ -6016,7 +6017,7 @@ function upgradeBuilding(id){
 /* 품목 제작·비치: 해금된 품목만, 제작 골드를 내고 재고로 쌓는다.
    무기·방어구·장신구·포션은 난이도 장비라 골드가 아니라 창고 재료를
    소모해 제작하고 창고 재고로 쌓인다 (작업자: 그늘이 직접) */
-function makeGoods(id,tier,n){
+function makeGoods(id,tier,n,goldN){
  if(GEAR_SHOPS.indexOf(id)>=0)return makeGear(id,tier,n);
  if(id==='material-shop'){
   toast('재료상점에서는 주민 재료를 골드로 사서 창고로 옮겨요');
@@ -6025,7 +6026,7 @@ function makeGoods(id,tier,n){
  if(!it)return false;
  if(tier>=buildingLevel(id)){
   toast(it.name+'은(는) 건물 Lv.'+(tier+1)+'에서 해금돼요');return false}
- var cost=it.make*n;
+ var cost=it.make*(goldN||n);
  if(itemStock(id,tier)+n>GOODS_STOCK_MAX){
   toast(it.name+'은(는) 더 비치할 수 없어요');
   return false}
@@ -7740,28 +7741,31 @@ function goodsRowsHtml(id){
  }).join('');
 }
 /* 생산 창 (작업자: 그늘이 직접): 건물 품목을 수량 조절해 생산한다.
-   재료는 건물 성격에 맞게 전부 다르게 정한다(식당 고기·뼈·약초,
-   병원 천·약초·정수 등). 정수 같은 공용 재료는 공통으로 써도 된다 */
+   재료 선택 맨 앞 재료는 건물마다 전부 다르게 정한다(병원 약초·
+   식당 고기·술집 수액 등). 나머지 재료와 정수 같은 공용 재료는
+   공통으로 써도 된다 (사용자 지시) */
 /* '@종류'는 품목 단계에 맞춰 난이도 재료로 바뀌고(예: @cloth 3단계=비단),
    그냥 이름은 그 재료 그대로 쓴다. 정수(@essence) 같은 공용 재료는
    여러 건물이 공통으로 써도 된다 (사용자 지시) */
 var PRODUCE_MATS={
- 'hospital':['@cloth','herb','@essence'], /* 붕대: 천·약초·정수 */
+ 'hospital':['herb','@cloth','@essence'], /* 붕대: 약초·천·정수 */
  'restaurant':['boar_meat','@bone','herb'], /* 음식: 고기·뼈 육수·약초 */
  'tavern':['ancient_sap','@wood','@essence'], /* 술: 수액 발효·술통 목재·정수 */
  'inn':['@wood','@cloth','@leather'], /* 침대: 목재·천·가죽 */
- 'training-ground':['@wood','@cloth','@ore'], /* 허수아비: 목재·천·광석 */
- 'notice-board':['@cloth','bandit_pouch','ancient_bark'], /* 의뢰서: 천·산적 주머니·고목 껍질 */
- 'class-change':['@cloth','@gem','@essence'], /* 전직서: 천·보석·정수 */
+ 'training-ground':['@cloth','@wood','@ore'], /* 허수아비: 천·목재·광석 */
+ 'notice-board':['bandit_pouch','@cloth','ancient_bark'], /* 의뢰서: 산적 주머니·천·고목 껍질 */
+ 'class-change':['@gem','@cloth','@essence'], /* 전직서: 보석·천·정수 */
  'arena':['wolf_fang','@bone','@ore'], /* 도전권: 송곳니·뼈·광석 */
- 'resurrection-fountain':['@gem','wraith_soul_shard','@essence'], /* 부활석: 보석·영혼 조각·정수 */
+ 'resurrection-fountain':['wraith_soul_shard','@gem','@essence'], /* 부활석: 영혼 조각·보석·정수 */
  'forge':['@reinforcement_stone','@ore','@gem']}; /* 강화석: 강화석·광석·보석 */
 var PRODUCE_DIFF_PRE=['easy','normal','hard','very_hard','extreme'];
 function produceMats(id,tier){
  var spec=PRODUCE_MATS[id]||['@wood','@essence','@gem'];
  var pre=PRODUCE_DIFF_PRE[Math.min(4,tier)];
  return spec.map(function(m){
-  return{id:m.charAt(0)==='@'?pre+'_'+m.slice(1):m,per:1};
+  var id=m.charAt(0)==='@'?pre+'_'+m.slice(1):m;
+  /* 석영 같은 보석 계열 재료로 만들면 생산량이 2배다 (사용자 지시) */
+  return{id:id,per:1,yield:/_gem$/.test(id)?2:1};
  });
 }
 var produceSel=null;
@@ -7770,7 +7774,8 @@ function produceMaxQty(){
  var mat=produceSel.mats[produceSel.matIdx];
  var byMat=Math.floor(warehouseMatCount(mat.id)/mat.per);
  var byGold=it.make>0?Math.floor(currency.gold/it.make):99;
- var byStock=GOODS_STOCK_MAX-itemStock(produceSel.id,produceSel.tier);
+ var byStock=Math.floor((GOODS_STOCK_MAX-
+  itemStock(produceSel.id,produceSel.tier))/(mat.yield||1));
  return Math.max(0,Math.min(byMat,byGold,byStock));
 }
 function renderProduce(){
@@ -7792,8 +7797,11 @@ function renderProduce(){
   '</div>'+
   '<div class="produceInfo">'+esc(matName(mat.id))+' 보유 '+
   warehouseMatCount(mat.id)+'/필요 '+(mat.per*qty)+'개 · '+
-  esc(it.name)+' 1개당 '+mat.per+'개 소모'+
-  '<div class="produceCount">생산수량 '+qty+'/'+maxQty+'</div>'+
+  esc(it.name)+' 1회당 '+mat.per+'개 소모'+
+  ((mat.yield||1)>1?' · 석영 계열 재료라 생산량 '+(mat.yield)+'배':'')+
+  '<div class="produceCount">생산수량 '+(qty*(mat.yield||1))+'개'+
+  ((mat.yield||1)>1?' ('+qty+'회 × '+(mat.yield)+'배)':'')+
+  ' / 최대 '+(maxQty*(mat.yield||1))+'개</div>'+
   '<div class="produceGold">생산 비용 골드 '+fmt(it.make*qty)+
   ' · 보유 골드 '+fmt(currency.gold)+'</div></div>'+
   '<div class="produceMatTitle">재료 선택</div>'+
@@ -7802,7 +7810,8 @@ function renderProduce(){
    return '<button class="produceMat'+(i===produceSel.matIdx?' on':'')+
     (have<m.per*qty?' lack':'')+'" data-produce-mat="'+i+'">'+
     matIconHtml(m.id)+'<span class="matCnt">'+have+'/'+(m.per*qty)+'</span>'+
-    '<div>'+esc(matName(m.id))+'</div></button>';
+    '<div>'+esc(matName(m.id))+
+    ((m.yield||1)>1?'<br>생산 '+(m.yield)+'배':'')+'</div></button>';
   }).join('')+'</div>'+
   '<div class="facBottom">'+
   '<button class="hallBtn facUpBtn" data-produce-go="1"'+
@@ -7823,7 +7832,7 @@ function renderProduce(){
   if(n<=0)return;
   if(!consumeWarehouseMat(m.id,m.per*n)){
    toast(matName(m.id)+'가 부족해요 · 재료상점에서 사 오세요');return}
-  if(!makeGoods(id,tier,n)){
+  if(!makeGoods(id,tier,n*(m.yield||1),n)){
    addWarehouseMat(m.id,m.per*n);return}
   produceSel=null;renderFacility(id);
  };
@@ -14642,6 +14651,7 @@ window.__game={heroes:function(){return heroes},monsters:function(){return monst
  facilityLevel:facilityLevel,aggregateMaterials:aggregateMaterials,
  SHOP_ITEMS:SHOP_ITEMS,SHOP_BUILDINGS:SHOP_BUILDINGS,
  buildingLevel:buildingLevel,buildingUpCost:buildingUpCost,
+ produceMats:produceMats,facBottomHtml:facBottomHtml,
  upgradeBuilding:upgradeBuilding,makeGoods:makeGoods,
  itemStock:itemStock,totalStock:totalStock,bestStockTier:bestStockTier,
  residentGoods:residentGoods,buyGoods:buyGoods,
