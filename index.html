@@ -80,7 +80,8 @@ button{font-family:inherit;cursor:pointer;color:inherit}
 
 /* zoom controls */
 #zoomCtl{position:fixed;right:10px;top:calc(54px + env(safe-area-inset-top,0px));z-index:25;display:flex;flex-direction:column;gap:6px}
-#zoomCtl button{width:56px;height:36px;padding:0 4px;border-radius:999px;border:1.5px solid rgba(216,185,130,.8);
+/* 오른쪽 버튼들(배속·넓게·마을·새 주민)은 라운딩을 줄여 거의 사각형으로 (작업자: 그늘이 직접) */
+#zoomCtl button{width:56px;height:36px;padding:0 4px;border-radius:4px;border:1.5px solid rgba(216,185,130,.8);
  background:rgba(43,32,20,.9);color:#ffeec4;font-size:13.5px;font-weight:900;box-shadow:0 3px 10px rgba(0,0,0,.4)}
 #zoomCtl button.on{background:#5c4429;border-color:#ffd968;color:#fff3d6}
 
