@@ -1541,7 +1541,7 @@ button:not(:disabled):active{transform:scale(.955,.935);
     <button class="cur" data-plus="gold" aria-label="골드 획득처"><span class="ico gold"></span><span id="goldVal">1.3M</span></button>
     <button class="cur" data-plus="crystal" aria-label="크리스탈 획득처"><span class="ico crystal"></span><span id="crystalVal">4.6K</span></button>
     <button class="cur" data-plus="diamond" aria-label="다이아 안내"><span class="ico diamond"></span><span id="diamondVal"></span></button>
-    <span id="residentCount" aria-label="주민 수"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7.5" r="4.2"/><path d="M3.5 21c.8-4.4 4.2-6.6 8.5-6.6s7.7 2.2 8.5 6.6z"/></svg><span id="residentCountVal">0/20</span></span>
+    <span id="residentCount" aria-label="주민 수"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7.5" r="4.2"/><path d="M3.5 21c.8-4.4 4.2-6.6 8.5-6.6s7.7 2.2 8.5 6.6z"/></svg><span id="residentCountVal">0/5</span></span>
   </div>
   <button id="globalDiffBtn" aria-label="전체 난이도 쉬움, 눌러서 변경"><span class="gDot" id="globalDiffDot"></span><span id="globalDiffLabel">전체 난이도 쉬움</span><span aria-hidden="true">›</span></button>
   <div id="buffBar" aria-label="적용 중인 버프"></div>
@@ -2104,6 +2104,26 @@ function refreshDiffUnlock(){
 /* 새 주민 합류 환생: 연 난이도까지 반영한다(쉬움 0·보통 1·어려움 2·
    매우 어려움 3·극한 4·헬1~헬3 5회), 레벨은 Lv.1 */
 function joinRebirthForUnlocked(){return Math.min(5,diffUnlockedIdx())}
+/* 난이도별 주민 제한 (작업자: 그늘이 직접): 열린 난이도 기준으로
+   받을 수 있는 주민 수가 정해진다. 쉬움 5·보통 7·어려움 10·
+   매우 어려움 12·극한 15·헬1 18·헬2 19·헬3 20명. 이미 제한보다
+   많은 주민이 있는 기존 저장은 주민을 쫓아내지 않고, 제한 아래로
+   내려갈 때까지 새 주민 받기만 막는다 */
+var RESIDENT_CAP_BY_DIFF=[5,7,10,12,15,18,19,20];
+function residentCap(){return RESIDENT_CAP_BY_DIFF[diffUnlockedIdx()]}
+function residentFull(){
+ var list=(typeof RESIDENTS!=='undefined'&&RESIDENTS)||[];
+ return list.length>=residentCap();
+}
+function residentCapText(){
+ var idx=diffUnlockedIdx();
+ var text='열린 난이도('+DIFFS[idx]+') 주민 제한 '+residentCap()+
+  '명에 도달해 받을 수 없습니다.';
+ if(idx<DIFFS.length-1)text+=' '+DIFFS[idx+1]+' 난이도를 열면 '+
+  RESIDENT_CAP_BY_DIFF[idx+1]+'명까지 받을 수 있습니다. '+
+  diffUnlockText(DIFFS[idx+1]);
+ return text;
+}
 /* 건물 업그레이드 난이도 조건: Lv.2 보통·Lv.3 어려움·Lv.4 매우 어려움·
    Lv.5 극한 난이도가 열려 있어야 한다 */
 function buildingReqDiffIdx(nextLv){return nextLv-1}
@@ -2737,7 +2757,7 @@ function advanceLabel(r){
  if(stage<1)return '전직 전';
  return stage+'차 전직'+(b?' · '+b.name:'');
 }
-var MAX_RESIDENTS=20; /* 주민 최대 인원(기존 한도): 목록·HUD 인원 표시(현재/최대) 기준 */
+var MAX_RESIDENTS=20; /* 주민 절대 상한(헬3 제한·기존 저장 복원 기준). 실제 받기 제한은 residentCap() */
 var residentSort=0,residentView='list',displayResidents=RESIDENTS.slice(),charIdx=0,charTab='정보';
 /* 기존 주민과 합류 주민의 장비·가방 초기화를 공유한다 (작업자: 코덱스) */
 function initResidentItems(r,ri){
@@ -3124,7 +3144,8 @@ function doRebirth(r){
  saveResidents();
  var newly=refreshDiffUnlock();
  toast(r.name+' 환생 '+r.rebirth+'회 · 능력치 +35%'+
-  (newly&&diffUnlockedIdx()>unlockBefore?' · '+newly+' 난이도 개방!':''));
+  (newly&&diffUnlockedIdx()>unlockBefore?' · '+newly+' 난이도 개방! · 주민 제한 '+residentCap()+'명':''));
+ refreshVisit();
  return true;
 }
 /* 전직: 새 스킬은 여기서만 생긴다. 조건은 전직 탭에 표시돼 있던 범위
@@ -7459,15 +7480,11 @@ function materialBodyHtml(){
   var out='<div class="facRow">'+
    '<button class="grow matEntry" data-mat-sel="'+id+'" aria-expanded="'+selected+'">'+
    matIconHtml(id)+'<span class="grow"><span class="t1">'+esc(matName(id))+
-   '</span><br><span class="t2">주민 '+fmt(count)+' · 창고 '+fmt(warehouseMatCount(id))+
-   ' · 골드 '+fmt(price)+'</span></span></button>'+
+   '</span></span></button>'+
    '<button class="hallBtn matToggle'+(w?' main':'')+'" data-mat-sel="'+id+
    '" aria-label="'+esc(matName(id))+' 구매 수량 설정">'+
    materialWantText(id)+'</button></div>';
   if(selected){
-   out+='<div class="facNote">'+(e?Object.keys(e.owners).map(function(name){
-    return esc(name)+' '+e.owners[name]+'개'}).join(' · '):'보유 주민 없음')+
-    ' · 구매 설정 <b>'+materialWantText(id)+'</b></div>';
    out+='<div class="matWantBtns">'+
     [['0','OFF'],['-10','-10'],['-1','-1'],['+1','+1'],['+10','+10'],
      ['+100','+100'],['inf','∞']].map(function(pair){
@@ -8368,7 +8385,7 @@ function visitText(){
 }
 $('#visitBtn').onclick=function(){openMenu('visits')};
 function renderVisits(){
- var full=RESIDENTS.length>=MAX_RESIDENTS;
+ var full=residentFull();
  var scroll=sheetView==='visits'?sheet.scrollTop:0;
  showSheet('<div class="sheetHead"><span class="sheetTitle">새 주민</span>'+
   '<span class="count">대기 '+visitQueue.length+'/'+VISIT_LIMIT+'</span>'+
@@ -8380,7 +8397,7 @@ function renderVisits(){
    return '<button class="hallBtn main useSummon" data-ticket="'+t.key+'"'+
     (visitQueue.length>=VISIT_LIMIT?' disabled':'')+'>'+t.name+' 사용 · 보유 '+count+'장</button>';
   }).join('')+
-  (full?'<p>마을 정원 20명에 도달해 받을 수 없습니다.</p>':'')+
+  (full?'<p>'+residentCapText()+'</p>':'')+
   (visitQueue.length?'':'<p>대기 중인 생존자가 없습니다.</p>')+
   visitQueue.map(function(v){
    return '<div class="visitCard" style="'+rarityVars(v)+'"><img src="'+residentSprite(v)+'" alt="">'+
@@ -8401,7 +8418,7 @@ function renderVisits(){
 }
 function refreshVisit(){
  $('#visitBadge').textContent=visitQueue.length;
- $('#residentCountVal').textContent=RESIDENTS.length+'/'+MAX_RESIDENTS;
+ $('#residentCountVal').textContent=RESIDENTS.length+'/'+residentCap();
  if(sheetView==='visits')renderVisits();
 }
 function enqueueVisitor(weights){
@@ -8422,7 +8439,8 @@ function checkVisit(){
 }
 function decideVisit(v,accept){
  var i=visitQueue.indexOf(v);
- if(i<0||(accept&&RESIDENTS.length>=MAX_RESIDENTS))return;
+ if(i<0)return;
+ if(accept&&residentFull()){toast(residentCapText());return}
  if(accept){
   var r=addResident('survivor-'+(RESIDENTS.length+1),v);
   residentGoods(r);heroes.push(makeHero(r,heroes.length));
@@ -8467,7 +8485,7 @@ function renderResidents(){
    '<button class="resTab'+(assign?' on':'')+'" data-rview="assign" aria-pressed="'+
     assign+'">배치</button></div>'+
   (assign?'':'<button class="tab" id="sortBtn">주민 정렬 · '+SORT_NAMES[residentSort]+'</button>')+
-  '<span class="count">'+RESIDENTS.length+'/'+MAX_RESIDENTS+'명</span>'+
+  '<span class="count">'+RESIDENTS.length+'/'+residentCap()+'명</span>'+
   '<button class="closeBtn" id="sheetClose" aria-label="닫기">✕</button></div>';
  var bodyHtml=assign?assignBoardHtml():!displayResidents.length?
   '<p>주민이 없습니다. 새 주민 창에서 생존자를 받아 주세요.</p>':
@@ -9269,7 +9287,7 @@ function renderStorage(){
    '<br>보유 · '+esc(sel.owners)+'</div></div></div>'
    :'<div class="storageDetail"><div class="grow"><div class="t1">'+
     '마을 현황</div><div class="t2">배치된 건물 '+placed.length+
-    '채 · 주민 '+RESIDENTS.length+'/'+MAX_RESIDENTS+'명</div></div></div>')+
+    '채 · 주민 '+RESIDENTS.length+'/'+residentCap()+'명</div></div></div>')+
   (pages>1?'<div class="facPager">'+
    '<button data-storage-page="-1"'+(storagePage<=0?' disabled':'')+
    '>이전</button><span class="pg">'+(storagePage+1)+' / '+pages+
@@ -14311,6 +14329,8 @@ window.__game={heroes:function(){return heroes},monsters:function(){return monst
  rollMonsterDrops:rollMonsterDrops,rollBossDrops:rollBossDrops,
  addMaterialTo:addMaterialTo,inventoryHtml:inventoryHtml,
  dropFx:function(){return dropFx},MAX_RESIDENTS:MAX_RESIDENTS,
+ residentCap:residentCap,residentFull:residentFull,residentCapText:residentCapText,
+ RESIDENT_CAP_BY_DIFF:RESIDENT_CAP_BY_DIFF,
  canvas:function(){return gameCanvas}};
 function runAutotest(){
  var out=[];
