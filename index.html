@@ -4464,6 +4464,8 @@ function drawHeroTag(h){
  drawShopNotice(h,hy,headScale);
  if(soulOn&&h.soulStage==='wait')drawReviveWaitBubble(h,hy,headScale);
  drawGearWaitBubble(h,hy,headScale);
+ drawActivityBubble(h,hy,headScale);
+ drawSpeechBubble(h,hy,headScale);
  /* 레벨업·환생·스킬 발동 짧은 표시: 이름 위에서 살짝 떠오르며 사라진다 */
  if(h.fxT>0&&!soulOn&&h.state!=='death'){
   /* 머리 위 표시도 같은 팝: 아래에서 튀어 올라 떠오르며 사라진다.
@@ -7111,12 +7113,14 @@ function sendResidentToGearShop(r,id){
  if(h.phase!=='village'){
   h.pendingGearShop=id;
   if(h.phase==='fight'||h.phase==='travel')heroStartReturn(h);
+  heroSay(h,FAC_META[id][0]+'!');
   toast(r.name+' · 마을로 돌아온 뒤 '+FAC_META[id][0]+'으로 가요');
   return true;
  }
  var ok=heroGoShop(h,{id:id,tier:gearDisplayStock(id)[0]});
  if(ok){
   h.shopTrip.gearWait=1;
+  heroSay(h,FAC_META[id][0]+'!');
   toast(r.name+' · '+FAC_META[id][0]+'으로 가요');
  }else toast(r.name+' · 지금은 갈 수 없어요');
  return ok;
@@ -7148,6 +7152,74 @@ function drawGearWaitBubble(h,hy,scale){
   gtx.fillStyle='#a33b1e';
   gtx.fillText('골드 부족',0,10);
  }
+ gtx.restore();
+}
+/* 마을 활동 말풍선 (작업자: 그늘이 직접): 마을에서 시설로 가거나
+   이용·대기 중이면 머리 위에 해당 품목 아이콘 말풍선을 띄운다.
+   병원 붕대 회복·회복 대기·마을 대기에도 아이콘을 보여준다.
+   장비 대기·요청·대사 말풍선이 떠 있을 때는 겹치지 않게 양보한다 */
+function drawActivityBubble(h,hy,scale){
+ if(h.phase!=='village'||!heroAlive(h)||h.gearWait||h.fxT>0)return;
+ if(h.speech&&Date.now()<h.speech.until)return;
+ if(h.shopNotice&&Date.now()<(h.noticeUntil||0))return;
+ var item=null,mark='';
+ if(h.shopTrip&&SHOP_ITEMS[h.shopTrip.id]){
+  item=itemDef(h.shopTrip.id,h.shopTrip.tier||0);
+  if(h.shopTrip.queued)mark='⏳';
+ }else if(h.bandageHeal)item=itemDef('hospital',0);
+ else if(h.recovering||h.hp<.99)mark='❤️';
+ else if(h.state==='idle')mark='💤';
+ else return;
+ var bob=Math.sin(Date.now()/380)*3;
+ gtx.save();
+ gtx.translate(h.x,hy-26*scale+bob*scale);gtx.scale(scale,scale);
+ gtx.fillStyle='#fff2cf';gtx.strokeStyle='#513522';gtx.lineWidth=1.6;
+ gtx.beginPath();gtx.roundRect(-17,-26,34,24,7);gtx.stroke();gtx.fill();
+ gtx.beginPath();gtx.moveTo(-4,-2);gtx.lineTo(0,4);gtx.lineTo(4,-2);
+ gtx.closePath();gtx.fill();gtx.stroke();
+ if(item&&item.atlas&&townItemsAtlasImg.complete&&
+    townItemsAtlasImg.naturalWidth)
+  gtx.drawImage(townItemsAtlasImg,item.atlas[0]*128,item.atlas[1]*128,
+   128,128,-11,-25,22,22);
+ else{
+  gtx.font='15px "Noto Sans KR",sans-serif';
+  gtx.textAlign='center';gtx.textBaseline='middle';
+  gtx.fillText(item?item.icon:mark,0,-14);
+ }
+ if(mark&&item){
+  gtx.font='11px "Noto Sans KR",sans-serif';
+  gtx.textAlign='center';gtx.textBaseline='middle';
+  gtx.fillText(mark,13,-24);
+ }
+ gtx.restore();
+}
+/* 대사 말풍선 (작업자: 그늘이 직접): 마을로 돌아갈 때는 왜
+   돌아가는지("살려줘!"·"아 배고파"·"피곤해") 말하고, 사용자가
+   여기로 가라고 하면 목적지를 말한다("무기상점!"·"숲!").
+   복귀 중에는 이유를 주기적으로 다시 말한다 */
+function heroSay(h,text,ms){
+ if(!h||!text)return;
+ h.speech={text:text,until:Date.now()+(ms||2800)};
+}
+function drawSpeechBubble(h,hy,scale){
+ var now=Date.now();
+ if(h.phase==='return'&&h.returnSpeech&&
+    (!h.speech||now>=h.speech.until)&&now>=(h.returnSpeechNext||0)){
+  heroSay(h,h.returnSpeech);
+  h.returnSpeechNext=now+7000;
+ }
+ if(!h.speech||now>=h.speech.until||!heroAlive(h))return;
+ var bob=Math.sin(now/380)*3;
+ gtx.save();
+ gtx.translate(h.x,hy-26*scale+bob*scale);gtx.scale(scale,scale);
+ gtx.font='bold 14px "Noto Sans KR",sans-serif';
+ var w=Math.ceil(gtx.measureText(h.speech.text).width)+20;
+ gtx.fillStyle='#fff2cf';gtx.strokeStyle='#513522';gtx.lineWidth=2;
+ gtx.beginPath();gtx.roundRect(-w/2,-32,w,28,8);gtx.stroke();gtx.fill();
+ gtx.beginPath();gtx.moveTo(-6,-5);gtx.lineTo(0,2);gtx.lineTo(6,-5);
+ gtx.closePath();gtx.fill();gtx.stroke();
+ gtx.fillStyle='#492811';gtx.textAlign='center';gtx.textBaseline='middle';
+ gtx.fillText(h.speech.text,0,-18);
  gtx.restore();
 }
 function gearWaitAt(p){
@@ -10297,6 +10369,14 @@ function heroStartTravel(h){
 }
 function heroStartReturn(h){
  /* 복귀해도 배치는 바뀌지 않는다: 회복 뒤 같은 구역으로 다시 간다 */
+ if(h.phase!=='return'){
+  /* 왜 돌아가는지 말한다: 체력·허기·에너지 순으로 급한 이유부터 */
+  h.returnSpeech=h.hp<=.3?'살려줘!':
+   h.resident.hunger<=25?'아 배고파':
+   h.resident.energy<=25?'피곤해':null;
+  if(h.returnSpeech){heroSay(h,h.returnSpeech);
+   h.returnSpeechNext=Date.now()+7000}
+ }
  clearShopTrip(h);
  h.destRegion=h.resident.assign;
  h.assignDirty=false;
@@ -10484,6 +10564,7 @@ function assignResident(r,zoneId){
  r.assign=zoneId;
  saveResidents(); /* 새로고침해도 배치 유지 */
  applyAssignment(r.hero);
+ heroSay(r.hero,ASSIGN_NAME[zoneId]+'!');
  return true;
 }
 function heroWaypointArrived(h){
@@ -10509,6 +10590,7 @@ function heroWaypointArrived(h){
  }else{ /* return: 마을에 닿으면 회복 후 배치 구역으로 다시 나가고,
              마을 배치면 마을에 머물며 배회한다 */
   h.phase='village';h.state='idle';h.idleLeft=900;setHeroMotion(h,'idle');
+  h.returnSpeech=null;
  }
 }
 function heroTakeDamage(h,dmg,src){
