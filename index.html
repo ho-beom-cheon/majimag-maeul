@@ -822,7 +822,8 @@ select{min-height:44px;border-radius:10px;border:2px solid #c9a86f;background:#3
  background:none;border:0;padding:3px 0;font:inherit;cursor:pointer}
 .facRow .matEntry .t1{white-space:normal;overflow-wrap:anywhere}
 .facRow .hallBtn.matToggle{min-width:62px}
-#matShopDiff{color:#fff3d6;background:#543821;font-size:16px}
+#matShopDiff,.diffSelect{color:#fff3d6;background:#543821;font-size:16px}
+.diffSelectRow{margin-top:9px}
 .matGrid{display:grid;grid-template-columns:repeat(8,1fr);gap:5px}
 .matCell{position:relative;min-height:46px;padding:2px;border-radius:9px;
  border:2px solid rgba(201,168,111,.45);background:rgba(20,14,9,.55);
@@ -7092,8 +7093,9 @@ function facStats(id){
   ['보유 골드',fmt(currency.gold)]];
 }
 /* 난이도 장비·재료상점 창 (작업자: 그늘이 직접): 스크롤 없이 한 화면.
-   난이도 8종을 칩으로 고르고, 선택한 장비의 능력치·필요 재료(창고
-   보유/필요·부족 표시)·제작·주민 장착을 한 번에 보여준다 */
+   모든 건물 창의 난이도 선택은 드롭박스(드롭다운)로 고르고, 선택한
+   장비의 능력치·필요 재료(창고 보유/필요·부족 표시)·제작·주민 장착을
+   한 번에 보여준다 */
 var gearSelDiff={},gearSelResident=null,matShopSel=null;
 var facTab={},gearCraftQty={}; /* 건물 창 탭·제작 수량 (작업자: 그늘이 직접) */
 function buildingUsers(id){
@@ -7230,12 +7232,14 @@ function gearBodyHtml(id,mode){
  var html='';
  if(slot){
   var gd=gearDiffOf(diff),pair=diff%2;
-  html+='<div class="diffGrid" style="margin-top:9px">'+
+  html+='<label class="facRow diffSelectRow">'+
+   '<span class="grow t1">난이도</span>'+
+   '<select class="hallBtn diffSelect" data-gear-diff-select="'+id+
+   '" aria-label="난이도 선택">'+
    DIFFS.slice(0,5).map(function(dname,d){
-    return '<button class="diffChip'+(d===gd?' on':'')+
-     '" data-gear-diff="'+id+':'+(d*2+pair)+'" aria-pressed="'+
-     (d===gd)+'">'+dname+'</button>';
-   }).join('')+'</div>';
+    return '<option value="'+(d*2+pair)+'"'+
+     (d===gd?' selected':'')+'>'+dname+'</option>';
+   }).join('')+'</select></label>';
   html+='<div class="diffGrid" style="margin-top:6px">'+
    [0,1].map(function(pr){
     return '<button class="diffChip'+(pr===pair?' on':'')+
@@ -7243,12 +7247,14 @@ function gearBodyHtml(id,mode){
      (pr===pair)+'">'+gearPairName(id,pr)+'</button>';
    }).join('')+'</div>';
  }else{
-  html+='<div class="diffGrid" style="margin-top:9px">'+
+  html+='<label class="facRow diffSelectRow">'+
+   '<span class="grow t1">난이도</span>'+
+   '<select class="hallBtn diffSelect" data-gear-diff-select="'+id+
+   '" aria-label="난이도 선택">'+
    DIFFS.map(function(dname,d){
-    return '<button class="diffChip'+(d===diff?' on':'')+
-     '" data-gear-diff="'+id+':'+d+'" aria-pressed="'+(d===diff)+'">'+
-     dname+'</button>';
-   }).join('')+'</div>';
+    return '<option value="'+d+'"'+
+     (d===diff?' selected':'')+'>'+dname+'</option>';
+   }).join('')+'</select></label>';
  }
  html+='<div class="craftHead"><div class="craftIcoWrap">'+
   goodsIconHtml(id,diff)+
@@ -7790,6 +7796,10 @@ function bindFacility(id){
   btn.onclick=function(){
    var parts=btn.dataset.gearDiff.split(':');
    gearSelDiff[parts[0]]=+parts[1];renderFacility(id)}});
+ sheet.querySelectorAll('[data-gear-diff-select]').forEach(function(sel){
+  sel.onchange=function(){
+   gearSelDiff[sel.dataset.gearDiffSelect]=+sel.value;
+   renderFacility(id)}});
  sheet.querySelectorAll('[data-gear-res]').forEach(function(btn){
   btn.onclick=function(){gearSelResident=btn.dataset.gearRes;
    renderFacility(id)}});
@@ -15370,6 +15380,13 @@ function runAutotest(){
    clickFails.push(sel+(b?'(disabled)':'(missing)'));
    return false;
   }
+  function setDiffSel(id,val){
+   var sel=sheet.querySelector('[data-gear-diff-select="'+id+'"]');
+   if(sel){sel.value=String(val);
+    sel.dispatchEvent(new Event('change'));actions++;return true}
+   clickFails.push('diffSelect:'+id+'(missing)');
+   return false;
+  }
   /* 건물 레벨 5단계·품목 해금·주민 구매 검증 (작업자: 그늘이 직접) */
   fac.goods=goodsDefaults();
   /* 난이도 장비 제작용 창고 재료 (작업자: 그늘이 직접) */
@@ -15510,7 +15527,7 @@ function runAutotest(){
   /* 보통 무기(페어 A) 제작→보내기→셋팅: 공격력 상승·옛 무기 재진열 */
   openBuilding('forge');
   clickSel('[data-forge-gear-slot="weapon-shop"]');
-  clickSel('[data-gear-diff="weapon-shop:2"]');
+  setDiffSel('weapon-shop',2);
   clickSel('[data-make-goods="weapon-shop:2:1"]');
   var atkBeforeEquip=residentStats(res0).atk;
   hero0.phase='village';hero0.state='idle';clearShopTrip(hero0);
@@ -15525,7 +15542,7 @@ function runAutotest(){
   /* 골드 부족: 진열돼 있어도 못 사고 말풍선 상태로 남는다 */
   openBuilding('forge');
   clickSel('[data-forge-gear-slot="armor-shop"]');
-  clickSel('[data-gear-diff="armor-shop:0"]');
+  setDiffSel('armor-shop',0);
   clickSel('[data-make-goods="armor-shop:0:1"]');
   residentGoods(res0).gold=0;
   hero0.phase='village';hero0.state='idle';clearShopTrip(hero0);
@@ -15539,7 +15556,7 @@ function runAutotest(){
   /* 재료 부족: 극한 무기 제작 버튼 비활성·부족 재료 표시 */
   openBuilding('forge');
   clickSel('[data-forge-gear-slot="weapon-shop"]');
-  clickSel('[data-gear-diff="weapon-shop:8"]');
+  setDiffSel('weapon-shop',8);
   var lackBtn=sheet.querySelector('[data-make-goods="weapon-shop:8:1"]');
   if(!(lackBtn&&lackBtn.disabled&&
    sheet.textContent.indexOf('부족')>=0)){actions--;fails.push('F16');}
