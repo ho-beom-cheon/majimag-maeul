@@ -483,6 +483,8 @@ select{min-height:44px;border-radius:10px;border:2px solid #c9a86f;background:#3
  font-size:13.5px;font-weight:900;white-space:nowrap;cursor:pointer}
 .diffPick.on,.stagePick.on{border-color:#ffd968;background:#5c4429;color:#fff3d6;
  box-shadow:inset 0 0 0 1.5px rgba(255,217,104,.55)}
+.diffPick:disabled{opacity:.42;cursor:not-allowed}
+.diffPick small{display:block;font-size:10px;font-weight:800;color:#cbb488}
 .diffMultLine{font-size:14.5px;font-weight:900;color:#ffeec4;margin:2px 2px 6px;
  word-break:keep-all}
 
@@ -1310,6 +1312,11 @@ select{min-height:44px;border-radius:10px;border:2px solid #c9a86f;background:#3
    실제 결제 연동 전이라 구매 버튼은 결제 준비 중 안내만 띄운다 */
 #sheet.shop{padding:12px 12px 14px;overflow-y:auto;
  max-height:min(640px,calc(100dvh - 170px))}
+/* 상점 헤더 고정 (작업자: 그늘이 직접): 스크롤해도 제목·보유 다이아·
+   닫기 버튼이 창 위에 붙어 있는다 */
+#sheet.shop .sheetHead{position:sticky;top:-12px;z-index:5;
+ margin:-12px -12px 12px;padding:12px 12px 10px;background:var(--panel-bg);
+ box-shadow:0 10px 16px rgba(0,0,0,.4)}
 /* 상점 창이 열려 있을 때 안내 토스트는 창을 가리지 않게 위쪽에 뜬다 */
 #sheet.shop.open~#toast{bottom:auto;top:calc(104px + env(safe-area-inset-top,0px))}
 .shopBalance{display:flex;align-items:center;gap:6px;padding:7px 12px;border-radius:999px;
@@ -2040,16 +2047,68 @@ var regionById={};REGIONS.forEach(function(r){regionById[r.id]=r});
    전체 난이도 쉬움~헬3는 상단 버튼에서 난이도와 내부 1~10단계를 함께
    고르고, 몬스터 종·능력치·보상을 결정한다. 동상은 그 사냥터의 몬스터
    수만 조절하며 쉬움·보통·어려움 3단계만 순환한다. 둘은 서로 영향을
-   주지 않는다. 환생 인원수 제한은 나중에 정할 것이라 지금은 잠그지 않는다.
+   주지 않는다. 난이도 해금은 환생 주민 수 조건(DIFF_UNLOCK_REQ)으로 잠근다.
    수치 곡선 (작업자: 그늘이 직접): 난이도 기본 배율(1단계 기준, 쉬움
    1단계=1)에 단계 복리 배율(체력 ×1.12·공격 ×1.09·보상 ×1.15/단계)을
    곱한다. 각 난이도 10단계가 다음 난이도 1단계보다 살짝 아래라
    (예: 보통 10단계 체력 3×2.77=8.31 < 어려움 1단계 9) 벽 없이 이어진다 */
 var DIFFS=['쉬움','보통','어려움','매우 어려움','극한','헬1','헬2','헬3'];
 var globalDiff='쉬움',globalDiffStage=1,unlockedDiff='쉬움';
-// 해금 조건 도입 시 선택 기록 대신 환생 인원 기준으로 unlockedDiff를 갱신한다.
+/* 난이도 해금 조건 (작업자: 그늘이 직접): 환생 주민 수로 연다.
+   보통 1환생 1명 → 어려움 2환생 2명 → 매우 어려움 3환생 3명 →
+   극한 4환생 4명 → 헬1 5환생 5명. 환생 상한이 5회라 헬2·헬3은
+   5환생 인원을 늘린다(8명·12명). 이미 열어 둔 난이도(unlockedDiff
+   저장값)는 소급해 잠그지 않는다 */
+var DIFF_UNLOCK_REQ=[null,{rebirth:1,count:1},{rebirth:2,count:2},
+ {rebirth:3,count:3},{rebirth:4,count:4},{rebirth:5,count:5},
+ {rebirth:5,count:8},{rebirth:5,count:12}];
 function recordUnlockedDiff(diff){
  if(DIFFS.indexOf(diff)>DIFFS.indexOf(unlockedDiff))unlockedDiff=diff;
+}
+function rebirthResidentCount(n){
+ var list=(typeof RESIDENTS!=='undefined'&&RESIDENTS)||[];
+ return list.filter(function(r){return (r.rebirth||0)>=n}).length;
+}
+function diffReqMet(idx){
+ var req=DIFF_UNLOCK_REQ[idx];
+ return !req||rebirthResidentCount(req.rebirth)>=req.count;
+}
+function diffUnlockedIdx(){
+ var idx=Math.max(0,DIFFS.indexOf(unlockedDiff));
+ for(var i=1;i<DIFFS.length;i++)if(diffReqMet(i))idx=Math.max(idx,i);
+ return idx;
+}
+function isDiffUnlocked(diff){return DIFFS.indexOf(diff)<=diffUnlockedIdx()}
+function diffUnlockText(diff){
+ var req=DIFF_UNLOCK_REQ[DIFFS.indexOf(diff)];
+ if(!req)return diff+' 난이도는 처음부터 열려 있습니다';
+ return diff+' 개방 조건: '+req.rebirth+'환생 주민 '+req.count+
+  '명 (현재 '+rebirthResidentCount(req.rebirth)+'명)';
+}
+function nextDiffUnlockText(){
+ var idx=diffUnlockedIdx();
+ return idx>=DIFFS.length-1?'모든 난이도가 열려 있습니다'
+  :'다음 개방 · '+diffUnlockText(DIFFS[idx+1]);
+}
+/* 조건을 새로 채운 난이도를 기록하고, 새로 열린 난이도명을 돌려준다 */
+function refreshDiffUnlock(){
+ var before=DIFFS.indexOf(unlockedDiff),idx=diffUnlockedIdx();
+ if(idx>before){unlockedDiff=DIFFS[idx];return DIFFS[idx]}
+ return null;
+}
+/* 새 주민 합류 환생: 연 난이도까지 반영한다(쉬움 0·보통 1·어려움 2·
+   매우 어려움 3·극한 4·헬1~헬3 5회), 레벨은 Lv.1 */
+function joinRebirthForUnlocked(){return Math.min(5,diffUnlockedIdx())}
+/* 건물 업그레이드 난이도 조건: Lv.2 보통·Lv.3 어려움·Lv.4 매우 어려움·
+   Lv.5 극한 난이도가 열려 있어야 한다 */
+function buildingReqDiffIdx(nextLv){return nextLv-1}
+function buildingUpgradeLockText(id){
+ var lv=buildingLevel(id);
+ if(lv>=5)return '';
+ var reqIdx=buildingReqDiffIdx(lv+1);
+ if(diffUnlockedIdx()>=reqIdx)return '';
+ return 'Lv.'+(lv+1)+' 업그레이드 조건: '+DIFFS[reqIdx]+
+  ' 난이도 개방 · '+diffUnlockText(DIFFS[reqIdx]);
 }
 var DIFF_BASE_MULT={
  '쉬움':{hp:1,atk:1,reward:1},'보통':{hp:3,atk:2.4,reward:3.6},
@@ -3040,6 +3099,7 @@ function gainExp(r,amount){
    전직으로 얻은 스킬은 그대로 유지된다 */
 function doRebirth(r){
  if(!r||r.lv<LEVEL_MAX||(r.rebirth||0)>=REBIRTH_MAX)return false;
+ var unlockBefore=diffUnlockedIdx();
  var h=r.hero;
  if(h&&!heroAlive(h))return false;
  r.rebirth=(r.rebirth||0)+1;
@@ -3057,7 +3117,9 @@ function doRebirth(r){
   }
  }
  saveResidents();
- toast(r.name+' 환생 '+r.rebirth+'회 · 능력치 +35%');
+ var newly=refreshDiffUnlock();
+ toast(r.name+' 환생 '+r.rebirth+'회 · 능력치 +35%'+
+  (newly&&diffUnlockedIdx()>unlockBefore?' · '+newly+' 난이도 개방!':''));
  return true;
 }
 /* 전직: 새 스킬은 여기서만 생긴다. 조건은 전직 탭에 표시돼 있던 범위
@@ -4950,7 +5012,9 @@ function updateGlobalDiffBtn(){
 /* 난이도·단계 적용: 사냥터 몬스터만 새 배율로 교체하고 동상 단계·몬스터
    수와 소환된 레이드 보스는 건드리지 않는다. 선택은 저장된다 */
 function setGlobalDiff(diff,stage){
- if(DIFFS.indexOf(diff)<0)return;
+ if(DIFFS.indexOf(diff)<0)return false;
+ if(!isDiffUnlocked(diff)){
+  toast(diffUnlockText(diff)+' · 조건을 채우면 열립니다');return false}
  globalDiff=diff;globalDiffStage=clampStage(stage);
  recordUnlockedDiff(diff);
  updateGlobalDiffBtn();
@@ -4958,6 +5022,7 @@ function setGlobalDiff(diff,stage){
  showNotice('전체 난이도: '+diffLabel(),4000);
  onGlobalDiffChange();
  if(typeof saveGame==='function')saveGame();
+ return true;
 }
 /* 전체난이도 선택 창 (작업자: 그늘이 직접): 난이도 8종과 내부 1~10단계를
    함께 고르고, 선택한 배율을 한 줄로 보여준다. 쉬움~헬3 전부 몬스터와
@@ -4971,9 +5036,13 @@ function openDiffSelector(){
   (boss?' 소환된 보스는 그대로 유지되고 새 배율은 다음 소환부터 적용됩니다.':'')+
   '</p>'+
   '<div class="diffGrid">'+DIFFS.map(function(d){
+   var locked=!isDiffUnlocked(d);
    return '<button type="button" class="diffPick'+(d===globalDiff?' on':'')+
-    '" data-diffpick="'+d+'" aria-pressed="'+(d===globalDiff)+'">'+d+'</button>';
+    '" data-diffpick="'+d+'" aria-pressed="'+(d===globalDiff)+'"'+
+    (locked?' disabled title="'+diffUnlockText(d)+'"':'')+'>'+d+
+    (locked?'<small>잠김</small>':'')+'</button>';
   }).join('')+'</div>'+
+  '<p class="hint">'+nextDiffUnlockText()+'</p>'+
   '<div class="stageGrid">'+[1,2,3,4,5,6,7,8,9,10].map(function(s){
    return '<button type="button" class="stagePick'+(s===globalDiffStage?' on':'')+
     '" data-stagepick="'+s+'" aria-pressed="'+(s===globalDiffStage)+'">'+s+'단계</button>';
@@ -5367,6 +5436,7 @@ function renderHall(){
  var taxAmt=Math.floor(hall.tax);
  var upCost=hall.lv<5?HALL_UP_COST[hall.lv]:0;
  var upLack=hall.lv<5&&currency.gold<upCost;
+ var upLock=buildingUpgradeLockText('village-hall');
  var upText=hall.lv>=5?'최고 레벨입니다 · 축제 · 새 사냥터 · 환생 개방 — 주민 정보창에서 Lv.100 주민 환생'
   :(hall.lv>=3?'축제 (준비 중) · ':'')+'Lv.'+(hall.lv+1)+' '+HALL_UNLOCK[hall.lv+1]+
    ' · 세금 속도·상한 상승';
@@ -5402,8 +5472,9 @@ function renderHall(){
   '<div class="t1">건물 레벨'+(hall.lv<5?' Lv.'+hall.lv+' → Lv.'+(hall.lv+1):' Lv.5/5')+'</div>'+
   '<div class="t2" id="hallUpInfo">'+upText+
   (upLack?' · <span class="hallReason">골드 '+fmt(upCost-currency.gold)+' 부족</span>':'')+
+  (upLock?' · <span class="hallReason">'+upLock+'</span>':'')+
   '</div></div>'+
-  '<button class="hallBtn" id="hallUpgrade"'+(hall.lv>=5||upLack?' disabled':'')+'>'+
+  '<button class="hallBtn" id="hallUpgrade"'+(hall.lv>=5||upLack||upLock?' disabled':'')+'>'+
   (hall.lv>=5?'최고 레벨':'업그레이드<small>골드 '+fmt(upCost)+'</small>')+
   '</button></div></div>','hall','hall');
  $('#hallCollect').onclick=collectTax;
@@ -5431,7 +5502,7 @@ function refreshHall(){
   btn.disabled=stage>=BLESS_MAX||currency.gold<blessCost(b);
  });
  var up=$('#hallUpgrade');
- if(up)up.disabled=hall.lv>=5||currency.gold<HALL_UP_COST[hall.lv];
+ if(up)up.disabled=hall.lv>=5||currency.gold<HALL_UP_COST[hall.lv]||!!buildingUpgradeLockText('village-hall');
 }
 function collectTax(){
  accrueTax();
@@ -5463,6 +5534,8 @@ function buyBlessing(id){
 }
 function upgradeHall(){
  if(hall.lv>=5)return;
+ var lock=buildingUpgradeLockText('village-hall');
+ if(lock){toast(lock);return}
  var cost=HALL_UP_COST[hall.lv];
  if(currency.gold<cost){toast('골드가 부족합니다');return}
  accrueTax();
@@ -5753,6 +5826,8 @@ function upgradeBuilding(id){
  if(id==='village-hall'){upgradeHall();return true}
  var lv=buildingLevel(id);
  if(lv>=5)return false;
+ var lock=buildingUpgradeLockText(id);
+ if(lock){toast(lock);return false}
  var cost=buildingUpCost(id);
  if(currency.gold<cost){toast('골드가 부족합니다');return false}
  currency.gold-=cost;
@@ -7139,6 +7214,7 @@ function facTabsHtml(id){
 function facBottomHtml(id){
  var lv=buildingLevel(id),cost=buildingUpCost(id);
  var lack=lv<5&&currency.gold<cost;
+ var lock=buildingUpgradeLockText(id);
  var next=lv<5&&GEAR_SHOPS.indexOf(id)<0&&id!=='material-shop'
   ?itemDef(id,lv):null;
  var note=lv>=5
@@ -7147,10 +7223,11 @@ function facBottomHtml(id){
    (next?esc(next.name)+' 상품 생산 가능':'건물 성능 강화')+
    '<div class="need">필요자원 <span class="ico gold" style="display:inline-block;width:14px;height:14px;vertical-align:-2px"></span> '+
    fmt(cost)+'골드'+(lack?' · 골드 '+fmt(cost-currency.gold)+' 부족':'')+
+   (lock?'<div>'+lock+'</div>':'')+
    '</div></div>';
  return note+'<div class="facBottom">'+
   '<button class="hallBtn facUpBtn" data-building-upgrade="'+id+'"'+
-  (lv>=5||lack?' disabled':'')+'>업그레이드</button>'+
+  (lv>=5||lack||lock?' disabled':'')+'>업그레이드</button>'+
   '<button class="hallBtn facCloseBtn" data-fac-close="1">닫기</button></div>';
 }
 function facUsersHtml(id){
@@ -7177,13 +7254,15 @@ function facUsersHtml(id){
 function levelCompactHtml(id,note){
  var lv=buildingLevel(id),cost=buildingUpCost(id);
  var lack=lv<5&&currency.gold<cost;
+ var lock=buildingUpgradeLockText(id);
  return '<div class="facSec"><div class="facRow"><div class="grow">'+
   '<div class="t1">건물 레벨 Lv.'+lv+'/5'+lvPipsHtml(lv)+'</div>'+
   '<div class="t2">'+note+
   (lack?' · <span class="hallReason">골드 '+fmt(cost-currency.gold)+
-   ' 부족</span>':'')+'</div></div>'+
+   ' 부족</span>':'')+
+  (lock?' · <span class="hallReason">'+lock+'</span>':'')+'</div></div>'+
   '<button class="hallBtn" data-building-upgrade="'+id+'"'+
-  (lv>=5||lack?' disabled':'')+'>'+
+  (lv>=5||lack||lock?' disabled':'')+'>'+
   (lv>=5?'최고 레벨':'업그레이드<small>골드 '+fmt(cost)+'</small>')+
   '</button></div></div>';
 }
@@ -7406,14 +7485,16 @@ function levelRowHtml(id){
  var lv=buildingLevel(id),cost=buildingUpCost(id);
  var next=lv<5?itemDef(id,lv):null;
  var lack=lv<5&&currency.gold<cost;
+ var lock=buildingUpgradeLockText(id);
  return '<div class="facSec"><div class="facRow"><div class="grow">'+
   '<div class="t1">건물 레벨 Lv.'+lv+'/5'+lvPipsHtml(lv)+'</div>'+
   '<div class="t2">'+(lv>=5?'최고 레벨 · 모든 품목 해금':
    'Lv.'+(lv+1)+'에서 '+(next?next.name:'')+' 해금'+
    (lack?' · <span class="hallReason">골드 '+fmt(cost-currency.gold)+
-    ' 부족</span>':''))+'</div></div>'+
+    ' 부족</span>':'')+
+   (lock?' · <span class="hallReason">'+lock+'</span>':''))+'</div></div>'+
   '<button class="hallBtn'+(lv<5?' main':'')+
-  '" data-building-upgrade="'+id+'"'+(lv>=5||lack?' disabled':'')+'>'+
+  '" data-building-upgrade="'+id+'"'+(lv>=5||lack||lock?' disabled':'')+'>'+
   (lv>=5?'최고 레벨':'업그레이드<small>골드 '+fmt(cost)+'</small>')+
   '</button></div></div>';
 }
@@ -8258,7 +8339,7 @@ function newVisitor(weights=AUTO_VISIT_WEIGHTS){
  var pool=unused.length?unused:variants;
  if(lastRefused&&lastRefused.jobKey===key&&pool.length>1)
   pool=pool.filter(function(n){return n!==lastRefused.variant});
- return {name:visitPick(names),job:base.job,jobKey:key,trait:base.trait,variant:visitPick(pool),rebirth:0,
+ return {name:visitPick(names),job:base.job,jobKey:key,trait:base.trait,variant:visitPick(pool),rebirth:joinRebirthForUnlocked(),
   rarity:rollVisitorRarity(weights)};
 }
 function validVisitor(d){
@@ -8337,6 +8418,8 @@ function decideVisit(v,accept){
  if(accept){
   var r=addResident('survivor-'+(RESIDENTS.length+1),v);
   residentGoods(r);heroes.push(makeHero(r,heroes.length));
+  var newly=refreshDiffUnlock();
+  if(newly)toast(newly+' 난이도 개방!');
  }else lastRefused=v;
  visitQueue.splice(i,1);
  if(!nextVisit)nextVisit=Date.now()+VISIT_INTERVAL_MS;
@@ -12803,7 +12886,7 @@ function snapshotGame(minimal){
   placed:placed.filter(function(p){return !p.fixed}).map(function(p){
    return{id:p.id,x:Math.round(p.x),y:Math.round(p.y),dir:p.dir||0}}),
   facilities:snapshotFacilities(),
-  globalDiff:globalDiff,globalDiffStage:globalDiffStage,unlockedDiff:unlockedDiff,
+  globalDiff:globalDiff,globalDiffStage:globalDiffStage,unlockedDiff:DIFFS[diffUnlockedIdx()],
   statueOf:Object.assign({},statueOf),
   cooldownUntil:minimal?{}:Object.assign({},cooldownUntil),
   rosterVersion:1,summonTickets:summonTickets,tripleUnlocked:tripleUnlocked,
@@ -14157,6 +14240,9 @@ window.__game={heroes:function(){return heroes},monsters:function(){return monst
  DIFFS:DIFFS,DIFF_BASE_MULT:DIFF_BASE_MULT,diffMultipliers:diffMultipliers,
  namedChance:namedChance,globalDiffStage:function(){return globalDiffStage},
  setGlobalDiff:setGlobalDiff,openDiffSelector:openDiffSelector,
+ DIFF_UNLOCK_REQ:DIFF_UNLOCK_REQ,diffUnlockedIdx:diffUnlockedIdx,
+ isDiffUnlocked:isDiffUnlocked,diffUnlockText:diffUnlockText,
+ buildingUpgradeLockText:buildingUpgradeLockText,
  REGION_LEVEL_RANGE:REGION_LEVEL_RANGE,monsterCurve:monsterCurve,
  monsterStatsFor:monsterStatsFor,regionLevelFor:regionLevelFor,
  saveGame:saveGame,applySaveData:applySaveData,snapshotGame:snapshotGame,
