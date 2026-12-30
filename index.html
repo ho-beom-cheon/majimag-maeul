@@ -7173,23 +7173,23 @@ function drawActivityBubble(h,hy,scale){
  var bob=Math.sin(Date.now()/380)*3;
  gtx.save();
  gtx.translate(h.x,hy-26*scale+bob*scale);gtx.scale(scale,scale);
- gtx.fillStyle='#fff2cf';gtx.strokeStyle='#513522';gtx.lineWidth=1.6;
- gtx.beginPath();gtx.roundRect(-17,-26,34,24,7);gtx.stroke();gtx.fill();
- gtx.beginPath();gtx.moveTo(-4,-2);gtx.lineTo(0,4);gtx.lineTo(4,-2);
+ gtx.fillStyle='#fff2cf';gtx.strokeStyle='#513522';gtx.lineWidth=1.8;
+ gtx.beginPath();gtx.roundRect(-22,-34,44,32,9);gtx.stroke();gtx.fill();
+ gtx.beginPath();gtx.moveTo(-5,-2);gtx.lineTo(0,5);gtx.lineTo(5,-2);
  gtx.closePath();gtx.fill();gtx.stroke();
  if(item&&item.atlas&&townItemsAtlasImg.complete&&
     townItemsAtlasImg.naturalWidth)
   gtx.drawImage(townItemsAtlasImg,item.atlas[0]*128,item.atlas[1]*128,
-   128,128,-11,-25,22,22);
+   128,128,-14,-32,28,28);
  else{
-  gtx.font='15px "Noto Sans KR",sans-serif';
+  gtx.font='19px "Noto Sans KR",sans-serif';
   gtx.textAlign='center';gtx.textBaseline='middle';
-  gtx.fillText(item?item.icon:mark,0,-14);
+  gtx.fillText(item?item.icon:mark,0,-18);
  }
  if(mark&&item){
-  gtx.font='11px "Noto Sans KR",sans-serif';
+  gtx.font='14px "Noto Sans KR",sans-serif';
   gtx.textAlign='center';gtx.textBaseline='middle';
-  gtx.fillText(mark,13,-24);
+  gtx.fillText(mark,17,-31);
  }
  gtx.restore();
 }
