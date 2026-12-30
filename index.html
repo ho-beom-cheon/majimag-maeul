@@ -116,8 +116,18 @@ button{font-family:inherit;cursor:pointer;color:inherit}
 .tab.on{background:#5c4429}
 .sheetTitle{flex:1;font-size:19px;font-weight:900;color:#ffeec4}
 .count{font-size:15px;font-weight:800;color:#d9c49c;white-space:nowrap}
-.closeBtn{width:46px;height:46px;flex:0 0 46px;border-radius:50%;border:2px solid #c9a86f;background:#372a1e;
- color:#fff3d6;font-size:20px;font-weight:900;line-height:1}
+.closeBtn{position:relative;z-index:31;width:52px;height:52px;flex:0 0 52px;border-radius:50%;
+ border:2px solid #c9a86f;background:#372a1e;color:#fff3d6;font-size:22px;font-weight:900;
+ line-height:1;padding:0;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+/* X 터치 영역을 보이는 원보다 넓게 (작업자: 그늘이 직접) */
+.closeBtn::after{content:"";position:absolute;inset:-9px;border-radius:50%}
+/* 창 머리(X 포함)는 스크롤해도 창 맨 위에 고정된다 (작업자: 그늘이 직접):
+   내용이 길어 스크롤해도 X가 창에서 떨어져 나가지 않는다 */
+.sheetHead,.resHead,.charHead,.storageHead{position:sticky;top:-12px;z-index:30;
+ background:var(--panel-bg);margin:-12px -12px 12px;padding:12px 12px 10px;
+ box-shadow:0 10px 16px rgba(0,0,0,.4)}
+#sheet.tall .resHead{margin:-12px -8px 11px;padding:12px 8px 10px}
+#sheet.storageInv .storageHead{top:-10px;margin:-10px -12px 0;padding:10px 12px 8px}
 
 /* generic rows */
 .row{display:flex;align-items:center;gap:12px;padding:10px;border:2px solid rgba(201,168,111,.45);border-radius:12px;
@@ -956,13 +966,16 @@ select{min-height:44px;border-radius:10px;border:2px solid #c9a86f;background:#3
    장비 제작 창은 아이콘·능력치·재료 목록·수량 조절·남은 창고 칸·
    제작하기/닫기 구조. 색감은 기존 목재·양피지 톤 그대로다 */
 #sheet.hall.facility{display:flex;flex-direction:column}
-.facTitle{position:relative;text-align:center;padding:7px 44px 8px;
+.facTitle{position:relative;flex:0 0 auto;text-align:center;min-height:52px;
+ display:flex;align-items:center;justify-content:center;padding:7px 56px 8px;
  border-bottom:1.5px solid rgba(201,168,111,.45);
  font-size:20px;font-weight:900;color:#ffeec4;line-height:1.2;
  text-shadow:0 2px 3px rgba(0,0,0,.7)}
 .facTitle .facTitleLv{color:#ffd968;margin-right:6px}
-.facTitle .closeBtn{position:absolute;right:0;top:50%;transform:translateY(-50%);
- width:38px;height:38px;flex-basis:38px;font-size:16px}
+/* 건물 창 X: transform으로 가운데 맞추면 누를 때 눌림 transform이 이를
+   덮어써 X가 튀므로 margin으로 고정한다 (작업자: 그늘이 직접) */
+.facTitle .closeBtn{position:absolute;right:0;top:50%;margin-top:-24px;
+ width:48px;height:48px;flex-basis:48px;font-size:19px}
 .facDesc{margin-top:8px;padding:9px 12px;text-align:center;
  background:rgba(20,14,9,.55);border:1.5px solid rgba(201,168,111,.4);
  border-radius:10px;font-size:13px;font-weight:800;color:#e6d3ab;
@@ -5494,7 +5507,7 @@ function showSheet(html,cls,view){
     다시 움직이지 않아 제작·구매 연타가 버벅여 보이지 않는다 */
  var key=(view||'')+'|'+(currentMenu||'')+'|'+(cls||'');
  if(!REDUCED_MOTION&&(!wasOpen||key!==lastSheetKey)){
-  sheet.querySelectorAll('.sheetHead,.resHead,.row,.resCard,.bcell,'+
+  sheet.querySelectorAll('.row,.resCard,.bcell,'+
    '.goodsRow,.facRow,.bossCard,.shopPack,.shopStarter,.panelItem,'+
    '.invCell,.storageCell,.diffPick,.stagePick,.hallStat,.blessRow,'+
    '.assignZone,.charCard').forEach(function(el,i){
