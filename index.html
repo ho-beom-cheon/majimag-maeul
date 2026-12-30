@@ -2520,16 +2520,13 @@ function isAssignZone(id){return !!ASSIGN_NAME[id]}
 var REGION_LEVEL_RANGE={forest:[1,30],deep_forest:[31,45],frost:[46,70],
  lava:[71,90],demon:[91,100]};
 var EASY_LEVEL_RANGE=REGION_LEVEL_RANGE;
-/* 사냥터 레벨 초과 경험치 감소 (작업자: 그늘이 직접): 해당 난이도
-   (쉬움) 안에서만 적용한다. 주민 레벨이 사냥터 레벨 범위 최댓값을
+/* 사냥터 레벨 초과 경험치 감소 (작업자: 그늘이 직접): 각 난이도
+   안에서 모두 적용한다. 주민 레벨이 사냥터 레벨 범위 최댓값을
    넘으면 초과한 레벨 1당 경험치가 8%p씩 줄어든다. 10레벨 이상
    초과하면 원래의 5분의 1(20%)만 들어온다. 범위 안이면 감소 없음.
-   다음 난이도(보통 이상)로 가면 몬스터 능력치 차이가 커서 감소가
-   의미가 없으므로 경험치를 그대로 받는다. 레이드 보스는 범위
-   논외라 적용하지 않는다. 막타·함께 때린 주민 각각 자기 레벨
-   기준으로 따로 계산한다 */
+   레이드 보스는 범위 논외라 적용하지 않는다. 막타·함께 때린 주민
+   각각 자기 레벨 기준으로 따로 계산한다 */
 function regionExpMult(r,region){
- if(globalDiff!=='쉬움')return 1;
  var range=REGION_LEVEL_RANGE[region];
  if(!range||!r)return 1;
  var over=(r.lv||1)-range[1];
