@@ -17,18 +17,18 @@
 <link rel="preload" as="image" fetchpriority="high" href="assets/motion/forest-boar-beast-walk-grid.webp">
 <!-- 주민 6명 사용자 제공 팩(Resident_Motions_24: 기사·버서커·도적·궁수·성직자 v0, 마법사 v1)
      대기·걷기 8열 격자 시트 우선 로딩 -->
-<link rel="preload" as="image" fetchpriority="high" href="assets/motion/knight-idle.webp">
-<link rel="preload" as="image" fetchpriority="high" href="assets/motion/knight-walk.webp">
-<link rel="preload" as="image" fetchpriority="high" href="assets/motion/berserker-idle.webp">
-<link rel="preload" as="image" fetchpriority="high" href="assets/motion/berserker-walk.webp">
-<link rel="preload" as="image" fetchpriority="high" href="assets/motion/rogue-idle.webp">
-<link rel="preload" as="image" fetchpriority="high" href="assets/motion/rogue-walk.webp">
-<link rel="preload" as="image" fetchpriority="high" href="assets/motion/archer-idle.webp">
-<link rel="preload" as="image" fetchpriority="high" href="assets/motion/archer-walk.webp">
-<link rel="preload" as="image" fetchpriority="high" href="assets/motion/mage-idle.webp">
-<link rel="preload" as="image" fetchpriority="high" href="assets/motion/mage-walk.webp">
-<link rel="preload" as="image" fetchpriority="high" href="assets/motion/cleric-idle.webp">
-<link rel="preload" as="image" fetchpriority="high" href="assets/motion/cleric-walk.webp">
+<link rel="preload" as="image" fetchpriority="high" href="assets/characters/knight-v1-idle.webp">
+<link rel="preload" as="image" fetchpriority="high" href="assets/characters/knight-v1-walk.webp">
+<link rel="preload" as="image" fetchpriority="high" href="assets/characters/berserker-v1-idle.webp">
+<link rel="preload" as="image" fetchpriority="high" href="assets/characters/berserker-v1-walk.webp">
+<link rel="preload" as="image" fetchpriority="high" href="assets/characters/rogue-v1-idle.webp">
+<link rel="preload" as="image" fetchpriority="high" href="assets/characters/rogue-v1-walk.webp">
+<link rel="preload" as="image" fetchpriority="high" href="assets/characters/archer-v1-idle.webp">
+<link rel="preload" as="image" fetchpriority="high" href="assets/characters/archer-v1-walk.webp">
+<link rel="preload" as="image" fetchpriority="high" href="assets/characters/mage-v1-idle.webp">
+<link rel="preload" as="image" fetchpriority="high" href="assets/characters/mage-v1-walk.webp">
+<link rel="preload" as="image" fetchpriority="high" href="assets/characters/cleric-v1-idle.webp">
+<link rel="preload" as="image" fetchpriority="high" href="assets/characters/cleric-v1-walk.webp">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@500;700;900&display=swap" rel="stylesheet">
 <style>
@@ -4471,15 +4471,11 @@ function drawHeroBody(h){
     (공격 모션) 위에 cast/status FX만 합성해 기본형으로 튀지 않게
     한다. 세린 v1 외형 유지 규칙(마법사는 기존 모션)도 그대로다 */
  var ownBody=null,ownFrame=0;
- if(cast&&cast.branch&&(h.resident.stage||0)<2&&cast.def.bodyKey){
-  var ownSt=loadHeroSheet(cast.def.bodyKey,'high');
+ if(cast&&cast.branch&&(h.resident.stage||0)<2){
+  var ownSt=loadHeroSheet(cast.branch+'-v'+((h.resident.variant)||1)+'-skill','high');
   if(ownSt.loaded&&ownSt.img.naturalWidth){
    ownBody=ownSt.img;
-   for(var fi=0,acc=0;fi<cast.def.bodyFd.length-1;fi++){
-    acc+=cast.def.bodyFd[fi];
-    if(cast.t<acc)break;
-   }
-   ownFrame=fi;
+   ownFrame=Math.min(15,Math.floor(cast.t/56.25));
   }
  }else if(cast&&cast.branch&&(h.resident.stage||0)<2)
   bodyImg=skillImg('assets/skills/branch/'+cast.branch+'/body.webp');
@@ -4496,10 +4492,10 @@ function drawHeroBody(h){
  }
  if(advFxImg){
   drawSpriteCell(advFxImg,(advFxFrame%8)*128,Math.floor(advFxFrame/8)*128,
-   128,128,-64*sc,-108*sc,128*sc,128*sc,h.flashT>0,false,true);
+   128,128,-64*sc,-106*sc,128*sc,128*sc,h.flashT>0,false,true);
  }else if(ownBody){
   drawSpriteCell(ownBody,(ownFrame%8)*128,Math.floor(ownFrame/8)*128,
-   128,128,-64*sc,-108*sc,128*sc,128*sc,h.flashT>0,false,true);
+   128,128,-64*sc,-106*sc,128*sc,128*sc,h.flashT>0,false,true);
  }else if(bodyImg){
   drawSpriteCell(bodyImg,(cast.frame%8)*64,Math.floor(cast.frame/8)*64,
    64,64,-64*sc,-108*sc,128*sc,128*sc,h.flashT>0,false,true);
@@ -8711,9 +8707,8 @@ function residentById(id){
 var RESIDENT_JOB={leon:'knight',kar:'berserker',noa:'rogue',mira:'archer',serin:'mage',lua:'cleric'};
 function residentSprite(r){
  var b=currentClassDef(r); /* 전직 주민은 현재 직업 character_master 초상 */
- return b?'assets/advance/'+b.id+'-master.webp'
-  :r.variant?'assets/residents/'+r.jobKey+'-variant-'+r.variant+'.webp'
-  :'assets/residents/'+RESIDENT_JOB[r.id]+'-portrait-hq.webp'}
+ var v=r.variant||1;
+ return 'assets/characters/'+(b?b.id:r.jobKey)+'-v'+v+'-master.webp'}
 function residentSpriteClass(r){return (r.variant||currentClassDef(r))?' class="advSprite"':''}
 function rarityVars(r){var s=RARITY_STYLE[r.rarity];
  return '--rc:'+s.rc+';--top:'+s.top+';--bot:'+s.bot+';--job:'+JOB_COLOR[r.job]}
@@ -9428,7 +9423,7 @@ function branchPickHtml(r){
    return '<button type="button" class="branchCard'+(on?' on':'')+
     '" data-branch="'+b.id+'" aria-pressed="'+on+'"'+
     (stage>=3&&!missing?' disabled':'')+'>'+
-    '<img src="assets/advance/'+b.id+'-master.webp" alt="'+b.name+'">'+
+    '<img src="assets/characters/'+b.id+'-v'+(r.variant||1)+'-master.webp" alt="'+b.name+'">'+
     '<span class="bn">'+b.name+'</span>'+
     '<span class="bs">'+esc(line[0])+(on?' · 선택한 갈래':'')+'</span>'+
     '<span class="bs">'+esc(line[1])+'</span></button>';
@@ -10202,7 +10197,7 @@ var MONSTER_GROWTH=.72/.62; // 주민·동상은 기존 배율 유지
 function monsterGrowth(m){return MONSTER_GROWTH*(m&&m.named?1.15:1)}
 function monsterReach(m,base){return base+58*(monsterGrowth(m)-1)}
 var CHAR_SCALE=.9*ENTITY_SCALE; /* 이름표·그림자·혼·충돌 배율 */
-var RESIDENT_SCALE=108*ENTITY_SCALE/63; /* 셀 실높이 약 63px를 약 67px로 (6명 공통) */
+var RESIDENT_SCALE=108*ENTITY_SCALE/72; /* 270모습 셀 실높이 72px를 약 67px로 */
 var CLERIC_TAG_SCALE=100/120*ENTITY_SCALE;
 var KNIGHT_R=20*CHAR_SCALE; /* 기사 발 반경 18 (세로 2배 좌표계 기준, 오브젝트 발자국 자체는 그대로) */
 function ellipseQ(x,y,cx,cy,rx,ry,pad){
@@ -10313,14 +10308,12 @@ var MOTIONS={
    원본은 SW(왼쪽 전방) 시안이라 이동 방향에 따라 발 앵커 기준으로 좌우 반전만 한다 */
 var HERO_WALK_FRAME_MS=35;
 function uniformFrames(n,ms){var a=[];for(var i=0;i<n;i++)a.push(ms);return a}
-var HERO_FRAMES={
- walk:uniformFrames(24,35),                        /* 840ms */
- idle:uniformFrames(32,75),                        /* 2400ms */
- attack:uniformFrames(8,45).concat(uniformFrames(8,42.5)), /* 700ms, 타격 360ms */
- hit:uniformFrames(10,38),                         /* 380ms */
- death:uniformFrames(20,65)                        /* 1300ms */
+var HERO_FRAMES={ /* 270모습 PixelLab 규격 */
+ walk:uniformFrames(8,105), idle:uniformFrames(8,150),
+ attack:uniformFrames(8,45).concat(uniformFrames(8,42.5)),
+ hit:uniformFrames(8,47.5), death:uniformFrames(12,108.33)
 };
-var IDLE_CYCLE_MS=2400; /* 대기 1주기 = 75ms × 32프레임 */
+var IDLE_CYCLE_MS=1200;
 var SOUL_MS=1900;       /* 혼이 떠올라 사라지기까지 */
 var SOUL_FRAME_MS=50;   /* 혼 12프레임 × 50ms = 600ms 루프 */
 /* 혼 이동 속도 = 살아 있는 주민의 걷는 속도 (작업자: 그늘이 직접).
@@ -10384,11 +10377,9 @@ Object.keys(ADV_CLASS_DEFS).forEach(function(id){ADVANCE_SHEET_IDS[id]=1});
 function heroSheetKey(h,name){
  if(name==='soul')return h.job+'-soul'; /* 혼은 전직해도 공용 혼 */
  var b=h&&h.resident?currentClassDef(h.resident):null;
- if(b)return b.id+'-'+name;
- /* 상세 초상이 기준: 변형 주민은 맵도 변형 모습(머리색·피부톤) 시트 */
- if(h&&h.resident&&h.resident.variant)
-  return h.job+'-v'+h.resident.variant+'-'+name;
- return h.job+'-'+name;
+ var v=(h&&h.resident&&h.resident.variant)||1;
+ if(b)return b.id+'-v'+v+'-'+name;
+ return h.job+'-v'+v+'-'+name;
 }
 /* 2·3차 팩 걷기는 42프레임×20ms(840ms)로 1차 24프레임×35ms와 주기가 같다.
    나머지 모션 시간표(idle 32·attack 16·hit 10·death 20)는 기존과 같다 */
@@ -10403,18 +10394,7 @@ var DARK_KNIGHT_ATTACK_FRAMES=
    2차 액티브 합 900ms, 3차 궁극기 합 1440ms 유지 */
 var ADV_ATTACK_FRAMES={"absolute-zero": [42, 42, 42, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41], "abyss-knight": [44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 43, 43, 43, 43], "abyss-watcher": [42, 42, 42, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41], "arcanist": [42, 42, 42, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41], "arena-king": [59, 59, 59, 59, 58, 58, 58, 58, 58, 58, 58, 58], "armor-piercer": [44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 43, 43, 43, 43], "assassin": [44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 43, 43, 43, 43], "awakened-one": [42, 42, 42, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41], "barbarian": [59, 59, 59, 59, 58, 58, 58, 58, 58, 58, 58, 58], "battle-beacon": [42, 42, 42, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41], "battlefield-architect": [44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 43, 43, 43, 43], "beast-friend": [44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 43, 43, 43, 43], "beast-heart": [59, 59, 59, 59, 58, 58, 58, 58, 58, 58, 58, 58], "beast-tamer": [44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 43, 43, 43, 43], "blesser": [42, 42, 42, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41], "blood-knight": [44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 43, 43, 43, 43], "blood-lord": [44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 43, 43, 43, 43], "blood-tyrant": [59, 59, 59, 59, 58, 58, 58, 58, 58, 58, 58, 58], "crossbowman": [44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 43, 43, 43, 43], "death-knight": [44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 43, 43, 43, 43], "demon-hunter": [42, 42, 42, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41], "destroyer": [59, 59, 59, 59, 58, 58, 58, 58, 58, 58, 58, 58], "dimension-ruler": [42, 42, 42, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41], "earthbreaker": [59, 59, 59, 59, 58, 58, 58, 58, 58, 58, 58, 58], "elder-heart": [44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 43, 43, 43, 43], "elementalist": [42, 42, 42, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41], "eternal-sage": [42, 42, 42, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41], "exorcist": [42, 42, 42, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41], "farsight": [44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 43, 43, 43, 43], "fighter": [59, 59, 59, 59, 58, 58, 58, 58, 58, 58, 58, 58], "fire-mage": [42, 42, 42, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41], "forest-guardian": [44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 43, 43, 43, 43], "formless-blade": [44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 43, 43, 43, 43], "frenzy-warrior": [59, 59, 59, 59, 58, 58, 58, 58, 58, 58, 58, 58], "giant-wrath": [59, 59, 59, 59, 58, 58, 58, 58, 58, 58, 58, 58], "gladiator": [59, 59, 59, 59, 58, 58, 58, 58, 58, 58, 58, 58], "golden-hand": [44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 43, 43, 43, 43], "healer": [42, 42, 42, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41], "high-paladin": [44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 43, 43, 43, 43], "ice-mage": [42, 42, 42, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41], "immortal-knight": [44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 43, 43, 43, 43], "inquisitor": [44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 43, 43, 43, 43], "iron-fist-saint": [42, 42, 42, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41], "iron-saint": [44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 43, 43, 43, 43], "last-shield": [44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 43, 43, 43, 43], "light-apostle": [42, 42, 42, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41], "light-guardian": [44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 43, 43, 43, 43], "magma-lord": [42, 42, 42, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41], "marksman": [44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 43, 43, 43, 43], "martial-artist": [42, 42, 42, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41], "mechanist": [44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 43, 43, 43, 43], "miracle-hands": [42, 42, 42, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41], "monk": [44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 43, 43, 43, 43], "mother-of-life": [42, 42, 42, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41], "nature-avatar": [44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 43, 43, 43, 43], "night-lord": [44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 43, 43, 43, 43], "one-shot": [44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 43, 43, 43, 43], "paladin": [44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 43, 43, 43, 43], "poisoner": [44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 43, 43, 43, 43], "priest": [42, 42, 42, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41], "ranger": [44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 43, 43, 43, 43], "repeater-ace": [44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 43, 43, 43, 43], "ruin-master": [44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 43, 43, 43, 43], "scent-of-death": [44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 43, 43, 43, 43], "shadow-assassin": [44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 43, 43, 43, 43], "slayer": [59, 59, 59, 59, 58, 58, 58, 58, 58, 58, 58, 58], "sniper": [44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 43, 43, 43, 43], "solar-knight": [44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 43, 43, 43, 43], "space-mage": [42, 42, 42, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41], "sun-avatar": [42, 42, 42, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41], "thief": [44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 43, 43, 43, 43], "time-mage": [42, 42, 42, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41], "timekeeper": [42, 42, 42, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41], "trapper": [44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 43, 43, 43, 43], "treasure-hunter": [44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 43, 43, 43, 43], "tribe-chief": [59, 59, 59, 59, 58, 58, 58, 58, 58, 58, 58, 58], "venom-queen": [44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 43, 43, 43, 43], "veteran-champion": [59, 59, 59, 59, 58, 58, 58, 58, 58, 58, 58, 58], "void-eye": [42, 42, 42, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41], "war-scourge": [59, 59, 59, 59, 58, 58, 58, 58, 58, 58, 58, 58], "winter-queen": [42, 42, 42, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41], "wolf-king": [44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 43, 43, 43, 43], "wraith-lord": [44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 43, 43, 43, 43]};
 var ADV_FX_FRAMES={"absolute-zero": [17, 84.71], "abyss-knight": [20, 72.0], "abyss-watcher": [17, 84.70588235294117], "arena-king": [16, 90.0], "armor-piercer": [16, 90.0], "awakened-one": [17, 84.70588235294117], "barbarian": [16, 56.25], "battle-beacon": [17, 84.70588235294117], "battlefield-architect": [20, 72.0], "beast-friend": [16, 90.0], "beast-heart": [16, 90.0], "beast-tamer": [16, 56.25], "blesser": [17, 52.94], "blood-knight": [16, 56.25], "blood-lord": [20, 72.0], "blood-tyrant": [16, 90.0], "crossbowman": [16, 56.25], "death-knight": [16, 56.25], "demon-hunter": [17, 84.70588235294117], "destroyer": [16, 56.25], "dimension-ruler": [17, 84.70588235294117], "earthbreaker": [16, 90.0], "elder-heart": [16, 90.0], "eternal-sage": [17, 84.70588235294117], "exorcist": [17, 52.94], "farsight": [16, 90.0], "fire-mage": [17, 52.94], "forest-guardian": [16, 56.25], "formless-blade": [20, 72.0], "giant-wrath": [16, 90.0], "gladiator": [16, 56.25], "golden-hand": [20, 72.0], "healer": [17, 52.94], "high-paladin": [20, 72.0], "ice-mage": [17, 52.94], "immortal-knight": [20, 72.0], "inquisitor": [16, 56.25], "iron-fist-saint": [17, 84.70588235294117], "iron-saint": [20, 72.0], "last-shield": [20, 72.0], "light-apostle": [17, 84.70588235294117], "light-guardian": [16, 56.25], "magma-lord": [17, 84.71], "marksman": [16, 56.25], "martial-artist": [15, 60.0], "mechanist": [20, 72.0], "miracle-hands": [17, 84.70588235294117], "mother-of-life": [17, 84.70588235294117], "nature-avatar": [16, 90.0], "night-lord": [20, 72.0], "one-shot": [16, 90.0], "poisoner": [16, 56.25], "repeater-ace": [16, 90.0], "ruin-master": [20, 72.0], "scent-of-death": [20, 72.0], "shadow-assassin": [16, 56.25], "slayer": [16, 56.25], "solar-knight": [20, 72.0], "space-mage": [17, 52.94], "sun-avatar": [17, 84.71], "time-mage": [17, 52.94], "timekeeper": [17, 84.70588235294117], "trapper": [16, 56.25], "treasure-hunter": [16, 56.25], "tribe-chief": [16, 90.0], "venom-queen": [20, 72.0], "veteran-champion": [16, 90.0], "void-eye": [17, 84.70588235294117], "war-scourge": [16, 90.0], "winter-queen": [17, 84.70588235294117], "wolf-king": [16, 90.0], "wraith-lord": [20, 72.0]};
-function heroFramesFor(h,name){
- if(name==='attack'&&h&&h.resident){
-  var a=currentClassDef(h.resident);
-  if(a&&a.id==='dark-knight')return DARK_KNIGHT_ATTACK_FRAMES;
-  if(a&&ADV_ATTACK_FRAMES[a.id])return ADV_ATTACK_FRAMES[a.id];
- }
- if(name==='walk'&&h&&h.resident){
-  var b=currentClassDef(h.resident);
-  if(b&&b.stage>=2)return ADV_WALK_FRAMES;
- }
- return HERO_FRAMES[name]||MOTIONS[name].frames;
-}
+function heroFramesFor(h,name){return HERO_FRAMES[name]||MOTIONS[name].frames}
 /* 2차 passive(20프레임×45ms)·3차 ultimate(32프레임×45ms) 몸체 모션:
    전직 순간과 2차 액티브·3차 궁극기 발동 때 몸 위에 한 번 재생한다.
    3차 주민의 2차 액티브는 branch2 직업 시트를 쓴다(그늘이 직접) */
@@ -10424,18 +10404,17 @@ function playAdvFx(h,kind,classId){
  if(!b)return;
  if(kind==='passive'&&b.stage!==2)return;
  if(kind==='ultimate'&&b.stage!==3)return;
- var key=b.id+'-'+kind;
+ var v=(h.resident&&h.resident.variant)||1;
+ var key=b.id+'-v'+v+'-'+(kind==='passive'?'skill':'ultimate');
  loadHeroSheet(key,'high');
- var fxF=ADV_FX_FRAMES[b.id];
- h.advFx={key:key,t:0,frames:fxF?fxF[0]:(kind==='passive'?20:32),
-  frameMs:fxF?fxF[1]:45};
+ h.advFx={key:key,t:0,frames:kind==='passive'?16:20,
+  frameMs:kind==='passive'?56.25:72};
 }
 function heroSheetSrc(key){
  var name=key.slice(key.lastIndexOf('-')+1);
  var base=key.slice(0,key.length-name.length-1);
  if(name==='soul')return 'assets/motion/soul.webp';
- if(ADVANCE_SHEET_IDS[base])return 'assets/advance/'+base+'-'+name+'.webp';
- return 'assets/motion/'+base+'-'+name+'.webp';
+ return 'assets/characters/'+key+'.webp';
 }
 /* 시트 로딩 보장(몬스터와 같은 방식): 디코드 끝난 시트만 걸고, 로딩 중에는
    이전 시트를 유지한다. 첫 시트 전에는 이름표까지 숨긴다 */
@@ -10464,47 +10443,23 @@ function loadHeroSheet(key,priority){
  });
  return st;
 }
-function preloadHeroSheets(){
- HERO_JOBS.forEach(function(j){
-  ['walk','idle','attack','hit','death','soul'].forEach(function(name){
-   loadHeroSheet(j.job+'-'+name,
-    (name==='walk'||name==='idle')?'high':'auto');
-  });
- });
- /* 현재 주민 변형 시트 미리 받기 (맵 모습=상세 초상) */
+function preloadHeroSheets(){ /* 270모습 중 현재 주민·다음 전직만 미리 받는다 */
+ loadHeroSheet('knight-soul','auto');
  RESIDENTS.forEach(function(r){
-  if(r.variant&&!currentClassDef(r))
-   ['walk','idle','attack','hit','death'].forEach(function(name){
-    loadHeroSheet(r.jobKey+'-v'+r.variant+'-'+name,'high');});
- });
- /* 전직 12종 시트·초상도 미리 받아 전직하는 순간 바로 바뀐다 */
- Object.keys(ADVANCE_BRANCHES).forEach(function(job){
-  ADVANCE_BRANCHES[job].forEach(function(b){
-   ['idle','walk','attack','hit','death'].forEach(function(name){
-    loadHeroSheet(b.id+'-'+name,'low');
-   });
-   var im=new Image();im.src='assets/advance/'+b.id+'-master.webp';
-  });
- });
- /* 2·3차 72종은 전부 받지 않고, 각 주민의 현재 직업과 다음 전직
-    두 갈래만 미리 받아 전직하는 순간 바로 바뀐다 */
- RESIDENTS.forEach(function(r){
-  var ids=[],cur=currentClassDef(r);
-  if(cur)ids.push(cur.id);
+  var v=r.variant||1,ids=[],cur=currentClassDef(r);
+  ids.push(cur?cur.id:r.jobKey);
   nextAdvanceOptions(r).forEach(function(b){ids.push(b.id)});
   var missing=missingClassStage(r);
   if(missing)optionsForStage(r,missing).forEach(function(b){ids.push(b.id)});
-  var d2=stageClassDef(r,2);
-  if(d2&&ids.indexOf(d2.id)<0)ids.push(d2.id); /* 2차 액티브 모션 */
+  var d2=stageClassDef(r,2); if(d2&&ids.indexOf(d2.id)<0)ids.push(d2.id);
+  var d1=stageClassDef(r,1); if(d1&&ids.indexOf(d1.id)<0)ids.push(d1.id);
   ids.forEach(function(id){
    var d=classDefById(id);
    ['idle','walk','attack','hit','death'].forEach(function(name){
-    loadHeroSheet(id+'-'+name,'low');});
-   if(d&&d.stage===2)loadHeroSheet(id+'-passive','low');
-   if(d&&d.stage===3)loadHeroSheet(id+'-ultimate','low');
-   if(BRANCH_SKILLS[id]&&BRANCH_SKILLS[id].bodyKey)
-    loadHeroSheet(BRANCH_SKILLS[id].bodyKey,'low');
-   var im=new Image();im.src='assets/advance/'+id+'-master.webp';
+    loadHeroSheet(id+'-v'+v+'-'+name,'high');});
+   if(d&&d.stage<3)loadHeroSheet(id+'-v'+v+'-skill','low');
+   if(d&&d.stage===3)loadHeroSheet(id+'-v'+v+'-ultimate','low');
+   var im=new Image();im.src='assets/characters/'+id+'-v'+v+'-master.webp';
   });
  });
 }
@@ -10541,7 +10496,7 @@ function advanceSheetsStatus(){
  Object.keys(heroSheetState).forEach(function(key){
   var name=key.slice(key.lastIndexOf('-')+1);
   var base=key.slice(0,key.length-name.length-1);
-  if(!ADVANCE_SHEET_IDS[base])return;
+  if(base.indexOf('-v')<0)return;
   n++;if(heroSheetState[key].loaded)l++;
  });
  return{requested:n,loaded:l};
@@ -11571,7 +11526,7 @@ function makeHero(res,idx){
   var cellH=128;
   var h={job:j.job,index:idx,resident:res,faceNative:j.faceNative,
    nameColor:RARITY_STYLE[res.rarity].rc,
-   cellW:128,cellH:cellH,anchorX:64,groundY:108,
+   cellW:128,cellH:cellH,anchorX:64,groundY:106,
    grid:true,ranged:!!j.ranged,
    scale:sc,tagScale:tsc,r:20*tsc, /* 충돌 반경은 기존 그대로(tagScale 기준) */
    x:j.x,y:j.y,tx:j.x,ty:j.y,face:j.faceNative,
