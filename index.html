@@ -9247,7 +9247,7 @@ function equipIcon(slot,color){
   'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+p+'</svg>';
 }
 /* 착용 장비 (작업자: 그늘이 직접): 더미 9칸 대신 실제로 착용한
-   난이도 무기·방어구·장신구와 보유 포션을 보여준다. 능력치는
+   난이도 무기·방어구·장신구를 보여준다. 보유 포션은 인벤토리에만 표시한다. 능력치는
    residentStats·residentHp에 같은 배율로 반영된다 */
 /* 강화 단계는 기존 r.equip[].plus를 쓴다. 무기=검(0), 방어구=갑옷(3),
    장신구=반지(7) 슬롯의 plus가 각 장비 강화 단계다 */
@@ -9285,11 +9285,14 @@ function equipGridHtml(r){
    esc(gearRandText(g.gearRand?g.gearRand[GEAR_SLOT[id]]:null,diff))+
    '</div></div>';
  }).join('');
- var potions=[];
-  for(var d=0;d<DIFFS.length;d++)if(g.potions[d]>0)
+ return '<div class="equipGrid">'+cells+'</div>';
+}
+/* 보유 포션 문구는 인벤토리에만 둔다 (작업자: 그늘이 직접) */
+function potionLineHtml(r){
+ var g=residentGoods(r),potions=[];
+ for(var d=0;d<DIFFS.length;d++)if(g.potions[d]>0)
   potions.push(DIFFS[d]+' '+itemDef('potion-shop',d).name+' '+g.potions[d]+'개');
- return '<div class="equipGrid">'+cells+'</div>'+
-  '<div class="potionLine">보유 포션 <b>'+carriedPotionCount(r)+'개</b>'+
+ return '<div class="potionLine">보유 포션 <b>'+carriedPotionCount(r)+'개</b>'+
   (potions.length?' · '+esc(potions.join(' · '))
    :' · 포션상점에서 제작해 지급하거나 주민이 사서 챙겨요')+'</div>';
 }
@@ -9322,6 +9325,7 @@ function inventoryHtml(r){
   '<div class="invDetail"><span class="nm" id="invDetailName">'+
   (se?esc(matName(se.id))+' \u00d7 '+se.count.toLocaleString('ko-KR'):'빈 칸')+
   '</span><span class="kinds">'+inv.length+'/'+INV_MAX_KINDS+'종</span></div>'+
+  potionLineHtml(r)+
   '<div class="invCurrency">'+
   '<div class="panelItem"><span class="ico gold"></span><div class="t1">주민 골드 '+fmt(residentGoods(r).gold)+'</div></div>'+
   '<div class="panelItem"><span class="ico crystal"></span><div class="t1">크리스탈 '+fmt(currency.crystal)+'</div></div></div>';
@@ -9339,7 +9343,8 @@ function bindInventoryCells(r){
 }
 function inventorySig(r){
  return ensureInventory(r).map(function(e){return e.id+':'+e.count}).join(',')+
-  '|'+residentGoods(r).gold+'|'+currency.crystal;
+  '|'+residentGoods(r).gold+'|'+currency.crystal+
+  '|'+residentGoods(r).potions.join(',');
 }
 /* 기본 정보 2열 8칸: [키, 이름, 표시값]. 실시간 갱신도 이 표를 다시 읽는다 */
 function statRows(r){
