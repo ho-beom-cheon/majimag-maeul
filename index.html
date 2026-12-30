@@ -7694,11 +7694,11 @@ const VISIT_LIMIT=10, SPEED_PRICE=300;
 // 0.1% 단위 가중치. 합계가 999인 표도 실제 합계를 기준으로 추첨한다.
 const AUTO_VISIT_WEIGHTS={NORMAL:700,RARE:200,UNIQUE:70,EPIC:25,LEGEND:4,GOD:1};
 const SUMMON_TICKETS=[
- {key:'NORMAL',name:'일반 소환권',price:20,weights:{NORMAL:701,RARE:200,UNIQUE:70,EPIC:25,LEGEND:4}},
- {key:'RARE',name:'레어 이상 소환권',price:50,weights:{RARE:667,UNIQUE:233,EPIC:83,LEGEND:13,GOD:3}},
- {key:'UNIQUE',name:'유니크 이상 소환권',price:150,weights:{UNIQUE:700,EPIC:250,LEGEND:40,GOD:10}},
- {key:'EPIC',name:'에픽 이상 소환권',price:400,weights:{EPIC:833,LEGEND:133,GOD:33}},
- {key:'LEGEND',name:'레전드 이상 소환권',price:1000,weights:{LEGEND:800,GOD:200}}
+ {key:'NORMAL',name:'일반 소환권',price:50,weights:{NORMAL:701,RARE:200,UNIQUE:70,EPIC:25,LEGEND:4}},
+ {key:'RARE',name:'레어 이상 소환권',price:150,weights:{RARE:667,UNIQUE:233,EPIC:83,LEGEND:13,GOD:3}},
+ {key:'UNIQUE',name:'유니크 이상 소환권',price:450,weights:{UNIQUE:700,EPIC:250,LEGEND:40,GOD:10}},
+ {key:'EPIC',name:'에픽 이상 소환권',price:1200,weights:{EPIC:833,LEGEND:133,GOD:33}},
+ {key:'LEGEND',name:'레전드 이상 소환권',price:3000,weights:{LEGEND:800,GOD:200}}
 ];
 function readSummonTickets(data){
  var counts={},saved=data.summonTickets||{RARE:data.inviteTickets};
