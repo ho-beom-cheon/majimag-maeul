@@ -5641,7 +5641,7 @@ function renderHall(){
   '사냥 장려<small>주민 공격력 +10%</small></button>'+
   '<button class="policyBtn'+(hall.policy==='rest'?' on':'')+'" data-policy="rest"'+
   (hall.lv<2?' disabled':'')+'>'+(hall.policy==='rest'?'✓ ':'')+
-  '휴식 장려<small>회복 속도 +20%</small></button></div></div></div>'+
+  '휴식 장려<small>붕대 회복 속도 +20%</small></button></div></div></div>'+
   '<div class="hallSec">'+BLESSINGS.map(blessRowHtml).join('')+'</div>'+
   '<div class="hallSec"><div class="hallRow"><div class="grow">'+
   '<div class="t1">건물 레벨'+(hall.lv<5?' Lv.'+hall.lv+' → Lv.'+(hall.lv+1):' Lv.5/5')+'</div>'+
@@ -5694,7 +5694,7 @@ function setPolicy(id){
  if(hall.lv<2||hall.policy===id)return;
  hall.policy=id;saveHall();renderHall();
  toast('마을 정책 · '+hallPolicyName()+
-  (id==='hunt'?' (주민 공격력 +10%)':' (회복 속도 +20%)'));
+  (id==='hunt'?' (주민 공격력 +10%)':' (붕대 회복 속도 +20%)'));
 }
 function buyBlessing(id){
  var b=null;
@@ -6835,7 +6835,7 @@ function onQuestKill(m){
    습득 표시는 배경 박스 없이 아이콘과 글자만 머리 위에 띄운다 */
 var BANDAGES=SHOP_ITEMS['hospital'];
 var BANDAGE_MAX_TIER=4,BANDAGE_STOCK_MAX=GOODS_STOCK_MAX;
-var BANDAGE_BUY_HP=.75; /* 체력이 이 아래로 떨어지면 붕대를 사러 간다 */
+var BANDAGE_BUY_HP=.95; /* 마을 자동 회복이 없어 체력 95% 미만이면 붕대를 사러 간다 */
 function bandageDef(tier){
  if(tier!==undefined)return itemDef('hospital',tier);
  var t=bestStockTier('hospital',0);
@@ -6940,7 +6940,10 @@ function shopComplaint(h,id,min){
  h.shopNotice={id:id,min:min};
 }
 function shopNoticeText(id,min){
- if(id==='restaurant'&&!placedBuilding(id))return '식당 · 식당이 없어요';
+ if(!placedBuilding(id)){
+  var bn=BUILDINGS.find(function(b){return b[0]===id})[1];
+  return bn+' · '+bn+'이(가) 없어요';
+ }
  var stocked=fac.goods.stock[id].slice(min).some(function(n){return n>0});
  var name=BUILDINGS.find(function(b){return b[0]===id})[1];
  return name+(stocked?' · 골드가 부족해요':' · 재고가 없어요');
@@ -6954,8 +6957,7 @@ function drawShopNotice(h,hy,scale){
  }
  if(now>=h.noticeUntil)return;
  var built=placedBuilding(n.id);
- if((built&&bestStockTier(n.id,n.min,residentGoods(h.resident))>=0)||
-    (!built&&(n.id!=='restaurant'||!needsMeal(h)))){
+ if(built&&bestStockTier(n.id,n.min,residentGoods(h.resident))>=0){
   h.shopNotice=null;return;
  }
  gtx.save();
@@ -6975,22 +6977,24 @@ function heroNeedShop(h){
  h.shopNotice=null;
  function need(id){
   var hungry=id==='restaurant'&&needsMeal(h);
+  var recoveryNeed=hungry||(id==='hospital'&&h.hp<BANDAGE_BUY_HP)||
+   (id==='inn'&&r.energy<ENERGY_OK);
   if(!placedBuilding(id)){
-   if(hungry)shopComplaint(h,id,0);
+   if(recoveryNeed)shopComplaint(h,id,0);
    return null;
   }
   var min=shopMinTier(h,id),t=bestStockTier(id,min,g);
-  if(t<0&&(hungry||!h.shopNotice))shopComplaint(h,id,min);
+  if(t<0&&(recoveryNeed||!h.shopNotice))shopComplaint(h,id,min);
   return t>=0?{id:id,tier:t}:null;
  }
  function cooled(id){return !(g.cd[id]&&g.cd[id]>now)}
  var n=null;
- if(h.hp<=BANDAGE_BUY_HP&&!h.bandageHeal&&
+ if(h.hp<BANDAGE_BUY_HP&&!h.bandageHeal&&
     !(h.bandageCd&&h.bandageCd>now)){
   n=need('hospital');if(n)return n;
  }
  if(needsMeal(h)){n=need('restaurant');if(n)return n}
- if(r.energy<=55){n=need('inn');if(n)return n}
+ if(r.energy<=55||(h.recovering&&r.energy<ENERGY_OK)){n=need('inn');if(n)return n}
  if(carriedPotionCount(r)<2){n=need('potion-shop');if(n)return n}
  n=need('resurrection-fountain');if(n)return n;
  /* 장비는 자동 구매하지 않는다 (작업자: 그늘이 직접): 사용자가 주민을
@@ -7201,7 +7205,7 @@ function pickGearForResident(h,id,idx){
 }
 function heroWantsBandage(h){
  return h&&heroAlive(h)&&h.phase==='village'&&!h.shopTrip&&
-  !h.bandageHeal&&h.hp<=BANDAGE_BUY_HP&&
+  !h.bandageHeal&&h.hp<BANDAGE_BUY_HP&&
   bestStockTier('hospital',0,residentGoods(h.resident))>=0&&!!placedBuilding('hospital')&&
   !(h.bandageCd&&h.bandageCd>Date.now());
 }
@@ -7212,7 +7216,7 @@ function heroGoHospital(h){
 function heroBuyBandage(h){return heroBuyShop(h)}
 function stepBandageHeal(h,dtMs){
  if(!h.bandageHeal)return;
- var amt=Math.min(h.bandageHeal.left,h.bandageHeal.rate*dtMs,1-h.hp);
+ var amt=Math.min(h.bandageHeal.left,h.bandageHeal.rate*hallRegenMult()*dtMs,1-h.hp);
  if(amt>0){h.hp+=amt;h.bandageHeal.left-=amt}
  if(h.bandageHeal.left<=.0001||h.hp>=1)h.bandageHeal=null;
 }
@@ -8746,7 +8750,8 @@ function residentHp(r){
    (테스트가 끝나면 1로). 경험치 적립·레벨업은 gainExp가 맡는다 */
 var EXP_EVENT_MULT=10;
 /* 작업자: 코덱스. 250ms 주기마다 전투력 배율을 한 번 계산해 두 게이지에 적용한다.
-   마을에서 에너지는 회복되며 허기는 식사로 채운다. */
+   마을 자동 회복은 없다. 허기는 식당, 에너지는 여관, 체력은 붕대나
+   부활로만 회복된다. */
 function statDrainMult(r){
  var power=residentStats(r).power;
  return Math.max(.55,Math.min(2.2,2.2/(1+Math.log10(Math.max(power,100)/1000))));
@@ -8758,10 +8763,8 @@ function updateResidentEnergy(sec){
   var drain=sec*statDrainMult(r)*(traitIs(r,'patient')?.8:1);
   r.hunger=Math.max(0,r.hunger-(active ? .10 : back ? .05 : .025)*drain*
    (1-Math.min(.8,gearStatTotal(r,'hunger'))));
-  if(h.mealDeferred&&(r.hunger>25||canBuyMeal(h)))h.mealDeferred=false;
-  var d=active ? -.14*drain*(1-Math.min(.8,gearStatTotal(r,'energy')))
-   : back ? -.06*drain*(1-Math.min(.8,gearStatTotal(r,'energy')))
-   : 1.5*sec*hallRegenMult()*facRegenMult(r);
+  var d=-(active ? .14 : back ? .06 : .03)*drain*
+   (1-Math.min(.8,gearStatTotal(r,'energy')));
   r.energy=Math.max(0,Math.min(100,r.energy+d));
  });
 }
@@ -9800,20 +9803,10 @@ function resolveCollisions(h,dtMs){
    주민은 그 아래 HERO_FRAMES를 쓴다 */
 var SPEED_NORMAL=1.3,SPEED_FAST=2.3,SPEED_TRIPLE=3.3;
 var GAME_SPEED=SPEED_NORMAL;
-/* 체력 자연 회복 (작업자: 그늘이 직접). 마을에서 쉬는 동안만 찬다:
-   표시 1배속 체감 기준 초당 최대 체력 1%(30%→90% 약 60초)이고,
-   피해를 입거나 공격한 뒤 5초(게임 시간) 동안은 멈춘다. 사냥터
-   (숲·깊은숲·혹한·용암·마계)와 레이드 구역, 마을 밖 이동·복귀
-   경로에서는 전투 중이든 이동·배회 중이든 자연 회복이 완전히
-   0이다 — 그곳에서 체력이 오르는 길은 성직자 치유·정화 같은
-   스킬 회복(버서커 피의 갈망 흡혈 포함)과 나중에 생길 포션 같은
-   명시적 회복 수단뿐이다. dt에 배속이 이미 들어 있어 아래 상수는
-   SPEED_NORMAL로 나눠 두었고, 배속 배율은 마을 회복 계산에 한 번만
-   적용된다(2배속이면 2.3/1.3배). 휴식 장려 정책 +20%도 마을 휴식
-   기본 회복에만 곱해지며, 정책·축복·배속이 사냥터 자연 회복을
-   되살리지 않는다 */
-var HP_REGEN_DELAY_MS=5000; /* 피격·공격 뒤 마을 자연 회복이 멈추는 시간 */
-var HP_REGEN_VILLAGE_MS=.01/SPEED_NORMAL/1000; /* 마을 휴식: 체감 1%/초 */
+/* 마을 자동 회복 없음 (작업자: 그늘이 직접): 체력은 병원 붕대나
+   부활로만, 허기는 식당, 에너지는 여관 이용으로만 회복된다.
+   휴식 장려 정책 +20%는 붕대 회복 속도에만 붙는다 */
+var HP_REGEN_DELAY_MS=5000;
 var WALK_SPEED=.9*1000/35; /* 몬스터 걷기 속도 25.71px/s (크기 축소 전 값 유지) */
 var KNIGHT_WALK_SPEED=.9*1000/21; /* 주민 이동 속도 42.86px/s (기존 유지) */
 var MOTIONS={
@@ -10105,11 +10098,12 @@ function canBuyMeal(h){
 }
 function heroNeedsRecovery(h){
  return h.hp<=.3||h.resident.energy<=ENERGY_LOW||
-  (h.resident.hunger<=25&&!h.mealDeferred);
+  h.resident.hunger<=25;
 }
 function heroRecovered(h){
+ /* 시설로 못 채우면 회복 완료가 아니다: 마을에서 계속 요청하며 대기 */
  return h.hp>=.95&&h.resident.energy>=ENERGY_OK&&
-  (h.resident.hunger>=60||!canBuyMeal(h));
+  h.resident.hunger>=60;
 }
 function heroGoRaid(h){
  clearShopTrip(h);
@@ -10133,19 +10127,7 @@ function raidPriorityStep(h){
   return;
  }
  if(h.recovering){
-  /* 허기로 복귀하면 마을까지 도착한 뒤 식사를 시도한다.
-     구매 불가 시 말풍선을 보여 주고, 구매 가능해질 때까지 연속 복귀를 막는다. */
-  if(h.resident.hunger<=25&&!h.mealDeferred&&h.phase==='return')return;
-  if(!heroRecovered(h))return; /* 복귀·회복 중에는 레이드를 끊지 않는다 */
-  if(h.phase==='village'&&h.resident.hunger<60&&!h.mealDeferred){
-   shopComplaint(h,'restaurant',0);
-   if(!h.mealWaitUntil){
-    h.noticeNext=0;h.mealWaitUntil=Date.now()+2800;
-   }
-   if(Date.now()<h.mealWaitUntil)return;
-   h.mealDeferred=h.resident.hunger<=25;
-  }
-  h.mealWaitUntil=0;
+  if(!heroRecovered(h))return; /* 시설 회복을 마칠 때까지 마을 대기·요청 */
   h.recovering=false;
   if(boss){heroGoRaid(h);return} /* 회복 완료 후 재합류 */
   if(h.destRegion==='raid'&&h.phase!=='return')applyAssignment(h);
@@ -10606,14 +10588,10 @@ function stepHero(h,dtMs){
   }
   if(bb.left<=0)delete h.buffs[bkey];
  }
- if(h.hp<1&&heroAlive(h)){
-  if(h.hpRegenDelay>0)h.hpRegenDelay-=dtMs; /* 최근 피격·공격: 회복 정지 */
-  else if(h.phase==='village') /* 마을 휴식만: 체감 1%/초(정책 +20%) */
-   h.hp=Math.min(1,h.hp+dtMs*HP_REGEN_VILLAGE_MS*hallRegenMult()*facRegenMult(h.resident));
-  /* phase가 travel·return·fight면 사냥터·레이드·마을 밖 이동 경로다:
-     전투·이동·배회·복귀 중 자연 회복은 0이고, 성직자 힐 같은 스킬
-     회복으로만 체력이 오른다 */
- }
+ if(h.hpRegenDelay>0)h.hpRegenDelay-=dtMs;
+ /* 마을 자동 회복 없음 (작업자: 그늘이 직접): 체력은 병원 붕대나
+    죽어서 부활해야 회복된다. 시설로 못 채우면 마을에서 말풍선으로
+    계속 요청하며 사냥으로 나가지 않는다 */
  stepBandageHeal(h,dtMs); /* 산 붕대는 시간에 걸쳐 체력을 채운다 */
  tryAutoPotion(h); /* 사냥 중 체력 30% 이하: 포션으로 버티고 복귀를 미룬다 */
  /* 레이드 최우선·예외(사망/체력/에너지) 판정: 저체력 복귀도 여기서 한다 */
@@ -15509,9 +15487,8 @@ function runAutotest(){
   globalDiff=savedDiff2;globalDiffStage=savedStage2;onGlobalDiffChange();
   updateGlobalDiffBtn();
  })();
- /* 체력 자연 회복 검증 (작업자: 그늘이 직접): 사냥터 전투·배회·이동·
-    복귀와 레이드에서는 10초가 지나도 자연 회복 0(1·2배속, 휴식 장려
-    정책 포함), 마을 휴식에서만 체감 초당 약 1%(정책 +20%)로 찬다.
+ /* 체력 자동 회복 검증 (작업자: 그늘이 직접): 마을을 포함해 어디서든
+    10초가 지나도 자동 회복 0이다. 체력은 붕대·부활로만 회복된다.
     dtMs는 배속이 이미 곱해진 게임 시간이므로 체감 10초는
     10000×배율만큼 stepHero를 돌린다. 끝나면 전부 되돌린다 */
  (function(){
