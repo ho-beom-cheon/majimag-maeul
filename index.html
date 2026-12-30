@@ -324,8 +324,15 @@ select{min-height:44px;border-radius:10px;border:2px solid #c9a86f;background:#3
 .statGrid .statRow:nth-child(4n+1),.statGrid .statRow:nth-child(4n+2){background:rgba(255,255,255,.055)}
 .statGrid .statRow .k{letter-spacing:-.05em}
 .statGrid .statRow .v{letter-spacing:-.02em}
-.traitBox{border:2px solid #c4a470;border-radius:10px;background:#342a20;padding:10px 8px;text-align:center;
- font-size:14.5px;font-weight:900;color:#fae6be;line-height:1.45}
+.traitBox{border:2px solid #c4a470;border-radius:10px;background:#342a20;padding:10px 8px;text-align:center}
+.traitRow{display:flex;align-items:center;justify-content:center;gap:8px}
+.traitName{font-weight:900;word-break:keep-all}
+.traitHelp{flex:0 0 auto;width:44px;height:44px;min-width:44px;border-radius:50%;
+ border:2px solid #ffd968;background:#4a351c;color:#ffeec4;font-size:20px;font-weight:900;cursor:pointer}
+.traitDesc{margin-top:6px;padding:10px;border:1.5px solid #c4a470;border-radius:10px;
+ background:#2a2118;color:#fff3d6;line-height:1.5;word-break:keep-all;overflow-wrap:anywhere}
+.traitDescSub{color:#cbb488;font-size:12.5px}
+.traitBox{font-size:14.5px;font-weight:900;color:#fae6be;line-height:1.45}
 .equipGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
 .equip{--rc:#a8a092;position:relative;border:2px solid var(--rc);border-radius:9px;padding:7px 2px 5px;text-align:center;
  background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(0,0,0,.28));box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.14)}
@@ -2076,6 +2083,8 @@ function recordUnlockedDiff(diff){
 }
 function rebirthResidentCount(n){
  var list=(typeof RESIDENTS!=='undefined'&&RESIDENTS)||[];
+ /* 환생 횟수 그대로 센다. 합류 환생은 최대로 열린 난이도 기준이라
+    다음 난이도 조건(환생 횟수가 한 단계 위)을 스스로 채우지 못한다 */
  return list.filter(function(r){return (r.rebirth||0)>=n}).length;
 }
 function diffReqMet(idx){
@@ -2618,6 +2627,114 @@ var visitorJobs=[
  {id:'lua',job:'성직자',trait:'자애로운 · 아군 회복량 상승'},
  {id:'noa',job:'도적',trait:'날렵한 · 회피율 상승'}
 ];
+
+/* 주민 특성 36종 (작업자: 그늘이 직접): 직업마다 6개, 새 주민이 올 때
+   하나가 랜덤으로 붙고 효과는 실제 전투·능력치에 적용된다.
+   설명은 게임 설정집 26-resident-traits와 같은 내용이다 */
+var TRAITS={
+ '기사':[['brave','용맹한','앞장서서 싸울 때 방어력 +15%'],
+  ['sturdy','굳건한','체력 +10%'],
+  ['guardian','수호자','체력 30% 이하일 때 받는 피해 -20%'],
+  ['shield-master','방패 숙련','회피 +5%'],
+  ['indomitable','불굴','사망 시 전투당 1회 체력 20%로 버틴다'],
+  ['commander','지휘관','주변 아군 공격력 +5%']],
+ '버서커':[['reckless','거침없는','체력이 낮을수록 공격력 최대 +30%'],
+  ['frenzied','광폭한','공격속도 +10%'],
+  ['bloodlust','피의 갈망','공격 시 입힌 피해의 5% 체력 흡수'],
+  ['executioner','처형자','체력 30% 이하인 적에게 피해 +20%'],
+  ['tough','강인한','체력 +12%'],
+  ['daring','무모한','공격력 +12%, 방어력 -8%']],
+ '도적':[['nimble','날렵한','회피 +10%'],
+  ['assassin-trait','암살자','새 적에게 첫 공격 치명타 확정'],
+  ['vital-aim','급소 노리기','치명타율 +8%'],
+  ['poison-expert','독 전문가','공격 시 독 피해 추가'],
+  ['plunderer','약탈꾼','골드 획득 +15%'],
+  ['shadow-trait','그림자','공격속도 +8%, 회피 +5%']],
+ '궁수':[['keen','예리한','먼 거리의 적에게 치명타율 +10%'],
+  ['sharpshooter','명사수','치명타 피해 +20%'],
+  ['rapid','속사','공격속도 +12%'],
+  ['hunter','사냥꾼','네임드·보스에게 피해 +15%'],
+  ['windstep','바람걸음','이동속도 +15%, 회피 +5%'],
+  ['focus','집중','같은 적 연속 공격 시 피해 누적 +3% (최대 5회)']],
+ '마법사':[['calm','냉철한','스킬 재사용 대기시간 -15%'],
+  ['sage','현자','지능 +12%'],
+  ['overcharge','마력 과충전','스킬 피해 +15%'],
+  ['elemental','원소 친화','스킬 치명타율 +8%'],
+  ['mana-guard','마나 보호','받는 피해의 20%를 마나로 흡수'],
+  ['chain-cast','연쇄 시전','스킬 사용 시 15% 확률로 재사용 대기시간 초기화']],
+ '성직자':[['merciful','자애로운','아군 회복량 +20%'],
+  ['blessed','축복받은','아군 전체 능력치 +3%'],
+  ['holy','성스러운','언데드·악마 계열에게 피해 +20%'],
+  ['patient','인내심','에너지·허기 감소 속도 -20%'],
+  ['savior','구원자','아군 부활 속도 +30%'],
+  ['martyr','순교자','체력 30% 이하일 때 회복량 +40%']]};
+function traitDefOf(r){
+ var list=TRAITS[r&&r.job]||[];
+ for(var i=0;i<list.length;i++)if(list[i][0]===(r&&r.traitId))return list[i];
+ var name=String((r&&r.trait)||'').split('·')[0].trim();
+ for(var j=0;j<list.length;j++)if(list[j][1]===name)return list[j];
+ return list[0]||null;
+}
+function ensureTrait(r){
+ var d=traitDefOf(r);if(!d)return null;
+ r.traitId=d[0];r.trait=d[1]+' · '+d[2];return d;
+}
+function traitIs(r,id){var d=traitDefOf(r);return !!d&&d[0]===id}
+function rollTrait(job){
+ var list=TRAITS[job]||[];
+ return list[Math.floor(Math.random()*list.length)];
+}
+function partyTrait(id){
+ return RESIDENTS.some(function(r){return traitIs(r,id)});
+}
+function traitAtkMult(r){
+ var m=1;
+ if(traitIs(r,'daring'))m*=1.12;
+ if(traitIs(r,'reckless')&&r.hero)m*=1+(1-Math.max(0,Math.min(1,r.hero.hp)))*.3;
+ if(partyTrait('blessed'))m*=1.03;
+ if(r.hero&&RESIDENTS.some(function(o){
+   return o!==r&&traitIs(o,'commander')&&o.hero&&heroAlive(o.hero)&&
+    isoDist(o.hero.x,o.hero.y,r.hero.x,r.hero.y)<=420}))m*=1.05;
+ return m;
+}
+function traitDefMult(r){
+ var m=1;
+ if(traitIs(r,'daring'))m*=.92;
+ if(traitIs(r,'brave')&&r.hero&&r.hero.phase==='fight')m*=1.15;
+ if(partyTrait('blessed'))m*=1.03;
+ return m;
+}
+function traitHpMult(r){
+ var m=1;
+ if(traitIs(r,'sturdy'))m*=1.10;
+ if(traitIs(r,'tough'))m*=1.12;
+ if(partyTrait('blessed'))m*=1.03;
+ return m;
+}
+function traitEvadeAdd(r){
+ return (traitIs(r,'shield-master')?5:0)+(traitIs(r,'nimble')?10:0)+
+  (traitIs(r,'shadow-trait')?5:0)+(traitIs(r,'windstep')?5:0);
+}
+function traitAtkSpdMult(r){
+ return (traitIs(r,'frenzied')?1.10:1)*(traitIs(r,'shadow-trait')?1.08:1)*
+  (traitIs(r,'rapid')?1.12:1);
+}
+function traitHealMult(h){
+ var r=h&&h.resident,m=1;
+ if(traitIs(r,'merciful'))m*=1.20;
+ if(traitIs(r,'martyr')&&h.hp<=.3)m*=1.40;
+ return m;
+}
+function traitCdMult(r){return traitIs(r,'calm')?.85:1}
+function traitSkillMult(r){return traitIs(r,'overcharge')?1.15:1}
+function traitSkillCritAdd(r){return traitIs(r,'elemental')?8:0}
+function maybeChainCast(h){
+ if(traitIs(h.resident,'chain-cast')&&Math.random()<.15){
+  h.basicCd=[0,0,0];h.skillCd=[0,0,0];
+  heroFx(h,'연쇄 시전!','#c9b8ff',null,true);
+ }
+}
+
 var EQUIP_SLOTS=['검','방패','투구','갑옷','장갑','신발','목걸이','반지','귀걸이'];
 var JOB_SKILLS={
  '기사':[['방패 막기','4초간 받는 피해 45% 감소 · 쿨타임 9초'],['돌진','적에게 돌진해 피해 1.8배 · 쿨타임 12초'],['수호의 맹세','8초간 주변 아군 받는 피해 20% 감소 · 쿨타임 18초']],
@@ -3051,7 +3168,7 @@ function saveResidents(){
  try{
   var data={};
   RESIDENTS.forEach(function(r){
-   data[r.id]={lv:r.lv,exp:Math.floor(r.exp),rebirth:r.rebirth||0,
+   data[r.id]={lv:r.lv,exp:Math.floor(r.exp),rebirth:r.rebirth||0,joinRebirth:(r.joinRebirth==null?null:r.joinRebirth),traitId:r.traitId,
     stage:Math.max(0,Math.min(ADVANCE_MAX,r.stage||0)),
     branch:r.branch||null,branch2:r.branch2||null,branch3:r.branch3||null,
     assign:isAssignZone(r.assign)?r.assign:'village',
@@ -6482,14 +6599,14 @@ function facAtkMult(r){
  var g=residentGoods(r),
      tr=goodsBuff(r,'trainTier','trainUntil'),
      sc=goodsBuff(r,'scrollTier','scrollUntil');
- return (1+gearStatTotal(r,'atk'))*
+ return (1+gearStatTotal(r,'atk'))*traitAtkMult(r)*
   (1+tierBonus('forge',g.forge,'bonus'))*courageMult(r)*
   (tr?1+tierBonus('training-ground',tr.tier,'atk'):1)*
   (sc?1+tierBonus('class-change',sc.tier,'atk'):1);
 }
 function facHpMult(r){
  if(!r)return 1;
- return (1+gearStatTotal(r,'hp'))*courageMult(r);
+ return (1+gearStatTotal(r,'hp'))*traitHpMult(r)*courageMult(r);
 }
 function facDefMult(r){
  if(!r){
@@ -6499,16 +6616,16 @@ function facDefMult(r){
   return sum/Math.max(1,RESIDENTS.length);
  }
  var g=residentGoods(r);
- return (1+gearStatTotal(r,'def'))*
+ return (1+gearStatTotal(r,'def'))*traitDefMult(r)*
   (1+tierBonus('forge',g.forge,'bonus'))*courageMult(r);
 }
 function facCritAdd(r){
  return r?gearStatTotal(r,'crit')+(courageMult(r)-1)*50:0;
 }
 function facExpMult(r){return 1}
-function facGoldMult(r){return 1}
+function facGoldMult(r){return traitIs(r,'plunderer')?1.15:1}
 function facMoveMult(h){
- return h?courageMult(h.resident):1;
+ return h?courageMult(h.resident)*(traitIs(h.resident,'windstep')?1.15:1):1;
 }
 function facRegenMult(r){return 1} /* 여관은 에너지만 올린다 */
 function reviveHpBonus(h){
@@ -6518,7 +6635,8 @@ function reviveHpBonus(h){
 function reviveSpeedMult(h){
  if(!h)return 1;
  var g=residentGoods(h.resident);
- return 1+tierBonus('resurrection-fountain',g.revive,'speed');
+ return (1+tierBonus('resurrection-fountain',g.revive,'speed'))*
+  (partyTrait('savior')?1.30:1);
 }
 function buffLeftText(until){
  var sec=Math.max(0,Math.ceil((until-Date.now())/1000));
@@ -8403,7 +8521,10 @@ function newVisitor(weights=AUTO_VISIT_WEIGHTS){
  var pool=unused.length?unused:variants;
  if(lastRefused&&lastRefused.jobKey===key&&pool.length>1)
   pool=pool.filter(function(n){return n!==lastRefused.variant});
- return {name:visitPick(names),job:base.job,jobKey:key,trait:base.trait,variant:visitPick(pool),rebirth:joinRebirthForUnlocked(),
+ var tr=rollTrait(base.job);
+ return {name:visitPick(names),job:base.job,jobKey:key,traitId:tr[0],
+  trait:tr[1]+' · '+tr[2],variant:visitPick(pool),rebirth:joinRebirthForUnlocked(),
+  joinRebirth:joinRebirthForUnlocked(),
   rarity:rollVisitorRarity(weights)};
 }
 function validVisitor(d){
@@ -8412,8 +8533,12 @@ function validVisitor(d){
    return r.job===d.job&&RESIDENT_JOB[r.id]===d.jobKey});
 }
 function addResident(id,d){
- var r={id:id,name:d.name,job:d.job,jobKey:d.jobKey,trait:d.trait,variant:d.variant,
-  rarity:d.rarity,lv:1,exp:0,rebirth:saveClamp(Math.round(d.rebirth),0,0,REBIRTH_MAX),stage:0,branch:null,energy:100,hunger:100,assign:'forest'};
+ var r={id:id,name:d.name,job:d.job,jobKey:d.jobKey,trait:d.trait,traitId:d.traitId||null,
+  variant:d.variant,rarity:d.rarity,lv:1,exp:0,
+  rebirth:saveClamp(Math.round(d.rebirth),0,0,REBIRTH_MAX),
+  joinRebirth:isFinite(d.joinRebirth)?saveClamp(Math.round(d.joinRebirth),0,0,REBIRTH_MAX):null,
+  stage:0,branch:null,energy:100,hunger:100,assign:'forest'};
+ ensureTrait(r);
  syncSub(r);initResidentItems(r,RESIDENTS.length);RESIDENTS.push(r);
  return r;
 }
@@ -8575,12 +8700,15 @@ function residentStats(r){
   '마법사':[18,6,14],'성직자':[12,9,13]}[r.job];
  var atk=Math.round((40+jobBase[0]*lv)*m*hallAtkMult()*facAtkMult(r)*rb*passiveMult(r,'atk'));
  var def=Math.round((30+jobBase[1]*lv)*m*facDefMult(r)*rb*passiveMult(r,'def'));
- var intl=Math.round((20+jobBase[2]*lv)*m*rb*passiveMult(r,'int')*courageMult(r));
+ var intl=Math.round((20+jobBase[2]*lv)*m*rb*passiveMult(r,'int')*courageMult(r)*
+  (traitIs(r,'sage')?1.12:1)*(partyTrait('blessed')?1.03:1));
  return{atk:atk,def:def,
-  crit:Math.round((8+lv*.4+passiveAdd(r,'critAdd')+facCritAdd(r))*10)/10,
+  crit:Math.round((8+lv*.4+passiveAdd(r,'critAdd')+facCritAdd(r)+
+   (traitIs(r,'vital-aim')?8:0))*10)/10,
   critDmg:150+Math.round(lv*.6)+passiveAdd(r,'critDmgAdd')+
-   Math.round(gearStatTotal(r,'critDmg'))+Math.round((courageMult(r)-1)*100),
-  spd:((0.95+lv*0.008)*(1+gearStatTotal(r,'atkSpd'))*courageMult(r)).toFixed(2),
+   Math.round(gearStatTotal(r,'critDmg'))+Math.round((courageMult(r)-1)*100)+
+   (traitIs(r,'sharpshooter')?20:0),
+  spd:((0.95+lv*0.008)*(1+gearStatTotal(r,'atkSpd'))*traitAtkSpdMult(r)*courageMult(r)).toFixed(2),
   int:intl,
   mana:Math.round((120+lv*6)*rb*courageMult(r)),
   power:Math.round((atk*9+def*7+intl*5)*1.35)};
@@ -8606,7 +8734,7 @@ function updateResidentEnergy(sec){
  RESIDENTS.forEach(function(r){
   var h=r.hero;if(!h||!heroAlive(h))return;
   var active=h.phase==='fight'||h.phase==='travel',back=h.phase==='return';
-  var drain=sec*statDrainMult(r);
+  var drain=sec*statDrainMult(r)*(traitIs(r,'patient')?.8:1);
   r.hunger=Math.max(0,r.hunger-(active ? .10 : back ? .05 : .025)*drain*
    (1-Math.min(.8,gearStatTotal(r,'hunger'))));
   if(h.mealDeferred&&(r.hunger>25||canBuyMeal(h)))h.mealDeferred=false;
@@ -8907,7 +9035,14 @@ function charPanelHtml(r){
    ' '+(r.rebirth||0)+'/5회 · '+
    ((r.rebirth||0)>=REBIRTH_MAX?'완료':r.lv>=LEVEL_MAX?'환생 가능':'Lv.100 필요')+
    ' ›</button>'+
-  '<h3>특성</h3><div class="traitBox">'+esc(r.trait)+'</div>'+
+  '<h3>특성</h3><div class="traitBox traitRow"><span class="traitName">'+
+   esc((ensureTrait(r)||['','특성',''])[1])+'</span>'+
+   '<button type="button" class="traitHelp" id="traitHelp" aria-expanded="false" '+
+   'aria-label="특성 설명 보기">?</button></div>'+
+   '<div class="traitDesc" id="traitDesc" hidden>'+
+   esc((traitDefOf(r)||['','',''])[2])+
+   '<br><span class="traitDescSub">'+esc(r.job)+' 특성 6종 중 하나예요. '+
+   '새 주민이 올 때 랜덤으로 붙어요.</span></div>'+
   '<h3>장비</h3>'+equipGridHtml(r)+
   '<div style="display:flex;gap:5px;margin-top:7px">'+
   [['weapon-shop','무기상점으로 보내기'],['armor-shop','방어구상점으로 보내기'],
@@ -8965,6 +9100,12 @@ function renderCharacter(){
    toast(r.name+'에게 '+fmt(amount)+' 골드를 기부했어요');
   };
  });
+ var traitHelp=$('#traitHelp');
+ if(traitHelp)traitHelp.onclick=function(){
+  var d=$('#traitDesc');if(!d)return;
+  d.hidden=!d.hidden;
+  traitHelp.setAttribute('aria-expanded',String(!d.hidden));
+ };
  var rebMini=$('#rebMini');
  if(rebMini)rebMini.onclick=function(){charTab='환생';renderCharacter()};
  var rebBtn=$('#rebBtn');
@@ -10248,7 +10389,8 @@ function heroWaypointArrived(h){
 function heroTakeDamage(h,dmg,src){
  if(!heroAlive(h))return;
  /* 장비 회피 (작업자: 그늘이 직접): 기본+랜덤 회피율만큼 피해를 피한다 */
- var evadeChance=gearStatTotal(h.resident,'evade')+(courageMult(h.resident)-1)*50;
+ var evadeChance=gearStatTotal(h.resident,'evade')+traitEvadeAdd(h.resident)+
+  (courageMult(h.resident)-1)*50;
  if(evadeChance>0&&Math.random()*100<evadeChance){
   spawnFloatNum(h.x,h.y-128,'회피!','#a8e6ff',false);return;
  }
@@ -10257,6 +10399,8 @@ function heroTakeDamage(h,dmg,src){
   reviveHpBonus(h)/facDefMult(h.resident)/
   ((1+.12*(h.resident.rebirth||0))*passiveMult(h.resident,'def'));
  dmg*=buffMult(h,'dtaken'); /* 방패 막기·수호의 맹세·광폭화·거대화 */
+ if(traitIs(h.resident,'guardian')&&h.hp<=.3)dmg*=.8; /* 수호자 */
+ if(traitIs(h.resident,'mana-guard'))dmg*=.8; /* 마나 보호: 20% 흡수 */
  if(h.buffs)for(var ik in h.buffs)
   if(h.buffs[ik].left>0&&h.buffs[ik].invuln){
    h.flashT=100;return} /* 무적 방벽·무적 돌진 */
@@ -10285,6 +10429,10 @@ function heroTakeDamage(h,dmg,src){
   delete h.buffs.death_guard; /* 불멸의 기사 죽음 회피 */
   h.hp=.35;h.flashT=160;heroFx(h,'죽음 회피!','#ffe282',null,true);
   return;
+ }
+ if(h.hp<=0&&traitIs(h.resident,'indomitable')&&!h.traitReviveUsed){
+  h.traitReviveUsed=true;h.hp=.2;h.flashT=160;
+  heroFx(h,'불굴!','#ffe282',null,true);return;
  }
  if(h.hp<=0){
   h.hp=0;h.target=null;h.state='death';h.opacity=1;
@@ -10316,7 +10464,8 @@ function onHeroMotionEnd(h){
 function advanceHeroFrames(h,ms){
  var m=MOTIONS[h.state==='soul'?'death':h.state==='revive'?'idle':h.state];
  if(h.state==='attack'){
-  ms=ms*(1+gearStatTotal(h.resident,'atkSpd'))*courageMult(h.resident);
+  ms=ms*(1+gearStatTotal(h.resident,'atkSpd'))*traitAtkSpdMult(h.resident)*
+   courageMult(h.resident);
   h.motionT+=ms;
   if(!h.struck&&h.motionT>=360){h.struck=true;heroStrike(h)} /* 타격 f8 360ms */
  }
@@ -10746,7 +10895,7 @@ function stepHero(h,dtMs){
   h.opacity=Math.min(1,h.phaseT/reviveMs);
   advanceHeroFrames(h,dtMs);
   if(h.phaseT>=reviveMs){
-   h.opacity=1;h.state='idle'; /* revive에 머물면 출발 전환이 걸리지 않는다 */
+   h.opacity=1;h.state='idle';h.traitReviveUsed=false; /* revive에 머물면 출발 전환이 걸리지 않는다 */
    h.recovering=false;
    if(raidBossAlive())heroGoRaid(h); /* 부활 직후 레이드 합류 */
    else if(heroCanDepart(h))heroStartTravel(h); /* 배치 구역으로 출발 */
@@ -12929,7 +13078,7 @@ function saveClamp(v,def,min,max){return Math.max(min,Math.min(max,saveNum(v,def
 function snapshotGame(minimal){
  var residents={},heroState={};
  RESIDENTS.forEach(function(r){
-  residents[r.id]={lv:r.lv,exp:Math.floor(r.exp),rebirth:r.rebirth||0,
+  residents[r.id]={lv:r.lv,exp:Math.floor(r.exp),rebirth:r.rebirth||0,joinRebirth:(r.joinRebirth==null?null:r.joinRebirth),traitId:r.traitId,
    stage:Math.max(0,Math.min(ADVANCE_MAX,r.stage||0)),
    branch:r.branch||null,branch2:r.branch2||null,branch3:r.branch3||null,
    assign:isAssignZone(r.assign)?r.assign:'village',
@@ -12953,7 +13102,8 @@ function snapshotGame(minimal){
   residents:residents,
   visit:{queue:visitQueue,next:nextVisit,refused:lastRefused},
   recruits:RESIDENTS.map(function(r){
-   return {id:r.id,name:r.name,job:r.job,jobKey:r.jobKey,trait:r.trait,variant:r.variant,rarity:r.rarity,rebirth:r.rebirth};
+   return {id:r.id,name:r.name,job:r.job,jobKey:r.jobKey,trait:r.trait,traitId:r.traitId,
+    variant:r.variant,rarity:r.rarity,rebirth:r.rebirth,joinRebirth:(r.joinRebirth==null?null:r.joinRebirth)};
   }),
   hall:{lv:hall.lv,tax:Math.floor(hall.tax),policy:hall.policy,
    bless:{gold:hall.bless.gold,atk:hall.bless.atk,hp:hall.bless.hp},
@@ -12964,7 +13114,7 @@ function snapshotGame(minimal){
   globalDiff:globalDiff,globalDiffStage:globalDiffStage,unlockedDiff:DIFFS[diffUnlockedIdx()],
   statueOf:Object.assign({},statueOf),
   cooldownUntil:minimal?{}:Object.assign({},cooldownUntil),
-  rosterVersion:1,summonTickets:summonTickets,tripleUnlocked:tripleUnlocked,
+  rosterVersion:1,rebirthFixV1:true,summonTickets:summonTickets,tripleUnlocked:tripleUnlocked,
   speed:GAME_SPEED===SPEED_TRIPLE?'triple':GAME_SPEED===SPEED_FAST?'fast':'normal',
   graphics:gfxMode, /* 그래픽 최저/보통/고품질 (그늘이 직접) */
   cam:minimal?null:{x:Math.round(cam.x),y:Math.round(cam.y),s:cam.s,up:1},
@@ -13059,6 +13209,9 @@ function applySaveData(data){
    if(isFinite(s.lv))r.lv=saveClamp(Math.round(s.lv),r.lv,1,LEVEL_MAX);
    if(isFinite(s.rebirth))
     r.rebirth=saveClamp(Math.round(s.rebirth),0,0,REBIRTH_MAX);
+   r.joinRebirth=isFinite(s.joinRebirth)
+    ?saveClamp(Math.round(s.joinRebirth),0,0,REBIRTH_MAX):null;
+   if(s.traitId)r.traitId=s.traitId;
    if(isFinite(s.stage))
     r.stage=saveClamp(Math.round(s.stage),0,0,ADVANCE_MAX);
    if(s.branch!==undefined||s.branch2!==undefined||s.branch3!==undefined)
@@ -13139,9 +13292,45 @@ function applySaveData(data){
  });
  pendingRaid=(data.raid&&typeof data.raid==='object')?data.raid:null;
  if(pendingRaid)raidCleared=!!pendingRaid.cleared;
+ fixWrongJoinRebirth(data);
  clampGlobalDiff(); /* 저장 난이도가 현재 환생 조건으로 잠기면 내린다 */
  return true;
 }
+
+/* 잘못 부여된 합류 환생 바로잡기 (작업자: 그늘이 직접):
+   해금 재판정 전 빌드에서 쉬움인데도 환생 5회로 뽑힌 주민이 있어,
+   그 주민들 때문에 매우 어려움까지 열려 버렸다. 합류 환생 기록이
+   없고(joinRebirth 없음) 전직도 안 한(stage 0) 환생 주민은 합류 때
+   잘못 부여된 것으로 보고, 나머지 주민만으로 판정한 열린 난이도
+   기준 환생으로 되돌린다. 대기 후보도 같은 기준으로 맞춘다.
+   이미 뽑힌 주민 자체는 건드리지 않고 환생 횟수만 바로잡는다 */
+function fixWrongJoinRebirth(data){
+ RESIDENTS.forEach(function(r){ensureTrait(r)});
+ if(data&&data.rebirthFixV1)return;
+ var suspect=RESIDENTS.filter(function(r){
+  return (r.rebirth||0)>0&&!(r.stage>0)&&r.joinRebirth==null});
+ var legit=RESIDENTS.filter(function(r){return suspect.indexOf(r)<0});
+ var idx=0;
+ while(idx+1<DIFFS.length){
+  var req=DIFF_UNLOCK_REQ[idx+1];
+  var cnt=legit.filter(function(r){return (r.rebirth||0)>=req.rebirth}).length;
+  if(cnt<req.count)break;
+  idx++;
+ }
+ var correct=Math.min(5,idx),fixed=[];
+ suspect.forEach(function(r){
+  if(r.rebirth!==correct)fixed.push(r.name+' 환생 '+r.rebirth+'회→'+correct+'회');
+  r.rebirth=correct;r.joinRebirth=correct;
+ });
+ RESIDENTS.forEach(function(r){if(r.joinRebirth==null)r.joinRebirth=0});
+ visitQueue.forEach(function(v){
+  if((v.rebirth||0)>correct){v.rebirth=correct;v.joinRebirth=correct}
+ });
+ if(fixed.length&&typeof showNotice==='function')
+  showNotice('잘못 부여된 환생을 바로잡았어요 · '+fixed.join(', ')+
+   ' · 열린 난이도는 '+DIFFS[idx]+'까지예요',9000);
+}
+
 function loadGameState(){
  var raw=null;
  try{raw=localStorage.getItem(SAVE_KEY)}catch(e){}
@@ -13486,16 +13675,18 @@ function heroDealDamage(h,m,dmg){
   var ls=0;
   for(var lk in h.buffs)
    if(h.buffs[lk].left>0&&h.buffs[lk].lifesteal)ls+=h.buffs[lk].lifesteal;
+  if(traitIs(h.resident,'bloodlust'))ls+=.05; /* 피의 갈망 특성 */
   if(ls>0)h.hp=Math.min(1,h.hp+dmg*ls/residentHp(h.resident)[1]);
  }
- if(h&&buffActive(h,'apply_poison')&&
+ if(h&&(buffActive(h,'apply_poison')||traitIs(h.resident,'poison-expert'))&&
     m.state!=='death'&&m.state!=='respawn')
   m.poison={left:4000,acc:0,dps:dmg*.10,src:h};
  return dmg;
 }
 function skillHit(h,m,mult,critBonus){
  if(!m||m.state==='death'||m.state==='respawn')return 0;
- return heroDealDamage(h,m,heroDamage(h,critBonus||0)*mult);
+ return heroDealDamage(h,m,heroDamage(h,(critBonus||0)+traitSkillCritAdd(h.resident))*
+  mult*traitSkillMult(h.resident));
 }
 function basicSkillReady(h,def,isoD){
  var buffKey=def.id;
@@ -13527,14 +13718,14 @@ function startBasicSkill(h,def,ally){
  if(!h||!def||h.cast||!heroAlive(h))return false;
  loadBasicSkillSheets(h.job);
  var idx=BASIC_SKILLS[h.job].indexOf(def);
- if(idx>=0)h.basicCd[idx]=BASIC_CD[def.id]||12000;
+ if(idx>=0)h.basicCd[idx]=(BASIC_CD[def.id]||12000)*traitCdMult(h.resident);
  h.cast={def:def,job:h.job,t:0,evIdx:0,frame:0,target:h.target,
   ally:ally||null,launched:0,dashSpeed:0};
  h.state='skill';h.fightPath=null;
  var faceEnt=ally&&def.id!=='blessing'?ally:h.target;
  if(faceEnt)h.face=faceEnt.x>=h.x?1:-1;
  setHeroMotion(h,'attack'); /* 몸체 시트 로딩 전·마법사 외형 유지용 */
- heroFx(h,def.name,'#ffe9a8');
+ heroFx(h,def.name,'#ffe9a8');maybeChainCast(h);
  return true;
 }
 function tryBasicSkill(h){
@@ -13562,7 +13753,7 @@ function spawnSkillProjectile(h,cast){
  var sc=RESIDENT_SCALE;
  var mult=def.id==='rapid_shot'?.75:def.id==='piercing_arrow'?1.7:
   def.id==='fireball'?1.6:1.3;
- var dmg=heroDamage(h)*mult;
+ var dmg=heroDamage(h,traitSkillCritAdd(h.resident))*mult*traitSkillMult(h.resident);
  projectiles.push({hero:h,target:m,kind:'skill-'+def.proj,
   skillProj:def.proj,
   x:h.x+h.face*Math.abs(def.off[0])*sc,y:h.y+def.off[1]*sc,
@@ -13677,13 +13868,13 @@ function basicSkillEvent(h,cast,type){
    ally=cast.ally&&heroAlive(cast.ally)?cast.ally:null;
   if(ally&&(ally.hp<.98||def.id==='purify')){ /* 정화는 가득 차도 해로운 효과 제거 */
    if(def.id==='heal'){
-    ally.hp=Math.min(1,ally.hp+.16);
+    ally.hp=Math.min(1,ally.hp+.16*traitHealMult(h));
     spawnFloatNum(ally.x,ally.y-128,'+'+
      fmt(Math.round(residentHp(ally.resident)[1]*.16)),'#8ceb96',false);
     spawnTargetFx('heal',ally);
    }else if(def.id==='purify'){
     ally.debuff=null;ally.poison=null;ally.slow=null;
-    ally.hp=Math.min(1,ally.hp+.08);
+    ally.hp=Math.min(1,ally.hp+.08*traitHealMult(h));
     spawnFloatNum(ally.x,ally.y-128,'+'+
      fmt(Math.round(residentHp(ally.resident)[1]*.08)),'#8ceb96',false);
     spawnTargetFx('purify',ally);
@@ -13761,14 +13952,14 @@ function startBranchSkill(h){
  var s=BRANCH_SKILLS[b.id];
  if(!s||!branchSkillInRange(h,s))return false;
  loadBranchSkillSheets(b.id);
- h.skillCd[0]=s.cd;
+ h.skillCd[0]=s.cd*traitCdMult(h.resident);
  h.cast={def:s,job:h.job,branch:b.id,t:0,evIdx:0,frame:0,
   target:h.target,ally:null,launched:0,dealt:0,lastDmg:0,
   tx:h.target.x,ty:h.target.y};
  h.state='skill';h.fightPath=null;
  h.face=h.target.x>=h.x?1:-1;
  setHeroMotion(h,'attack'); /* 몸체 시트 로딩 전 전직 외형 유지용 */
- heroFx(h,s.name,'#bfe3ff');
+ heroFx(h,s.name,'#bfe3ff');maybeChainCast(h);
  return true;
 }
 function tryBranchSkill(h){
@@ -13781,7 +13972,8 @@ function tryBranchSkill(h){
 function branchDamage(h,s){
  var mult=s.mult;
  if(s.lowHpBonus)mult*=1+(1-h.hp)*s.lowHpBonus; /* 광전사: 체력 낮을수록 강하게 */
- return heroDamage(h,s.critBonus||0)*mult;
+ return heroDamage(h,(s.critBonus||0)+traitSkillCritAdd(h.resident))*mult*
+  traitSkillMult(h.resident);
 }
 function branchTargetFx(h,cast,ent,x,y){
  var s=cast.def;
@@ -13885,7 +14077,7 @@ function branchSkillEvent(h,cast,type){
  }else if(type==='ally_heal'){ /* 성기사·사제: 가장 닳은 아군 회복 */
   var ally=lowestAlly(h,560);
   if(ally&&heroAlive(ally)){
-   ally.hp=Math.min(1,ally.hp+s.healAlly);
+   ally.hp=Math.min(1,ally.hp+s.healAlly*traitHealMult(h));
    spawnFloatNum(ally.x,ally.y-128,'+'+
     fmt(Math.round(residentHp(ally.resident)[1]*s.healAlly)),'#8ceb96',false);
    spawnBranchFx(cast.branch,'ally_heal',ally,{face:h.face});
@@ -13972,15 +14164,35 @@ function combatDecide(h){
 /* 주민 공격력은 레벨을 따라 오르고 환생 보너스(+35% 누적)가
    실제 전투 피해에 그대로 반영된다 */
 function heroDamage(h,critBonus){
- var r=h.resident;
+ var r=h.resident,t=h.target;
  var dmg=RARITY_STYLE[r.rarity].mult*(95+Math.random()*50)*(0.65+r.lv/30)*hallAtkMult()*facAtkMult(r)*
   rebirthMult(r)*passiveMult(r,'atk')*buffMult(h,'atk');
+ /* 특성 조건부 피해 (작업자: 그늘이 직접) */
+ if(t){
+  if(traitIs(r,'executioner')&&t.maxHp&&t.hp/t.maxHp<=.3)dmg*=1.20;
+  if(traitIs(r,'hunter')&&(t.named||t.boss))dmg*=1.15;
+  if(traitIs(r,'holy')){
+   var tname=String(t.boss?(t.def&&t.def.name):(t.sp&&t.sp.name)||'');
+   if(/해골|망령|언데드|좀비|뱀파이어|리치|악마|마족|데몬|심연|지옥|타락/.test(tname))dmg*=1.20;
+  }
+  if(traitIs(r,'focus')){
+   if(h.focusTarget===t)h.focusStack=Math.min(5,(h.focusStack||0)+1);
+   else{h.focusTarget=t;h.focusStack=0}
+   dmg*=1+h.focusStack*.03;
+  }
+ }
  var critChance=8+r.lv*.4+passiveAdd(r,'critAdd')+facCritAdd(r)+
+  (traitIs(r,'vital-aim')?8:0)+
+  (traitIs(r,'keen')&&t&&isoDist(h.x,h.y,t.x,t.y)>250?10:0)+
   (buffActive(h,'hawk_eye')?35:0)+(critBonus||0);
  var crit=Math.random()*100<critChance;
+ if(traitIs(r,'assassin-trait')&&t&&h.assassinTarget!==t){
+  h.assassinTarget=t;crit=true; /* 암살자: 새 적 첫 공격 치명타 확정 */
+ }
  h.critPending=crit; /* 다음 타격 숫자를 치명타로 크게 띄운다 */
  if(crit){
-  dmg*=(150+r.lv*.6+gearStatTotal(r,'critDmg')+(courageMult(r)-1)*100)/100;
+  dmg*=(150+r.lv*.6+gearStatTotal(r,'critDmg')+(courageMult(r)-1)*100+
+   (traitIs(r,'sharpshooter')?20:0))/100;
   if(h.fxT<=0)heroFx(h,'치명타!','#ffd968');
  }
  return dmg;
@@ -14022,8 +14234,9 @@ function tryAdvanceSkill(h){
   if(!advSkillReady(h,s))continue;
   var classDef=stageClassDef(h.resident,idx+1);
   if(!classDef)continue;
-  h.skillCd[idx]=s.cd;
+  h.skillCd[idx]=s.cd*traitCdMult(h.resident);
   heroFx(h,s.name,s.color||(idx===2?'#ffe282':'#bfe3ff'),null,idx===2);
+  maybeChainCast(h);
   playAdvFx(h,idx===2?'ultimate':'passive',classDef.id);
   var branch1=h.resident.branch;
   if(branch1)loadBranchSkillSheets(branch1);
@@ -14043,7 +14256,8 @@ function tryAdvanceSkill(h){
    }
   }
   var mult=s.mult||0;
-  var dmg=mult>0?heroDamage(h,s.critBonus||0)*mult:0;
+  var dmg=mult>0?heroDamage(h,(s.critBonus||0)+traitSkillCritAdd(h.resident))*
+   mult*traitSkillMult(h.resident):0;
   if(s.execute&&target.maxHp&&target.hp/target.maxHp<=.35)
    dmg*=1+s.execute; /* 처형: 체력 낮은 적에게 추가 피해 */
   var dealt=0,hitList=[];
@@ -14110,6 +14324,7 @@ function tryAdvanceSkill(h){
    h.hp=Math.min(1,h.hp+dealt*s.lifesteal/residentHp(h.resident)[1]);
   function healHero(o,frac){
    if(!o||!heroAlive(o)||!(frac>0))return;
+   frac*=traitHealMult(h);
    o.hp=Math.min(1,o.hp+frac);
    spawnFloatNum(o.x,o.y-128,'+'+
     fmt(Math.round(residentHp(o.resident)[1]*frac)),'#8ceb96',false);
