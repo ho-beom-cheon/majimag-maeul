@@ -1764,20 +1764,10 @@ PADS.forEach(function(p,i){
  PAD_PAIR[p.r*64+p.c]=(i%2?i-1:i+1);
 });
 var PAD_CELLS=PADS.map(function(p){return[p.r,p.c]});
-/* 마을 꾸미기 v2 (작업자: 그늘이 직접): 울타리 안쪽 빈 공간 가장자리에
-   배치해 다리·워프(21,41·41,41)·중앙 십자 길을 막지 않는다.
-   [r,c,파일,표시폭] — 건물과 겹치면 그리지 않고, 걷기만 막는다
-   (지어진 건물은 절대 옮기지 않는다) */
-var DECORATIONS=[
- [21,23,'flower_planter',96],[21,25,'bench',84],[21,27,'iron_lamp',44],
- [21,35,'flag',72],[21,37,'banner',92],[21,39,'stone_bollard',42],
- [23,21,'hedge',104],[25,21,'garden_tree',118],[27,21,'flowerbed',100],
- [35,21,'market_stall',128],[37,21,'cart',124],[39,21,'barrel',38],
- [41,23,'crate',46],[41,25,'display_rack',90],[41,27,'outdoor_table',114],
- [41,35,'torch',40],[41,37,'flowerbed_curb',94],[41,39,'stone_arch',140],
- [23,41,'magic_lamp',48],[25,41,'monument',76],[27,41,'hero_statue',82],
- [35,41,'well',96],[37,41,'gazebo',162],
- [23,23,'fountain',168],[39,39,'market_tent',150]];
+/* 마을 꾸미기 (작업자: 그늘이 직접): 사용자가 넣기 전에 미리 배치돼 있던
+   꾸미기 아이템은 전부 뺐다. 목록이 비어 있어 화면 표시도, 걷기 충돌
+   (DECOR_CELLS)도 없다. 에셋 파일은 픽셀랩 재제작 원본으로 남겨 둔다 */
+var DECORATIONS=[];
 var DECOR_CELLS={};
 DECORATIONS.forEach(function(d){DECOR_CELLS[d[0]*64+d[1]]=1});
 /* 레이드 아레나 (작업자: 그늘이 직접): 마을 남서쪽 다리 하나로만 이어진
@@ -5540,19 +5530,45 @@ function renderBuild(){
   startPlacing(b.dataset.build,b.dataset.name)}});
  var u=$('#undoBuild');if(u)u.onclick=function(){undoPlace();renderBuild()};
  var eb=$('#buildEditBtn');if(eb)eb.onclick=function(){
-  if(buildEdit){buildEdit=false;updatePlaceBar();renderBuild();return}
+  if(buildEdit){finishBuildEdit();renderBuild();return}
   if(!placed.some(function(p){return !p.fixed})){
    toast('아직 지어진 건물이 없어요');return}
-  buildEdit=true;closeSheet();regionCard.classList.remove('open');
+  buildEdit=true;snapshotBuildEdit();
+  closeSheet();regionCard.classList.remove('open');
   flyTo(4032,2304,Math.max(cam.s,villageScale()));
   updatePlaceBar();toast('건물 수정 중 — 위치·방향을 바꿀 건물을 눌러주세요')};
 }
 /* 건물 수정 모드 (작업자: 그늘이 직접): 건설 탭 버튼을 누른 상태에서는
    지어진 건물을 누르면 그 건물이 배치 미리보기로 바뀌어 새 위치를
-   누르고 회전 버튼/휠로 방향을 바꿀 수 있다. 취소하면 원래 자리와
-   방향 그대로 남고, 확정하면 건물 레벨·재고 등 상태는 그대로 둔 채
-   위치·방향만 저장된다 */
-var buildEdit=false;
+   누르고 회전 버튼/휠로 방향을 바꿀 수 있다. 버튼은 완료·취소만 둔다
+   (사용자 지시): 완료하면 바꾼 위치·방향이 확정·저장되고 수정 모드를
+   나가며, 취소하면 이번 수정에서 바꾼 건물이 전부 수정 시작 전
+   자리·방향으로 돌아간다. 건물 레벨·재고 등 상태는 건드리지 않는다 */
+var buildEdit=false,buildEditSnapshot=null;
+function snapshotBuildEdit(){
+ buildEditSnapshot=placed.map(function(b){return{ref:b,x:b.x,y:b.y,
+  rx:b.rx,ry:b.ry,w:b.w,half:b.half,halfR:b.halfR,halfC:b.halfC,
+  dir:b.dir,src:b.src,cell:b.cell?b.cell.slice():b.cell}});
+}
+function finishBuildEdit(){
+ buildEdit=false;buildEditSnapshot=null;placing=null;wheelAcc=0;
+ updatePlaceBar();
+ if(typeof saveGame==='function')saveGame();
+ toast('건물 수정을 마쳤습니다');
+}
+function cancelBuildEdit(){
+ if(buildEditSnapshot){
+  buildEditSnapshot.forEach(function(o){var b=o.ref;
+   b.x=o.x;b.y=o.y;b.rx=o.rx;b.ry=o.ry;b.w=o.w;b.half=o.half;
+   b.halfR=o.halfR;b.halfC=o.halfC;b.dir=o.dir;b.src=o.src;
+   b.cell=o.cell?o.cell.slice():o.cell});
+  placedVersion++;
+ }
+ buildEdit=false;buildEditSnapshot=null;placing=null;wheelAcc=0;
+ updatePlaceBar();
+ if(typeof saveGame==='function')saveGame();
+ toast('건물 수정을 모두 취소했어요');
+}
 function startMoveBuilding(b){
  placing={id:b.id,name:b.name,move:b};placeDir=b.dir||0;wheelAcc=0;
  closeSheet();regionCard.classList.remove('open');
@@ -5575,7 +5591,7 @@ function startPlacing(id,name){
  if(id==='class-change'&&!isDiffUnlocked('극한2')){
   toast('전직소는 극한2 난이도가 열리면 지을 수 있어요 · '+
    diffUnlockText('극한2'));return}
- buildEdit=false;placing={id:id,name:name};placeDir=0;wheelAcc=0;closeSheet();regionCard.classList.remove('open');
+ buildEdit=false;buildEditSnapshot=null;placing={id:id,name:name};placeDir=0;wheelAcc=0;closeSheet();regionCard.classList.remove('open');
  flyTo(4032,2304,Math.max(cam.s,villageScale()));
  updatePlaceBar();toast(name+' — 마을 땅을 눌러 배치하세요 · 휠/회전 버튼으로 방향 변경');
 }
@@ -5584,9 +5600,9 @@ function startPlacing(id,name){
    휠 줌·드래그는 placing이 비는 순간 원래대로 돌아온다 */
 function cancelPlacing(){
  if(!placing)return false;
- var wasMove=!!placing.move;
+ if(placing.move){cancelBuildEdit();return true} /* 한 거 다 취소 */
  placing=null;wheelAcc=0;updatePlaceBar();
- toast(wasMove?'건물 수정을 취소했어요':'건설을 취소했어요');
+ toast('건설을 취소했어요');
  return true;
 }
 var PLACE_REASON={ok:'건설 가능',outside:'마을 밖',moat:'해자와 겹침',
@@ -5607,15 +5623,12 @@ function updatePlaceBar(){
   ghostState.visible=false;
   if(buildEdit){
    placeBar.innerHTML='<span class="pbName">건물 수정 중</span>'+
-    '<button id="pbEditSave">저장</button>'+
+    '<button id="pbEditCancel">취소</button>'+
     '<button id="pbEditDone">완료</button>'+
     '<span class="pbReason">위치·방향을 바꿀 지어진 건물을 눌러주세요</span>';
    placeBar.classList.add('open');
-   $('#pbEditDone').onclick=function(){buildEdit=false;updatePlaceBar();
-    toast('건물 수정을 마쳤습니다')};
-   $('#pbEditSave').onclick=function(){buildEdit=false;updatePlaceBar();
-    if(typeof saveGame==='function')saveGame();
-    toast('저장하고 건물 수정을 마쳤습니다')};
+   $('#pbEditCancel').onclick=function(){cancelBuildEdit()};
+   $('#pbEditDone').onclick=function(){finishBuildEdit()};
   }else placeBar.classList.remove('open');
   return}
  placeBar.innerHTML='<span class="pbName">'+esc(placing.name)+
@@ -5623,7 +5636,7 @@ function updatePlaceBar(){
   '<button id="pbRotate">회전</button>'+
   (!placing.move&&placed.some(function(p){return !p.fixed})?'<button id="pbUndo">되돌리기</button>':'')+
   '<button id="pbCancel">취소</button>'+
-  (placing.move?'<button id="pbSave">저장</button>':'<button id="pbDone">완료</button>')+
+  '<button id="pbDone">완료</button>'+
   '<span class="pbReason" id="pbReason"></span>';
  placeBar.classList.add('open');
  ghostState.src='assets/buildings/'+placing.id+'-'+DIRS[placeDir]+'.webp';
@@ -5631,23 +5644,23 @@ function updatePlaceBar(){
  $('#pbRotate').onclick=function(){rotatePlacing(1)};
  var u=$('#pbUndo');if(u)u.onclick=function(){undoPlace();updatePlaceBar()};
  $('#pbCancel').onclick=function(){cancelPlacing()};
- var pd=$('#pbDone');if(pd)pd.onclick=function(){placing=null;buildEdit=false;updatePlaceBar();toast('배치를 마쳤습니다')};
- var ps=$('#pbSave');if(ps)ps.onclick=function(){
-  if(!placing||!placing.move)return;
+ var pd=$('#pbDone');if(pd)pd.onclick=function(){
+  if(!placing)return;
+  if(!placing.move){placing=null;buildEdit=false;buildEditSnapshot=null;
+   updatePlaceBar();toast('배치를 마쳤습니다');return}
   var p=ghostState.visible?toWorld(ghostState.cx,ghostState.cy)
    :[placing.move.x,placing.move.y];
   tryPlace(p);
-  if(!placing){buildEdit=false;updatePlaceBar();
-   toast('저장하고 건물 수정을 마쳤습니다')}};
+  if(!placing)finishBuildEdit()};
  refreshPlaceReason();
 }
 addEventListener('keydown',function(e){
  if(e.key==='Escape'&&placing){e.preventDefault();cancelPlacing()}
- else if(e.key==='Escape'&&buildEdit){e.preventDefault();buildEdit=false;updatePlaceBar()}
+ else if(e.key==='Escape'&&buildEdit){e.preventDefault();cancelBuildEdit()}
 });
 stage.addEventListener('contextmenu',function(e){
  if(placing){e.preventDefault();cancelPlacing()}
- else if(buildEdit){e.preventDefault();buildEdit=false;updatePlaceBar()}
+ else if(buildEdit){e.preventDefault();cancelBuildEdit()}
 });
 /* 배치 유효 판정 (작업자: 그늘이 직접): 건물 받침이 실제로 차지하는
    만큼만 막는다. 분수 왼쪽 회색 돌바닥이 빨갛게 떴던 실제 사유는
@@ -5743,7 +5756,7 @@ function tryPlace(p){
   var moveName=mb.name;placing=null;updatePlaceBar();
   if(typeof saveGame==='function')saveGame();
   spawnBurst(p[0],p[1]-150,'#8ceb96',22);
-  toast(moveName+' 위치·방향 수정 완료');return}
+  toast(moveName+' 위치·방향을 바꿨어요');return}
  placed.push({id:placing.id,name:placing.name,x:p[0],y:p[1],rx:bf.rx,ry:bf.ry,
   w:bf.w,half:bf.half,halfR:bf.halfR,halfC:bf.halfC,dir:placeDir,
   src:'assets/buildings/'+placing.id+'-'+DIRS[placeDir]+'.webp',
