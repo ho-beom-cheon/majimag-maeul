@@ -334,6 +334,27 @@ select{min-height:44px;border-radius:10px;border:2px solid #c9a86f;background:#3
 .equip .slotName{font-size:12.5px;font-weight:900;color:#f5f0e4}
 .equip .plusBadge{position:absolute;left:5px;top:5px;padding:1px 6px;border-radius:6px;background:rgba(18,13,10,.92);
  border:1.5px solid var(--rc);color:#ffe296;font-size:11.5px;font-weight:900}
+/* 강화 10단위 이펙트 (작업자: 그늘이 직접): +10마다 빛나는 테두리·별이
+   붙고 단계가 오를수록 색과 반짝임이 강해진다. 참고 이미지의 +10/+15
+   슬롯처럼 테두리가 빛나고 아래에 별이 쌓이는 느낌 */
+.equip.enhFx{--enh:#b18cff;border-color:var(--enh);
+ box-shadow:0 0 10px var(--enh),inset 0 0 14px var(--enh);
+ animation:enhPulse 1.6s ease-in-out infinite}
+.equip.enhFx2{--enh:#ffcf4d;box-shadow:0 0 14px var(--enh),inset 0 0 18px var(--enh)}
+.equip.enhFx3{--enh:#ff7ad9;box-shadow:0 0 18px var(--enh),inset 0 0 22px var(--enh);animation-duration:1.2s}
+.equip.enhFx4{--enh:#6ee7ff;box-shadow:0 0 22px var(--enh),inset 0 0 26px var(--enh);animation-duration:1s}
+.equip.enhFx5{--enh:#fff3a0;box-shadow:0 0 28px var(--enh),0 0 44px #ff7ad9,inset 0 0 30px var(--enh);animation-duration:.8s}
+.equip.enhFx::before,.equip.enhFx::after{content:'✦';position:absolute;color:var(--enh);
+ font-size:13px;line-height:1;text-shadow:0 0 6px var(--enh);pointer-events:none;
+ animation:enhTwinkle 1.1s ease-in-out infinite alternate}
+.equip.enhFx::before{right:5px;top:4px}
+.equip.enhFx::after{right:16px;bottom:16px;font-size:10px;animation-delay:.55s}
+.equip .enhStars{position:absolute;left:5px;bottom:3px;color:#ffd94d;font-size:11px;
+ letter-spacing:1px;line-height:1;text-shadow:0 0 5px #ffb52e;pointer-events:none}
+.equip.enhFx .plusBadge{border-color:var(--enh);color:#fff;box-shadow:0 0 7px var(--enh)}
+@keyframes enhPulse{0%,100%{filter:brightness(1)}50%{filter:brightness(1.22)}}
+@keyframes enhTwinkle{from{opacity:.25;transform:scale(.7) rotate(0deg)}
+ to{opacity:1;transform:scale(1.25) rotate(35deg)}}
 .panelList{display:grid;gap:7px}
 .enhanceList{gap:5px}
 .enhanceList .panelItem{padding:5px 9px;gap:8px}
@@ -954,6 +975,46 @@ select{min-height:44px;border-radius:10px;border:2px solid #c9a86f;background:#3
  font-size:15px}
 .goodsMakeCol .hallBtn small{font-size:10.5px}
 .goodsMakeCol .make5{min-height:30px;font-size:12px;min-width:66px}
+.facUpgradeNote{margin-top:12px;padding:12px 10px;text-align:center;
+ background:rgba(20,14,9,.6);border:1.5px solid rgba(201,168,111,.4);
+ border-radius:10px;font-size:14px;font-weight:900;color:#e6d3ab;line-height:1.5}
+.facUpgradeNote b{color:#b7e26b}
+.facUpgradeNote .need{font-size:12.5px;color:#cbb488}
+.facBottom .facUpBtn{background:var(--grain),
+ linear-gradient(180deg,#8fae3c,#6f8f2a 60%,#58741f);
+ border-color:#b7d977;color:#f4ffd9}
+.goodsCard .fee .ico.gold{display:inline-block;width:15px;height:15px;
+ vertical-align:-2px;margin:0 2px}
+/* 생산 창 (작업자: 그늘이 직접): 수량 -10/-/아이콘/+/+10, 생산수량,
+   재료 선택 격자, 생산하기/닫기 */
+.produceQty{display:flex;align-items:center;justify-content:center;gap:8px;
+ margin-top:14px}
+.produceQty .qtyBtn{width:52px;height:52px;flex:0 0 52px;border-radius:10px;
+ border:2px solid #d88a72;background:var(--grain),
+ linear-gradient(180deg,#b04a38,#8c3626 60%,#6e2a1e);color:#fff3e6;
+ font-size:19px;font-weight:900;box-shadow:var(--double)}
+.produceQty .qtyBtn:disabled{opacity:.4}
+.produceIco{position:relative;width:76px;height:76px;flex:0 0 76px;
+ display:flex;align-items:center;justify-content:center;border-radius:10px;
+ border:2px solid rgba(216,185,130,.8);background:rgba(20,14,9,.6)}
+.produceIco .goodsIco{width:56px;height:56px;font-size:34px}
+.produceInfo{margin-top:12px;text-align:center;font-size:14px;font-weight:900;
+ color:#ff9a8a;line-height:1.55;word-break:keep-all}
+.produceInfo .produceCount{color:#d9a7ff;font-size:16px}
+.produceInfo .produceGold{color:#cbb488;font-size:12.5px}
+.produceMatTitle{margin-top:16px;font-size:15.5px;font-weight:900;color:#fff3d6}
+.produceMats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;
+ margin-top:9px}
+.produceMat{position:relative;padding:8px 2px 6px;text-align:center;
+ border:2px solid rgba(201,168,111,.5);border-radius:10px;
+ background:rgba(20,14,9,.55);color:#e6d3ab;font-size:12px;font-weight:900}
+.produceMat .matIco{display:block;margin:0 auto;width:44px;height:44px;flex:none}
+.produceMat .matCnt{position:absolute;right:5px;bottom:22px;font-size:11px;
+ color:#ffeec4;text-shadow:0 1px 2px #000}
+.produceMat.on{border-color:#8fe04d;box-shadow:0 0 9px rgba(143,224,77,.55)}
+.produceMat.on::after{content:'✔';position:absolute;left:6px;top:3px;
+ color:#8fe04d;font-size:17px;text-shadow:0 1px 2px #000}
+.produceMat.lack{opacity:.55}
 .craftHead{display:flex;gap:13px;margin-top:9px;align-items:flex-start}
 .craftIcoWrap{flex:0 0 78px;text-align:center}
 .craftIcoWrap .goodsIco{width:78px;height:78px;font-size:42px;border-radius:12px;
@@ -4062,6 +4123,36 @@ function drawHeroBody(h){
   drawSpriteCell(h.sheetImg,sx,sy,h.cellW,h.cellH,
    -h.anchorX*sc,-h.groundY*sc,h.cellW*sc,h.cellH*sc,h.flashT>0,false,true);
  }
+ /* 강화 10단위 무기 이펙트: +10마다 무기 주변 반짝임이 늘고 색이 바뀐다 */
+ var enhT=enhTier(gearPlus(h.resident,'weapon-shop'));
+ if(enhT>0&&!gfxLow()&&h.state!=='soul'&&h.state!=='death'){
+  var enhColors=['#b18cff','#ffcf4d','#ff7ad9','#6ee7ff','#fff3a0'];
+  var enhCol=enhColors[Math.min(5,enhT)-1],nowMs=performance.now();
+  var wx=26*sc,wy=-52*sc;
+  gtx.save();
+  gtx.globalCompositeOperation='lighter';
+  var glow=gtx.createRadialGradient(wx,wy,2,wx,wy,(16+enhT*5)*sc);
+  glow.addColorStop(0,enhCol);glow.addColorStop(1,'rgba(0,0,0,0)');
+  gtx.globalAlpha=.28+.07*Math.min(5,enhT)+.08*Math.sin(nowMs/280);
+  gtx.fillStyle=glow;
+  gtx.beginPath();gtx.arc(wx,wy,(16+enhT*5)*sc,0,6.2832);gtx.fill();
+  gtx.globalAlpha=h.opacity;
+  gtx.fillStyle=enhCol;gtx.shadowColor=enhCol;gtx.shadowBlur=8*sc;
+  var sparkN=Math.min(12,3+enhT*2);
+  for(var si=0;si<sparkN;si++){
+   var ang=nowMs/650+si*6.2832/sparkN;
+   var rad=(13+enhT*3+3*Math.sin(nowMs/300+si))*sc;
+   var sx2=wx+Math.cos(ang)*rad,sy2=wy+Math.sin(ang)*rad*.72;
+   var ss=(2.2+enhT*.5)*(0.7+0.3*Math.sin(nowMs/180+si*1.7))*sc;
+   gtx.beginPath();
+   gtx.moveTo(sx2,sy2-ss*1.8);gtx.lineTo(sx2+ss*.55,sy2-ss*.55);
+   gtx.lineTo(sx2+ss*1.8,sy2);gtx.lineTo(sx2+ss*.55,sy2+ss*.55);
+   gtx.lineTo(sx2,sy2+ss*1.8);gtx.lineTo(sx2-ss*.55,sy2+ss*.55);
+   gtx.lineTo(sx2-ss*1.8,sy2);gtx.lineTo(sx2-ss*.55,sy2-ss*.55);
+   gtx.closePath();gtx.fill();
+  }
+  gtx.restore();
+ }
  if(cast)drawSkillFxCell(skillImg(cast.branch?
   'assets/skills/branch/'+cast.branch+'/cast_fx.webp':
   'assets/skills/'+cast.job+'/skills/'+cast.def.id+'/cast_fx.webp'),
@@ -7007,9 +7098,30 @@ var gearSelDiff={},gearSelResident=null,matShopSel=null;
 var facTab={},gearCraftQty={}; /* 건물 창 탭·제작 수량 (작업자: 그늘이 직접) */
 function buildingUsers(id){
  return RESIDENTS.filter(function(r){
-  return r.hero&&r.hero.shopTrip&&r.hero.shopTrip.id===id});
+  return r.hero&&r.hero.shopTrip&&r.hero.shopTrip.id===id&&
+   r.hero.shopTrip.using});
+}
+function buildingQueue(id){
+ return RESIDENTS.filter(function(r){
+  return r.hero&&r.hero.shopTrip&&r.hero.shopTrip.id===id&&
+   r.hero.shopTrip.queued;
+ }).sort(function(a,b){
+  return a.hero.shopTrip.queueAt-b.hero.shopTrip.queueAt});
 }
 function buildingCapacity(id){return buildingLevel(id)+1} /* Lv.5에서 6명 */
+/* 건물 앞 자리: 이용 중은 건물 바로 앞, 대기 줄은 그 뒤로 한 줄 */
+function buildingFrontSpot(b,slot,cap){
+ return[b.x+(slot-(cap-1)/2)*46,b.y+(b.ry||23)+54];
+}
+function buildingQueueSpot(b,idx){
+ return[b.x+(idx%2?14:-14),b.y+(b.ry||23)+104+idx*38];
+}
+function heroMoveToSpot(h,x,y){
+ var path=bfsPath(h.x,h.y,x,y,false,true,{village:1});
+ h.waypoints=path&&path.length?path:[[x,y]];
+ h.wpIdx=0;h.tx=x;h.ty=y;
+ h.state='walk';setHeroMotion(h,'walk');
+}
 function facTabsHtml(id){
  var tab=facTab[id]==='users'?'users':'make';
  return '<div class="facTabs" role="tablist">'+
@@ -7018,21 +7130,25 @@ function facTabsHtml(id){
   '<button class="facTab'+(tab==='users'?' on':'')+'" data-fac-tab="users"'+
   ' aria-pressed="'+(tab==='users')+'">이용주민</button>'+
   '<span class="facCapacity">수용인원 <b>'+buildingUsers(id).length+
-  ' / '+buildingCapacity(id)+' 명</b></span></div>';
+  ' / '+buildingCapacity(id)+'명</b>'+
+  (buildingQueue(id).length?' · 대기 '+buildingQueue(id).length+'명':'')+
+  '</span></div>';
 }
 function facBottomHtml(id){
  var lv=buildingLevel(id),cost=buildingUpCost(id);
  var lack=lv<5&&currency.gold<cost;
  var next=lv<5&&GEAR_SHOPS.indexOf(id)<0&&id!=='material-shop'
   ?itemDef(id,lv):null;
- return '<div class="facBottom">'+
-  '<button class="hallBtn" data-building-upgrade="'+id+'"'+
-  (lv>=5||lack?' disabled':'')+'>'+
-  (lv>=5?'최대치까지 업그레이드하였습니다.':'업그레이드')+
-  '<small>'+(lv>=5?'건물 Lv.5 · 최고 레벨'
-   :(lack?'골드 '+fmt(cost-currency.gold)+' 부족 · ':'')+
-    '골드 '+fmt(cost)+(next?' · '+esc(next.name)+' 해금':''))+
-  '</small></button>'+
+ var note=lv>=5
+  ?'<div class="facUpgradeNote">최대치까지 업그레이드하였습니다.</div>'
+  :'<div class="facUpgradeNote"><b>Lv.'+(lv+1)+'로 업그레이드 시</b> '+
+   (next?esc(next.name)+' 상품 생산 가능':'건물 성능 강화')+
+   '<div class="need">필요자원 <span class="ico gold" style="display:inline-block;width:14px;height:14px;vertical-align:-2px"></span> '+
+   fmt(cost)+'골드'+(lack?' · 골드 '+fmt(cost-currency.gold)+' 부족':'')+
+   '</div></div>';
+ return note+'<div class="facBottom">'+
+  '<button class="hallBtn facUpBtn" data-building-upgrade="'+id+'"'+
+  (lv>=5||lack?' disabled':'')+'>업그레이드</button>'+
   '<button class="hallBtn facCloseBtn" data-fac-close="1">닫기</button></div>';
 }
 function facUsersHtml(id){
@@ -7042,14 +7158,17 @@ function facUsersHtml(id){
   :'지금 이용 중인 주민이 없어요 · 품목을 비치하면 주민이 사러 와요')+
   '</div>';
  html+=RESIDENTS.map(function(r){
-  var using=r.hero&&r.hero.shopTrip&&r.hero.shopTrip.id===id;
+  var using=r.hero&&r.hero.shopTrip&&r.hero.shopTrip.id===id&&
+   r.hero.shopTrip.using;
+  var queueIdx=buildingQueue(id).indexOf(r);
   return '<div class="facUserRow"><div class="grow">'+
    '<div class="t1">'+esc(r.name)+
    '<span class="stage" style="font-size:11.5px;color:#ffd968;margin-left:5px">'+
    esc(r.job)+' Lv.'+r.lv+'</span></div>'+
    '<div class="t2">'+esc(residentStatus(r))+'</div></div>'+
-   '<span class="facUserTag'+(using?' on':'')+'">'+
-   (using?'이용 중':'대기')+'</span></div>';
+   '<span class="facUserTag'+(using||queueIdx>=0?' on':'')+'">'+
+   (using?'이용 중':queueIdx>=0?'대기 줄 '+(queueIdx+1)+'번째':'대기')+
+   '</span></div>';
  }).join('');
  return html;
 }
@@ -7301,9 +7420,10 @@ function goodsRowsHtml(id){
   var locked=tier>=lv,stock=itemStock(id,tier);
   var fee=id==='notice-board'
    ?'이용료 없음 · 의뢰 완료 때 1장 소모'
-   :'이용료 <b>골드 '+fmt(it.price)+'</b>';
+   :'이용료 <span class="ico gold"></span><b>'+fmt(it.price)+'골드</b>';
   var row='<div class="goodsCard'+(locked?' locked':'')+'">'+
-   '<div class="goodsIcoWrap">'+goodsIconHtml(id,tier)+'</div>'+
+   '<div class="goodsIcoWrap">'+goodsIconHtml(id,tier)+
+   '<span class="goodsStockBadge">'+stock+'</span></div>'+
    '<div class="grow"><div class="t1">'+esc(it.name)+
    '<span class="stage">'+(tier+1)+'단계</span></div>'+
    '<div class="t2">'+esc(it.effect)+'</div>'+
@@ -7312,18 +7432,97 @@ function goodsRowsHtml(id){
    row+='<div class="goodsMakeCol"><button class="hallBtn" disabled>'+
     '잠김<small>건물 Lv.'+(tier+1)+' 필요</small></button></div>';
   }else{
-   row+='<div class="goodsMakeCol">'+[1,5].map(function(n){
-    var cost=it.make*n;
-    var lack=currency.gold<cost?'골드 부족':
-     stock+n>GOODS_STOCK_MAX?'재고 한도':'';
-    return '<button class="hallBtn'+(n===1?' main':' make5')+
-     '" data-make-goods="'+id+':'+tier+':'+n+'"'+
-     (lack?' disabled':'')+'>'+(n===1?'생산':'5개 제작')+'<small>'+
-     (lack?lack+' · ':'')+'골드 '+fmt(cost)+'</small></button>';
-   }).join('')+'</div>';
+   row+='<div class="goodsMakeCol">'+
+    '<button class="hallBtn main" data-produce-open="'+id+':'+tier+
+    '">생산</button></div>';
   }
   return row+'</div>';
  }).join('');
+}
+/* 생산 창 (작업자: 그늘이 직접): 건물 품목을 수량 조절해 생산한다.
+   재료는 우리 게임 공용 재료(천·목재·가죽·정수·보석·광석·뼈)를
+   건물·단계에 맞춰 선택해 창고에서 소모한다 */
+var PRODUCE_MAT_CATS={
+ 'hospital':['cloth','essence','gem'],
+ 'restaurant':['wood','essence','gem'],
+ 'inn':['wood','cloth','leather'],
+ 'tavern':['wood','essence','gem'],
+ 'training-ground':['wood','ore','bone'],
+ 'notice-board':['cloth','wood','essence'],
+ 'class-change':['cloth','essence','gem'],
+ 'arena':['ore','bone','essence'],
+ 'resurrection-fountain':['gem','essence','bone'],
+ 'forge':['ore','essence','gem']};
+var PRODUCE_DIFF_PRE=['easy','normal','hard','very_hard','extreme'];
+function produceMats(id,tier){
+ var cats=PRODUCE_MAT_CATS[id]||['wood','essence','gem'];
+ var pre=PRODUCE_DIFF_PRE[Math.min(4,tier)];
+ return cats.map(function(cat,i){
+  return{id:pre+'_'+cat,per:i===0?1:i===1?1:1};
+ });
+}
+var produceSel=null;
+function produceMaxQty(){
+ var it=itemDef(produceSel.id,produceSel.tier);
+ var mat=produceSel.mats[produceSel.matIdx];
+ var byMat=Math.floor(warehouseMatCount(mat.id)/mat.per);
+ var byGold=it.make>0?Math.floor(currency.gold/it.make):99;
+ var byStock=GOODS_STOCK_MAX-itemStock(produceSel.id,produceSel.tier);
+ return Math.max(0,Math.min(byMat,byGold,byStock));
+}
+function renderProduce(){
+ if(!produceSel)return;
+ var id=produceSel.id,tier=produceSel.tier,it=itemDef(id,tier);
+ var maxQty=produceMaxQty();
+ produceSel.qty=Math.max(maxQty>0?1:0,Math.min(maxQty,produceSel.qty||1));
+ var qty=produceSel.qty,mat=produceSel.mats[produceSel.matIdx];
+ var stock=itemStock(id,tier);
+ showSheet(
+  '<div class="facTitle">'+esc(it.name)+' 생산</div>'+
+  '<div class="produceQty">'+
+  '<button class="qtyBtn" data-produce-qty="-10"'+(qty<=1?' disabled':'')+'>-10</button>'+
+  '<button class="qtyBtn" data-produce-qty="-1"'+(qty<=1?' disabled':'')+'>−</button>'+
+  '<div class="produceIco">'+goodsIconHtml(id,tier)+
+  '<span class="goodsStockBadge">'+stock+'</span></div>'+
+  '<button class="qtyBtn" data-produce-qty="1"'+(qty>=maxQty?' disabled':'')+'>+</button>'+
+  '<button class="qtyBtn" data-produce-qty="10"'+(qty>=maxQty?' disabled':'')+'>+10</button>'+
+  '</div>'+
+  '<div class="produceInfo">'+esc(matName(mat.id))+' '+mat.per+'개당 '+
+  esc(it.name)+' 1개 생산가능'+
+  '<div class="produceCount">생산수량 '+qty+'/'+maxQty+'</div>'+
+  '<div class="produceGold">생산 비용 골드 '+fmt(it.make*qty)+
+  ' · 보유 골드 '+fmt(currency.gold)+'</div></div>'+
+  '<div class="produceMatTitle">재료 선택</div>'+
+  '<div class="produceMats">'+produceSel.mats.map(function(m,i){
+   var have=warehouseMatCount(m.id);
+   return '<button class="produceMat'+(i===produceSel.matIdx?' on':'')+
+    (have<m.per?' lack':'')+'" data-produce-mat="'+i+'">'+
+    matIconHtml(m.id)+'<span class="matCnt">'+have+'</span>'+
+    '<div>'+esc(matName(m.id))+'</div></button>';
+  }).join('')+'</div>'+
+  '<div class="facBottom">'+
+  '<button class="hallBtn facUpBtn" data-produce-go="1"'+
+  (qty<=0?' disabled':'')+'>생산하기</button>'+
+  '<button class="hallBtn facCloseBtn" data-produce-close="1">닫기</button>'+
+  '</div>','hall facility','produce:'+id+':'+tier);
+ sheet.querySelectorAll('[data-produce-qty]').forEach(function(btn){
+  btn.onclick=function(){
+   produceSel.qty+=+btn.dataset.produceQty;renderProduce()}});
+ sheet.querySelectorAll('[data-produce-mat]').forEach(function(btn){
+  btn.onclick=function(){
+   produceSel.matIdx=+btn.dataset.produceMat;renderProduce()}});
+ var go=sheet.querySelector('[data-produce-go]');
+ if(go)go.onclick=function(){
+  var m=produceSel.mats[produceSel.matIdx],n=produceSel.qty;
+  if(n<=0)return;
+  if(!consumeWarehouseMat(m.id,m.per*n)){
+   toast(matName(m.id)+'가 부족해요 · 재료상점에서 사 오세요');return}
+  if(!makeGoods(id,tier,n)){
+   addWarehouseMat(m.id,m.per*n);return}
+  produceSel=null;renderFacility(id);
+ };
+ var close=sheet.querySelector('[data-produce-close]');
+ if(close)close.onclick=function(){produceSel=null;renderFacility(id)};
 }
 var classSelId=null;
 function facilityBodyHtml(id){
@@ -7572,6 +7771,13 @@ function bindFacility(id){
   inp.onchange=function(){gearCraftQty[craftId]=+inp.value;renderFacility(id)}});
  sheet.querySelectorAll('[data-building-upgrade]').forEach(function(btn){
   btn.onclick=function(){upgradeBuilding(btn.dataset.buildingUpgrade)}});
+ sheet.querySelectorAll('[data-produce-open]').forEach(function(btn){
+  btn.onclick=function(){
+   var parts=btn.dataset.produceOpen.split(':');
+   produceSel={id:parts[0],tier:+parts[1],qty:1,matIdx:0,
+    mats:produceMats(parts[0],+parts[1])};
+   renderProduce();
+  }});
  sheet.querySelectorAll('[data-make-goods]').forEach(function(btn){
   btn.onclick=function(){
    var parts=btn.dataset.makeGoods.split(':');
@@ -7731,7 +7937,13 @@ function residentStatus(r){
   /* 난이도 때문에 몬스터가 없는 구역에서는 배치를 유지한 채 배회한다 */
   return regionName+(hasMonsters(h.destRegion)?' 사냥 중':' 배회 중');
  }
- if(h.shopTrip)return (FAC_META[h.shopTrip.id]?FAC_META[h.shopTrip.id][0]:'건물')+'으로 이동 중';
+ if(h.shopTrip){
+  var facName=FAC_META[h.shopTrip.id]?FAC_META[h.shopTrip.id][0]:'건물';
+  if(h.shopTrip.using)return facName+' 이용 중';
+  if(h.shopTrip.queued)return facName+' 대기 줄 '+
+   (buildingQueue(h.shopTrip.id).indexOf(r)+1)+'번째';
+  return facName+'으로 이동 중';
+ }
  if(h.bandageHeal)return '붕대 회복 중';
  if(h.recovering)return '회복 중'; /* 체력·에너지 회복이 레이드보다 먼저 */
  if(h.state==='idle')return h.hp<.99?'회복 중':'마을 대기 중';
@@ -8261,6 +8473,23 @@ function equipIcon(slot,color){
 /* 착용 장비 (작업자: 그늘이 직접): 더미 9칸 대신 실제로 착용한
    난이도 무기·방어구·장신구와 보유 포션을 보여준다. 능력치는
    residentStats·residentHp에 같은 배율로 반영된다 */
+/* 강화 단계는 기존 r.equip[].plus를 쓴다. 무기=검(0), 방어구=갑옷(3),
+   장신구=반지(7) 슬롯의 plus가 각 장비 강화 단계다 */
+var GEAR_PLUS_IDX={'weapon-shop':0,'armor-shop':3,'accessory-shop':7};
+function gearPlus(r,id){
+ var e=r&&r.equip?r.equip[GEAR_PLUS_IDX[id]]:null;
+ return e?Math.max(0,Math.round(e.plus)||0):0;
+}
+function enhTier(plus){return Math.floor(Math.max(0,plus||0)/10)}
+function enhFxClass(plus){
+ var t=enhTier(plus);return t>0?' enhFx enhFx'+Math.min(5,t):'';
+}
+function enhFxHtml(plus){
+ var t=enhTier(plus);
+ if(plus<=0)return'';
+ return '<div class="plusBadge">+'+plus+'</div>'+
+  (t>0?'<div class="enhStars">'+(t<=5?'★'.repeat(t):'★×'+t)+'</div>':'');
+}
 function equipGridHtml(r){
  var g=residentGoods(r);
  var cells=[['weapon-shop','무기'],['armor-shop','방어구'],
@@ -8270,8 +8499,9 @@ function equipGridHtml(r){
    return '<div class="equip equipEmpty"><div class="slotName">'+pair[1]+
     '</div><div class="gearName">착용 없음</div>'+
     '<div class="gearSub">창고 장비를 제작해 장착하세요</div></div>';
-  var it=itemDef(id,diff);
-  return '<div class="equip"><div class="slotName">'+pair[1]+' · '+
+  var it=itemDef(id,diff),plus=gearPlus(r,id);
+  return '<div class="equip'+enhFxClass(plus)+'">'+enhFxHtml(plus)+
+   '<div class="slotName">'+pair[1]+' · '+
    gearLabel(diff)+'</div>'+goodsIconHtml(id,diff)+
    '<div class="gearName">'+esc(it.name)+'</div>'+
    '<div class="gearSub">'+esc(it.effect)+'</div>'+
@@ -8478,7 +8708,9 @@ function charPanelHtml(r){
    ['accessory-shop','장신구']].map(function(pair){
    var id=pair[0],cur=gg[GEAR_SLOT[id]];
    var disp=gearDisplayStock(id);
-   var curText=cur>=0?gearLabel(cur)+' '+itemDef(id,cur).name+' · '+
+   var plus=gearPlus(r,id);
+   var curText=cur>=0?gearLabel(cur)+' '+itemDef(id,cur).name+
+    (plus>0?' +'+plus:'')+' · '+
     itemDef(id,cur).effect+' · '+
     gearRandText(gg.gearRand?gg.gearRand[GEAR_SLOT[id]]:null,cur)
     :'착용 없음';
@@ -8487,7 +8719,10 @@ function charPanelHtml(r){
     (disp.length?FAC_META[id][0]+'에 진열 '+disp.length+
      '종 · 보내면 상점 앞에서 대기하고 말풍선이 떠요'
      :FAC_META[id][0]+'에 진열된 장비가 없어요 · 대장간에서 제작하세요')+
-    '</div></div><button class="actBtn" data-send-gear-shop="'+id+'"'+
+    '</div></div><button class="actBtn" data-enhance="'+
+    GEAR_PLUS_IDX[id]+'"'+(cur>=0?'':' disabled')+'>강화 +'+(plus+1)+
+    ' · '+fmt((plus+1)*1000)+'G</button>'+
+    '<button class="actBtn" data-send-gear-shop="'+id+'"'+
     (disp.length?'':' disabled')+'>상점으로 보내기</button></div>';
   }).join('');
   var forgeText=gg.forge>=0?itemDef('forge',gg.forge).name+' · '+
@@ -8603,7 +8838,9 @@ function renderCharacter(){
   currency.gold-=cost;e.plus++;updateHud();
   if(typeof saveGame==='function')saveGame(); /* 강화·골드 저장 */
   renderCharacter();
-  toast(e.slot+' +'+e.plus+' 강화 완료')}});
+  toast(e.plus%10===0
+   ?'✦ '+e.slot+' +'+e.plus+' 돌파! 무기 주변에 이펙트가 생겼어요'
+   :e.slot+' +'+e.plus+' 강화 완료')}});
  if(charTab==='인벤토리')bindInventoryCells(r);
  var charPanelEl=sheet.querySelector('.charPanel');
  if(charPanelEl)charPanelEl.dataset.invSig=inventorySig(r);
@@ -9842,7 +10079,8 @@ function heroWaypointArrived(h){
   h.phase='fight';combatDecide(h); /* 도착한 지역에서 바로 전투 */
  }else if(h.phase==='village'){
   h.state='idle';h.idleLeft=IDLE_CYCLE_MS;setHeroMotion(h,'idle');
-  if(h.shopTrip)heroBuyShop(h); /* 건물 도착: 품목 구매·사용 */
+  if(h.shopTrip&&!h.shopTrip.using&&!h.shopTrip.queued)
+   heroBuyShop(h); /* 건물 도착: 품목 구매·사용 (이용·대기 중은 제외) */
  }else{ /* return: 마을에 닿으면 회복 후 배치 구역으로 다시 나가고,
              마을 배치면 마을에 머물며 배회한다 */
   h.phase='village';h.state='idle';h.idleLeft=900;setHeroMotion(h,'idle');
@@ -9988,23 +10226,58 @@ function stepHero(h,dtMs){
     건물로 걸어가 골드를 내고 사서 쓴다. 재고가 없으면 사러 가지 않는다.
     레이드 보스가 떠 있으면 회복 중인 주민만 쇼핑하고 나머지는 합류한다 */
  if(h.phase==='village'&&h.shopTrip){
-  /* 건물 가까이 닿으면 그 자리에서 산다. 건물이 빽빽하게 붙어 있어
-     앞자리까지 못 들어가도 구매가 막히지 않는다 */
+  /* 건물 수용인원·웨이팅 (작업자: 그늘이 직접): 도착하면 수용인원이
+     남았을 때만 건물 앞에서 이용해 구매하고, 다 차면 건물 앞에 줄
+     서서 기다리다가 자리가 나면 순서대로 들어간다 */
   var shopB=placedBuilding(h.shopTrip.id);
   var shopDist=shopB?Math.hypot(h.x-shopB.x,h.y-shopB.y):Infinity;
-  if(shopDist<185){
-   if(h.shopTrip.gearWait){
-    var waitId=h.shopTrip.id;clearShopTrip(h);
+  var trip=h.shopTrip;
+  if(trip.gearWait){
+   if(shopDist<185){
+    var waitId=trip.id;clearShopTrip(h);
     h.gearWait={id:waitId};
     h.state='idle';h.idleLeft=900;setHeroMotion(h,'idle');
     toast(h.resident.name+' · '+FAC_META[waitId][0]+
      ' 앞에서 대기 중 · 말풍선을 눌러 장비를 골라 주세요');
-   }else{
+   }else if(h.shopTripAt&&Date.now()-h.shopTripAt>45000){
+    residentGoods(h.resident).cd[trip.id]=Date.now()+10000;
+    clearShopTrip(h);heroGoVillageWalk(h);
+   }
+  }else if(trip.using){
+   if(Date.now()>=trip.useUntil){
     heroBuyShop(h);
     h.state='idle';h.idleLeft=900;setHeroMotion(h,'idle');
    }
+  }else if(trip.queued){
+   var queue=buildingQueue(trip.id),qIdx=queue.indexOf(h.resident);
+   if(shopB&&qIdx===0&&
+      buildingUsers(trip.id).length<buildingCapacity(trip.id)){
+    trip.queued=0;trip.using=1;trip.useUntil=Date.now()+3500;
+    var fSpot=buildingFrontSpot(shopB,
+     buildingUsers(trip.id).length-1,buildingCapacity(trip.id));
+    heroMoveToSpot(h,fSpot[0],fSpot[1]);
+   }else if(shopB&&qIdx>=0&&h.state==='idle'){
+    var qSpot=buildingQueueSpot(shopB,qIdx);
+    if(Math.hypot(h.x-qSpot[0],h.y-qSpot[1])>34)
+     heroMoveToSpot(h,qSpot[0],qSpot[1]);
+   }
+  }else if(shopDist<185){
+   if(shopB&&buildingUsers(trip.id).length<buildingCapacity(trip.id)&&
+      !buildingQueue(trip.id).length){
+    trip.using=1;trip.useUntil=Date.now()+3500;
+    var uSpot=buildingFrontSpot(shopB,
+     buildingUsers(trip.id).length-1,buildingCapacity(trip.id));
+    heroMoveToSpot(h,uSpot[0],uSpot[1]);
+   }else{
+    trip.queued=1;trip.queueAt=Date.now();
+    var nSpot=buildingQueueSpot(shopB,buildingQueue(trip.id).length-1);
+    heroMoveToSpot(h,nSpot[0],nSpot[1]);
+    toast(h.resident.name+' · '+FAC_META[trip.id][0]+
+     ' 수용인원이 차서 대기 줄 '+
+     buildingQueue(trip.id).length+'번째에 섰어요');
+   }
   }else if(h.shopTripAt&&Date.now()-h.shopTripAt>45000){
-   residentGoods(h.resident).cd[h.shopTrip.id]=Date.now()+10000;
+   residentGoods(h.resident).cd[trip.id]=Date.now()+10000;
    clearShopTrip(h);heroGoVillageWalk(h);
   }
  }
@@ -10234,6 +10507,8 @@ function stepHero(h,dtMs){
    }else if(h.phase==='village'&&h.waypoints&&h.wpIdx<h.waypoints.length){
     h.state='walk';setHeroMotion(h,'walk');
    }else if(h.gearWait){h.idleLeft=900} /* 상점 앞에서 말풍선 대기 */
+   else if(h.shopTrip&&(h.shopTrip.queued||h.shopTrip.using)){
+    h.idleLeft=900} /* 건물 이용·대기 줄 유지 */
    else if(heroCanDepart(h)&&h.hp>=.95&&!h.recovering&&!h.bandageHeal&&!h.shopTrip)heroStartTravel(h);
    else if(h.hp<.95||h.recovering||h.bandageHeal){h.idleLeft=900} /* 회복 완료까지 대기 */
    else heroGoVillageWalk(h);
