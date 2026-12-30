@@ -208,10 +208,15 @@ select{min-height:44px;border-radius:10px;border:2px solid #c9a86f;background:#3
 [data-menu="residents"]{position:relative}
 #zoomCtl #visitBtn{position:relative;font-size:13px}
 #visitBadge{position:absolute;right:-6px;top:-6px;min-width:20px;padding:0 3px;border-radius:12px;background:#a83929;color:white;border:1px solid #ffc983;font:bold 12px/18px sans-serif}
-.visitCard button:disabled{opacity:.5}
-@media(max-width:420px){.visitCard{flex-wrap:wrap}.visitCard span{min-width:115px}.visitCard button{flex:auto}}
+.useSummon{display:block;width:100%;margin-bottom:8px;overflow-wrap:anywhere}
+.useSummon:disabled,.visitCard button:disabled{opacity:.5}
 .visitCard{display:flex;align-items:center;gap:7px;padding:8px;margin-bottom:9px;border:1px solid var(--rc,#806748);border-radius:8px;background:#251f1b;color:#ffe1a3;font-size:13px;flex-wrap:wrap}
-.visitCard img{width:40px;height:56px;object-fit:contain;image-rendering:pixelated}
+@media(max-width:480px){
+ .visitCard{display:grid;grid-template-columns:64px 1fr auto}
+ .visitCard img,.visitCard span{grid-row:1/3}
+ .visitCard button{grid-column:3}
+}
+.visitCard img{width:64px;height:76px;object-fit:contain;image-rendering:pixelated}
 .visitCard span{flex:1;line-height:1.5}
 .visitCard button{padding:9px 7px;background:#514139;color:#fff2d5;border:1px solid #987957;border-radius:5px;font-size:13px}
 .visitCard .welcome{background:#36593d;border-color:#88af75}
@@ -1236,7 +1241,7 @@ select{min-height:44px;border-radius:10px;border:2px solid #c9a86f;background:#3
    상점은 유료 재화 다이아 충전 전용이다. 기존 나무·양피지 톤 그대로,
    모바일 390px에서도 스크롤 없이 한 화면에 들어가는 높이로 맞춘다.
    실제 결제 연동 전이라 구매 버튼은 결제 준비 중 안내만 띄운다 */
-#sheet.shop{padding:12px 12px 14px;overflow:hidden;
+#sheet.shop{padding:12px 12px 14px;overflow-y:auto;
  max-height:min(640px,calc(100dvh - 170px))}
 /* 상점 창이 열려 있을 때 안내 토스트는 창을 가리지 않게 위쪽에 뜬다 */
 #sheet.shop.open~#toast{bottom:auto;top:calc(104px + env(safe-area-inset-top,0px))}
@@ -1258,8 +1263,18 @@ select{min-height:44px;border-radius:10px;border:2px solid #c9a86f;background:#3
  border-radius:10px;border:2px solid #8a653c;color:#3a2a18;font-size:15px;font-weight:900;
  background:var(--grain),linear-gradient(180deg,var(--parch-hi) 0%,var(--parch) 55%,var(--parch-lo) 100%);
  box-shadow:inset 0 1px 0 rgba(255,250,236,.8),0 3px 8px rgba(0,0,0,.4);white-space:nowrap}
-.shopGrid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:8px}
-@media(min-width:900px){.shopGrid{grid-template-columns:repeat(4,1fr)}}
+.shopStarter+.shopStarter{margin-top:10px}
+.shopGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px}
+@media(max-width:430px){
+ .shopStarter{gap:8px;padding:9px 8px}
+ .shopStarter .grow{white-space:normal;overflow-wrap:anywhere}
+ .shopStarter .shopPrice,.shopPack .shopPrice{padding:0 7px}
+}
+@media(min-width:900px){
+ #sheet.shop{min-width:550px}
+ .shopGrid{grid-template-columns:repeat(4,minmax(0,1fr))}
+ .shopPack .shopPrice{padding:0 4px}
+}
 .shopPack{border:2px solid rgba(201,168,111,.6);border-radius:14px;padding:10px 8px 8px;
  text-align:center;color:#f5e8cc;
  background:var(--grain),linear-gradient(180deg,#352619 0%,#2a1e13 60%,#231810 100%);
@@ -1950,10 +1965,6 @@ var regionById={};REGIONS.forEach(function(r){regionById[r.id]=r});
    (예: 보통 10단계 체력 3×2.77=8.31 < 어려움 1단계 9) 벽 없이 이어진다 */
 var DIFFS=['쉬움','보통','어려움','매우 어려움','극한','헬1','헬2','헬3'];
 var globalDiff='쉬움',globalDiffStage=1,unlockedDiff='쉬움';
-var JOIN_REBIRTH={'쉬움':0,'보통':1,'어려움':2,'매우 어려움':3,'극한':4,'헬1':5,'헬2':5,'헬3':5};
-function joinRebirth(){
- return Math.min(REBIRTH_MAX,JOIN_REBIRTH[unlockedDiff]);
-}
 // 해금 조건 도입 시 선택 기록 대신 환생 인원 기준으로 unlockedDiff를 갱신한다.
 function recordUnlockedDiff(diff){
  if(DIFFS.indexOf(diff)>DIFFS.indexOf(unlockedDiff))unlockedDiff=diff;
@@ -4074,10 +4085,6 @@ function drawHeroTag(h){
  var headScale=Math.min(2.2,Math.max(1,.5/cam.s))*(tsc/CHAR_SCALE)*.82;
  var hx=soulOn?h.soulX:h.x,hy=soulOn?h.soulY+4*tsc:h.y-72; /* 표시 실높이 약 67px 머리 위 */
  var soulOpacity=soulOn?(h.soulT<200?h.soulT/200:1):1;
- if(h===visitorBody){
-  drawTag(hx,hy,headScale,'생존자 · '+visitQueue[0].name,h.nameColor,'',0,false,1);
-  return;
- }
  if(soulOn||h.state==='death')
   drawTag(hx,hy,headScale,h.resident.name,h.nameColor,'',0,false,
    soulOn?soulOpacity:h.opacity,undefined,soulOn);
@@ -4443,9 +4450,6 @@ function renderWorld(now){
   var pb=placed[i];
   if(pb.x>left-260&&pb.x<right+260&&pb.y>top-280&&pb.y<bottom+100)
    pushDyn(pb.y,1,pb);
- }
- if(visitorBody&&visitorBody.ready){
-  pushDyn(visitorBody.y,2,visitorBody);pushDyn(visitorBody.y+2,3,visitorBody);
  }
  if(window.heroes)for(i=0;i<heroes.length;i++){
   var h=heroes[i];if(!h.ready)continue;
@@ -7569,15 +7573,40 @@ function bindAssignBoard(){
   });
  });
 }
-/* 생존자는 수락 전까지 렌더링만 한다. 방문 시각은 배속과 무관한 절대 시각이다 (작업자: 코덱스) */
+/* 생존자는 수락 전까지 대기 명단에만 표시한다. 방문 시각은 배속과 무관한 절대 시각이다 (작업자: 코덱스) */
 const VISIT_NORMAL_SECONDS=3600, VISIT_TEST_SECONDS=300;
 const VISIT_INTERVAL_MS=VISIT_TEST_SECONDS*1000; // 테스트 종료 시 VISIT_NORMAL_SECONDS로 전환
-const VISIT_LIMIT=10, INVITE_PRICE=50, SPEED_PRICE=300;
-var inviteTickets=0,tripleUnlocked=false;
-var visitQueue=[],visitorBody=null,nextVisit=0,lastRefused=null;
+const VISIT_LIMIT=10, SPEED_PRICE=300;
+// 0.1% 단위 가중치. 합계가 999인 표도 실제 합계를 기준으로 추첨한다.
+const AUTO_VISIT_WEIGHTS={NORMAL:700,RARE:200,UNIQUE:70,EPIC:25,LEGEND:4,GOD:1};
+const SUMMON_TICKETS=[
+ {key:'NORMAL',name:'일반 소환권',price:20,weights:{NORMAL:701,RARE:200,UNIQUE:70,EPIC:25,LEGEND:4}},
+ {key:'RARE',name:'레어 이상 소환권',price:50,weights:{RARE:667,UNIQUE:233,EPIC:83,LEGEND:13,GOD:3}},
+ {key:'UNIQUE',name:'유니크 이상 소환권',price:150,weights:{UNIQUE:700,EPIC:250,LEGEND:40,GOD:10}},
+ {key:'EPIC',name:'에픽 이상 소환권',price:400,weights:{EPIC:833,LEGEND:133,GOD:33}},
+ {key:'LEGEND',name:'레전드 이상 소환권',price:1000,weights:{LEGEND:800,GOD:200}}
+];
+function readSummonTickets(data){
+ var counts={},saved=data.summonTickets||{RARE:data.inviteTickets};
+ SUMMON_TICKETS.forEach(function(t){
+  var n=saved[t.key];
+  counts[t.key]=Number.isSafeInteger(n)?Math.max(0,n):0;
+ });
+ return counts;
+}
+var summonTickets=readSummonTickets({}),tripleUnlocked=false;
+function rollVisitorRarity(weights){
+ var total=Object.values(weights).reduce(function(sum,w){return sum+w},0);
+ var roll=Math.random()*total;
+ for(var grade of Object.keys(weights)){
+  roll-=weights[grade];
+  if(roll<0)return grade;
+ }
+}
+var visitQueue=[],nextVisit=0,lastRefused=null;
 var visitNames='아린 카엘 리오 로안 나엘 루엔 이안 시아 레아 유나 리엘 테오 세나 아델 로이 제나 라온 에린 니아 렌델 에단 노엘 리안 제이드 이리스 카일 로웬 레나 엘라 미엘 아론 벨라 다린 키라 엘린 로제 타린 오린 마엘 리아 유엘 루카 레이 라엘'.split(' ');
 function visitPick(list){return list[Math.floor(Math.random()*list.length)]}
-function newVisitor(rare){
+function newVisitor(weights=AUTO_VISIT_WEIGHTS){
  var base=visitPick(visitorJobs),key=RESIDENT_JOB[base.id];
  var names=visitNames.filter(function(name){
   return (!lastRefused||name!==lastRefused.name)&&!RESIDENTS.concat(visitQueue).some(function(r){return r.name===name})});
@@ -7586,9 +7615,8 @@ function newVisitor(rare){
  var pool=unused.length?unused:variants;
  if(lastRefused&&lastRefused.jobKey===key&&pool.length>1)
   pool=pool.filter(function(n){return n!==lastRefused.variant});
- var roll=rare?700+Math.random()*300:Math.random()*1000;
- return {name:visitPick(names),job:base.job,jobKey:key,trait:base.trait,variant:visitPick(pool),rebirth:joinRebirth(),
-  rarity:roll<700?'NORMAL':roll<900?'RARE':roll<970?'UNIQUE':roll<995?'EPIC':roll<999?'LEGEND':'GOD'};
+ return {name:visitPick(names),job:base.job,jobKey:key,trait:base.trait,variant:visitPick(pool),rebirth:0,
+  rarity:rollVisitorRarity(weights)};
 }
 function validVisitor(d){
  return d&&visitNames.indexOf(d.name)>=0&&[1,2,3].indexOf(d.variant)>=0&&
@@ -7614,8 +7642,12 @@ function renderVisits(){
   '<span class="count">대기 '+visitQueue.length+'/'+VISIT_LIMIT+'</span>'+
   '<button class="closeBtn" id="sheetClose" aria-label="닫기">✕</button></div>'+
   '<p id="visitTime">'+visitText()+'</p>'+
-  '<button class="hallBtn main" id="useInvite"'+(!inviteTickets||visitQueue.length>=VISIT_LIMIT?' disabled':'')+'>초대권 사용 · 보유 '+inviteTickets+'장</button>'+
-  '<p>레어 이상 주민 후보 1명 즉시 추가</p>'+
+  SUMMON_TICKETS.map(function(t){
+   var count=summonTickets[t.key];
+   if(!count)return '';
+   return '<button class="hallBtn main useSummon" data-ticket="'+t.key+'"'+
+    (visitQueue.length>=VISIT_LIMIT?' disabled':'')+'>'+t.name+' 사용 · 보유 '+count+'장</button>';
+  }).join('')+
   (full?'<p>마을 정원 20명에 도달해 받을 수 없습니다.</p>':'')+
   (visitQueue.length?'':'<p>대기 중인 생존자가 없습니다.</p>')+
   visitQueue.map(function(v){
@@ -7625,7 +7657,10 @@ function renderVisits(){
   }).join(''),'tall','visits');
  stopSyncTimer();
  sheet.scrollTop=scroll;
- $('#useInvite').onclick=useInvite;
+ SUMMON_TICKETS.forEach(function(t){
+  var btn=sheet.querySelector('[data-ticket="'+t.key+'"]');
+  if(btn)btn.onclick=function(){useSummon(t)};
+ });
  sheet.querySelectorAll('.visitCard').forEach(function(card,i){
   var v=visitQueue[i];
   card.querySelector('.welcome').onclick=function(){decideVisit(v,true)};
@@ -7633,13 +7668,12 @@ function renderVisits(){
  });
 }
 function refreshVisit(){
- visitorBody=visitQueue.length?makeHero(visitQueue[0],-1):null;
  $('#visitBadge').textContent=visitQueue.length;
  $('#residentCountVal').textContent=RESIDENTS.length+'/'+MAX_RESIDENTS;
  if(sheetView==='visits')renderVisits();
 }
-function enqueueVisitor(rare){
- visitQueue.push(newVisitor(rare));
+function enqueueVisitor(weights){
+ visitQueue.push(newVisitor(weights));
  lastRefused=null;
  if(visitQueue.length===VISIT_LIMIT)nextVisit=0;
 }
@@ -7665,18 +7699,18 @@ function decideVisit(v,accept){
  if(!nextVisit)nextVisit=Date.now()+VISIT_INTERVAL_MS;
  refreshVisit();saveGame();
 }
-function buyInvite(){
- if(currency.diamond<INVITE_PRICE)return toast('다이아가 부족합니다');
- currency.diamond-=INVITE_PRICE;
- inviteTickets++;
+function buySummon(t){
+ if(currency.diamond<t.price)return toast('다이아가 부족합니다');
+ currency.diamond-=t.price;
+ summonTickets[t.key]++;
  updateHud();saveGame();renderShop();
 }
-function useInvite(){
+function useSummon(t){
  checkVisit();
  if(visitQueue.length>=VISIT_LIMIT)return toast('대기열이 가득 찼습니다 (10/10)');
- if(!inviteTickets)return toast('초대권이 없습니다');
- enqueueVisitor(true);
- inviteTickets--;
+ if(!summonTickets[t.key])return toast('소환권이 없습니다');
+ enqueueVisitor(t.weights);
+ summonTickets[t.key]--;
  refreshVisit();saveGame();
 }
 function buyTriple(){
@@ -8459,9 +8493,12 @@ function renderShop(){
  showSheet('<div class="sheetHead"><span class="sheetTitle">상점</span>'+
   '<span class="shopBalance"><span class="ico diamond"></span>보유 다이아 '+fmt(currency.diamond)+'</span>'+
   '<button class="closeBtn" id="sheetClose" aria-label="닫기">✕</button></div>'+
-  '<button class="shopStarter" id="buyInvite"><span class="grow"><span class="shopName">레어 이상 주민 초대권</span>'+
-  '<span class="shopDesc" style="display:block">보유 '+inviteTickets+'장 · 새 주민 창에서 사용</span></span>'+
-  '<span class="shopPrice">다이아 '+INVITE_PRICE+'</span></button>'+
+  SUMMON_TICKETS.map(function(t){
+   return '<button class="shopStarter buySummon" style="border-left:4px solid '+RARITY_STYLE[t.key].rc+'">'+
+    '<span class="grow"><span class="shopName">'+t.name+'</span>'+
+    '<span class="shopDesc" style="display:block">보유 '+summonTickets[t.key]+'장 · 새 주민 창에서 사용</span></span>'+
+    '<span class="shopPrice">다이아 '+t.price+'</span></button>';
+  }).join('')+
   '<button class="shopStarter" id="buyTriple"'+(tripleUnlocked?' disabled':'')+'><span class="grow"><span class="shopName">3배속 해금</span>'+
   '<span class="shopDesc" style="display:block">영구 해금 · 1 → 2 → 3배속</span></span>'+
   '<span class="shopPrice">'+(tripleUnlocked?'보유':'다이아 '+SPEED_PRICE)+'</span></button>'+
@@ -8480,7 +8517,9 @@ function renderShop(){
   '<p class="shopNote" id="shopNote">결제 연동 전이라 표시 가격은 상품 안내용이며, 실제 청구는 일어나지 않습니다.</p>',
   'shop','shop');
  $('#buyTriple').onclick=buyTriple;
- $('#buyInvite').onclick=buyInvite;
+ sheet.querySelectorAll('.buySummon').forEach(function(btn,i){
+  btn.onclick=function(){buySummon(SUMMON_TICKETS[i])};
+ });
  stopSyncTimer(); /* 상점 창은 실시간 동기화가 필요 없다 */
  sheet.querySelectorAll('[data-buy]').forEach(function(b){b.onclick=function(){
   var note=$('#shopNote');
@@ -8840,7 +8879,6 @@ function loadHeroSheet(key,priority){
  st.img.fetchPriority=priority||'auto';
  var done=function(){
   if(st.loaded)return;st.loaded=true;
-  if(visitorBody&&visitorBody.pendingKey===key)applyHeroSheet(visitorBody,'idle',key);
   heroes.forEach(function(h){
    if(h.pendingKey===key&&h.pendingMotion)
     applyHeroSheet(h,h.pendingMotion,key);
@@ -11973,7 +12011,7 @@ function snapshotGame(minimal){
   globalDiff:globalDiff,globalDiffStage:globalDiffStage,unlockedDiff:unlockedDiff,
   statueOf:Object.assign({},statueOf),
   cooldownUntil:minimal?{}:Object.assign({},cooldownUntil),
-  rosterVersion:1,inviteTickets:inviteTickets,tripleUnlocked:tripleUnlocked,
+  rosterVersion:1,summonTickets:summonTickets,tripleUnlocked:tripleUnlocked,
   speed:GAME_SPEED===SPEED_TRIPLE?'triple':GAME_SPEED===SPEED_FAST?'fast':'normal',
   graphics:gfxMode, /* 그래픽 최저/보통/고품질 (그늘이 직접) */
   cam:minimal?null:{x:Math.round(cam.x),y:Math.round(cam.y),s:cam.s,up:1},
@@ -12053,7 +12091,7 @@ function applySaveData(data){
   var legacy=!Array.isArray(data.visit.queue);
   visitQueue=(legacy?[data.visit.candidate]:data.visit.queue).filter(validVisitor).slice(0,VISIT_LIMIT);
   visitQueue.forEach(function(v){
-   v.rebirth=saveClamp(Math.round(v.rebirth),joinRebirth(),0,REBIRTH_MAX);
+   v.rebirth=saveClamp(Math.round(v.rebirth),0,0,REBIRTH_MAX);
   });
   lastRefused=validVisitor(data.visit.refused)?data.visit.refused:null;
   // 단일 후보 저장의 next는 이미 도착한 후보의 과거 시각이다.
@@ -12114,7 +12152,7 @@ function applySaveData(data){
    var until=+data.cooldownUntil[id];
    if(isFinite(until)&&until>Date.now())cooldownUntil[id]=until;});
  tripleUnlocked=data.tripleUnlocked===true;
- inviteTickets=Number.isSafeInteger(data.inviteTickets)?Math.max(0,data.inviteTickets):0;
+ summonTickets=readSummonTickets(data);
  if(tripleUnlocked&&data.speed==='triple')GAME_SPEED=SPEED_TRIPLE;
  else if(data.speed==='fast')GAME_SPEED=SPEED_FAST;
  else if(data.speed==='normal')GAME_SPEED=SPEED_NORMAL;
