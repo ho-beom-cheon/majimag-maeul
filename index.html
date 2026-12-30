@@ -8879,7 +8879,7 @@ function inventoryHtml(r){
   (se?esc(matName(se.id))+' \u00d7 '+se.count.toLocaleString('ko-KR'):'빈 칸')+
   '</span><span class="kinds">'+inv.length+'/'+INV_MAX_KINDS+'종</span></div>'+
   '<div class="invCurrency">'+
-  '<div class="panelItem"><span class="ico gold"></span><div class="t1">골드 '+fmt(currency.gold)+'</div></div>'+
+  '<div class="panelItem"><span class="ico gold"></span><div class="t1">주민 골드 '+fmt(residentGoods(r).gold)+'</div></div>'+
   '<div class="panelItem"><span class="ico crystal"></span><div class="t1">크리스탈 '+fmt(currency.crystal)+'</div></div></div>';
 }
 function bindInventoryCells(r){
@@ -8895,7 +8895,7 @@ function bindInventoryCells(r){
 }
 function inventorySig(r){
  return ensureInventory(r).map(function(e){return e.id+':'+e.count}).join(',')+
-  '|'+currency.gold+'|'+currency.crystal;
+  '|'+residentGoods(r).gold+'|'+currency.crystal;
 }
 /* 기본 정보 2열 8칸: [키, 이름, 표시값]. 실시간 갱신도 이 표를 다시 읽는다 */
 function statRows(r){
