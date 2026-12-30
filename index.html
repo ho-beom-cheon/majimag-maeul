@@ -2814,6 +2814,18 @@ var BRANCH_SKILLS={
   pack:'iron_fist_combo',mode:'multi',frames:30,ms:1050,frameMs:35,
   targetFrames:10,
   events:[[280,'impact'],[490,'impact'],[700,'impact']]}};
+/* 1차 전직 스킬 몸체 PixelLab 교체 (작업자: 그늘이 직접): 완료 갈래만 */
+BRANCH_SKILLS['arcanist'].bodyKey='arcanist-skill';BRANCH_SKILLS['arcanist'].bodyFd=[71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 70, 70, 70, 70, 70, 70, 70];
+BRANCH_SKILLS['assassin'].bodyKey='assassin-skill';BRANCH_SKILLS['assassin'].bodyFd=[53, 53, 53, 53, 53, 53, 53, 53, 52, 52, 52, 52, 52, 52, 52, 52];
+BRANCH_SKILLS['elementalist'].bodyKey='elementalist-skill';BRANCH_SKILLS['elementalist'].bodyFd=[71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 70, 70, 70, 70, 70, 70, 70];
+BRANCH_SKILLS['fighter'].bodyKey='fighter-skill';BRANCH_SKILLS['fighter'].bodyFd=[70, 70, 70, 70, 70, 70, 70, 70, 70, 70, 70, 70, 70, 70, 70, 70];
+BRANCH_SKILLS['frenzy-warrior'].bodyKey='frenzy-warrior-skill';BRANCH_SKILLS['frenzy-warrior'].bodyFd=[75, 75, 75, 75, 75, 75, 75, 75, 75, 75, 75, 75, 75, 75, 75, 75];
+BRANCH_SKILLS['monk'].bodyKey='monk-skill';BRANCH_SKILLS['monk'].bodyFd=[62, 62, 62, 62, 62, 62, 62, 62, 62, 62, 62, 62, 62, 61, 61, 61, 61];
+BRANCH_SKILLS['paladin'].bodyKey='paladin-skill';BRANCH_SKILLS['paladin'].bodyFd=[70, 70, 70, 70, 70, 70, 70, 70, 70, 70, 70, 70, 70, 70, 70, 70];
+BRANCH_SKILLS['priest'].bodyKey='priest-skill';BRANCH_SKILLS['priest'].bodyFd=[71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 70, 70, 70, 70, 70, 70, 70];
+BRANCH_SKILLS['ranger'].bodyKey='ranger-skill';BRANCH_SKILLS['ranger'].bodyFd=[70, 70, 70, 70, 70, 70, 70, 70, 70, 70, 70, 70, 70, 70, 70, 70];
+BRANCH_SKILLS['sniper'].bodyKey='sniper-skill';BRANCH_SKILLS['sniper'].bodyFd=[75, 75, 75, 75, 75, 75, 75, 75, 75, 75, 75, 75, 75, 75, 75, 75];
+BRANCH_SKILLS['thief'].bodyKey='thief-skill';BRANCH_SKILLS['thief'].bodyFd=[65, 65, 65, 65, 65, 65, 65, 65, 65, 65, 65, 65, 65, 65, 65, 65];
 function branchSkillOf(r){
  var b=branchDef(r);
  if(b)return BRANCH_SKILLS[b.id];
@@ -8665,10 +8677,15 @@ var ADV_WALK_FRAMES=uniformFrames(42,20);
    합 700ms, f7 베기가 타격 시점 360ms에 시작한다 */
 var DARK_KNIGHT_ATTACK_FRAMES=
  [45,50,50,55,55,55,50,45,40,40,35,25,25,25,30,35,40];
+/* 전직 공격·스킬 PixelLab 프레임 시간표 (작업자: 그늘이 직접): 완료 54갈래만,
+   공격 합 700ms, 2차 액티브 합 900ms, 3차 궁극기 합 1440ms 유지 */
+var ADV_ATTACK_FRAMES={"absolute-zero": [42, 42, 42, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41], "arcanist": [42, 42, 42, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41], "arena-king": [59, 59, 59, 59, 58, 58, 58, 58, 58, 58, 58, 58], "armor-piercer": [44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 43, 43, 43, 43], "assassin": [44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 43, 43, 43, 43], "barbarian": [59, 59, 59, 59, 58, 58, 58, 58, 58, 58, 58, 58], "beast-heart": [59, 59, 59, 59, 58, 58, 58, 58, 58, 58, 58, 58], "beast-tamer": [44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 43, 43, 43, 43], "blesser": [42, 42, 42, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41], "blood-knight": [44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 43, 43, 43, 43], "blood-tyrant": [59, 59, 59, 59, 58, 58, 58, 58, 58, 58, 58, 58], "crossbowman": [44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 43, 43, 43, 43], "death-knight": [44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 43, 43, 43, 43], "destroyer": [59, 59, 59, 59, 58, 58, 58, 58, 58, 58, 58, 58], "earthbreaker": [59, 59, 59, 59, 58, 58, 58, 58, 58, 58, 58, 58], "elementalist": [42, 42, 42, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41], "exorcist": [42, 42, 42, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41], "farsight": [44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 43, 43, 43, 43], "fighter": [59, 59, 59, 59, 58, 58, 58, 58, 58, 58, 58, 58], "fire-mage": [42, 42, 42, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41], "forest-guardian": [44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 43, 43, 43, 43], "formless-blade": [44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 43, 43, 43, 43], "frenzy-warrior": [59, 59, 59, 59, 58, 58, 58, 58, 58, 58, 58, 58], "giant-wrath": [59, 59, 59, 59, 58, 58, 58, 58, 58, 58, 58, 58], "gladiator": [59, 59, 59, 59, 58, 58, 58, 58, 58, 58, 58, 58], "healer": [42, 42, 42, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41], "ice-mage": [42, 42, 42, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41], "inquisitor": [44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 43, 43, 43, 43], "light-guardian": [44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 43, 43, 43, 43], "magma-lord": [42, 42, 42, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41], "marksman": [44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 43, 43, 43, 43], "martial-artist": [42, 42, 42, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41], "monk": [44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 43, 43, 43, 43], "nature-avatar": [44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 43, 43, 43, 43], "night-lord": [44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 43, 43, 43, 43], "one-shot": [44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 43, 43, 43, 43], "paladin": [44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 43, 43, 43, 43], "poisoner": [44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 43, 43, 43, 43], "priest": [42, 42, 42, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41], "ranger": [44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 43, 43, 43, 43], "repeater-ace": [44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 43, 43, 43, 43], "shadow-assassin": [44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 43, 43, 43, 43], "slayer": [59, 59, 59, 59, 58, 58, 58, 58, 58, 58, 58, 58], "sniper": [44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 43, 43, 43, 43], "space-mage": [42, 42, 42, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41], "sun-avatar": [42, 42, 42, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41], "thief": [44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 43, 43, 43, 43], "time-mage": [42, 42, 42, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41], "trapper": [44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 43, 43, 43, 43], "tribe-chief": [59, 59, 59, 59, 58, 58, 58, 58, 58, 58, 58, 58], "veteran-champion": [59, 59, 59, 59, 58, 58, 58, 58, 58, 58, 58, 58], "war-scourge": [59, 59, 59, 59, 58, 58, 58, 58, 58, 58, 58, 58], "winter-queen": [42, 42, 42, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41]};
+var ADV_FX_FRAMES={"absolute-zero": [17, 84.71], "arena-king": [16, 90.0], "armor-piercer": [16, 90.0], "barbarian": [16, 56.25], "beast-heart": [16, 90.0], "beast-tamer": [16, 56.25], "blesser": [17, 52.94], "blood-knight": [16, 56.25], "blood-tyrant": [16, 90.0], "crossbowman": [16, 56.25], "death-knight": [16, 56.25], "destroyer": [16, 56.25], "earthbreaker": [16, 90.0], "exorcist": [17, 52.94], "farsight": [16, 90.0], "fire-mage": [17, 52.94], "forest-guardian": [16, 56.25], "giant-wrath": [16, 90.0], "gladiator": [16, 56.25], "healer": [17, 52.94], "ice-mage": [17, 52.94], "inquisitor": [16, 56.25], "light-guardian": [16, 56.25], "magma-lord": [17, 84.71], "marksman": [16, 56.25], "martial-artist": [15, 60.0], "night-lord": [20, 72.0], "one-shot": [16, 90.0], "poisoner": [16, 56.25], "repeater-ace": [16, 90.0], "shadow-assassin": [16, 56.25], "slayer": [16, 56.25], "space-mage": [17, 52.94], "sun-avatar": [17, 84.71], "time-mage": [17, 52.94], "treasure-hunter": [16, 56.25], "tribe-chief": [16, 90.0], "veteran-champion": [16, 90.0], "war-scourge": [16, 90.0]};
 function heroFramesFor(h,name){
  if(name==='attack'&&h&&h.resident){
   var a=currentClassDef(h.resident);
   if(a&&a.id==='dark-knight')return DARK_KNIGHT_ATTACK_FRAMES;
+  if(a&&ADV_ATTACK_FRAMES[a.id])return ADV_ATTACK_FRAMES[a.id];
  }
  if(name==='walk'&&h&&h.resident){
   var b=currentClassDef(h.resident);
@@ -8687,7 +8704,9 @@ function playAdvFx(h,kind,classId){
  if(kind==='ultimate'&&b.stage!==3)return;
  var key=b.id+'-'+kind;
  loadHeroSheet(key,'high');
- h.advFx={key:key,t:0,frames:kind==='passive'?20:32,frameMs:45};
+ var fxF=ADV_FX_FRAMES[b.id];
+ h.advFx={key:key,t:0,frames:fxF?fxF[0]:(kind==='passive'?20:32),
+  frameMs:fxF?fxF[1]:45};
 }
 function heroSheetSrc(key){
  var name=key.slice(key.lastIndexOf('-')+1);
