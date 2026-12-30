@@ -1764,6 +1764,22 @@ PADS.forEach(function(p,i){
  PAD_PAIR[p.r*64+p.c]=(i%2?i-1:i+1);
 });
 var PAD_CELLS=PADS.map(function(p){return[p.r,p.c]});
+/* 마을 꾸미기 v2 (작업자: 그늘이 직접): 울타리 안쪽 빈 공간 가장자리에
+   배치해 다리·워프(21,41·41,41)·중앙 십자 길을 막지 않는다.
+   [r,c,파일,표시폭] — 건물과 겹치면 그리지 않고, 걷기만 막는다
+   (지어진 건물은 절대 옮기지 않는다) */
+var DECORATIONS=[
+ [21,23,'flower_planter',96],[21,25,'bench',84],[21,27,'iron_lamp',44],
+ [21,35,'flag',72],[21,37,'banner',92],[21,39,'stone_bollard',42],
+ [23,21,'hedge',104],[25,21,'garden_tree',118],[27,21,'flowerbed',100],
+ [35,21,'market_stall',128],[37,21,'cart',124],[39,21,'barrel',38],
+ [41,23,'crate',46],[41,25,'display_rack',90],[41,27,'outdoor_table',114],
+ [41,35,'torch',40],[41,37,'flowerbed_curb',94],[41,39,'stone_arch',140],
+ [23,41,'magic_lamp',48],[25,41,'monument',76],[27,41,'hero_statue',82],
+ [35,41,'well',96],[37,41,'gazebo',162],
+ [23,23,'fountain',168],[39,39,'market_tent',150]];
+var DECOR_CELLS={};
+DECORATIONS.forEach(function(d){DECOR_CELLS[d[0]*64+d[1]]=1});
 /* 레이드 아레나 (작업자: 그늘이 직접): 마을 남서쪽 다리 하나로만 이어진
    어두운 석재 바닥이 레이드 구역이다. 네 방향 중 사냥터와 이어지지
    않았던 남서쪽 다리가 레이드 다리이고, 다른 연결(패드 포함)은 없다.
@@ -1827,6 +1843,7 @@ function cellInPlacedFoot(r,c,p){
 }
 function cellWalkable(r,c){
  if(cellBlocked(r,c))return false;
+ if(typeof DECOR_CELLS!=='undefined'&&DECOR_CELLS[r*64+c])return false;
  for(var i=0;i<STATUES.length;i++)if(STATUES[i].r===r&&STATUES[i].c===c)return false;
  /* 배치된 건물은 받침 안에 중심이 들어온 칸만 통과 금지다 */
  for(var j=0;j<placed.length;j++)if(cellInPlacedFoot(r,c,placed[j]))return false;
@@ -2531,11 +2548,15 @@ var BUILDINGS=[['village-hall','마을회관'],['material-shop','재료상점'],
    충돌 타원 rx=footprint폭/2×0.92, ry=rx/2도 받침에 비례한다.
    half=footprint 반폭을 칸 단위로 바꾼 값(연속 칸 좌표계의 정사각형 반변).
    앵커는 512 스프라이트 anchor(256,440) 기준 그대로다(drawBuildingSprite) */
-var BUILDING_W={'village-hall':235,'inn':235,'arena':256,'training-ground':249,
- 'restaurant':222,'forge':222,'tavern':222,'class-change':222,
- 'resurrection-fountain':195,'material-shop':215,'hospital':215,
- 'weapon-shop':215,'armor-shop':215,'accessory-shop':202,'potion-shop':202,
- 'notice-board':154};
+/* 마을 건물 v2 에셋 교체 (작업자: 그늘이 직접): 신규 15종으로 바꾸고
+   크기를 두 단계(약 1.32배) 키웠다. 출입문이 캐릭터 67px와 자연스럽게
+   맞는 크기다. 마을회관은 팩에 없어 기존 외형 유지, 크기만 같이 키웠다.
+   단일 시점 에셋이라 방향은 좌우 반전으로 구분한다 */
+var BUILDING_W={'village-hall':310,'inn':310,'arena':338,'training-ground':329,
+ 'restaurant':293,'forge':293,'tavern':293,'class-change':293,
+ 'resurrection-fountain':257,'material-shop':284,'hospital':284,
+ 'weapon-shop':284,'armor-shop':284,'accessory-shop':267,'potion-shop':267,
+ 'notice-board':203};
 /* dir: 0 se · 1 sw · 2 nw · 3 ne. 게시판은 가로로 긴 판이라 footprint가
    직사각형이다 — se/nw를 볼 때는 긴 축이 c축(북동-남서), sw/ne를 볼 때는
    r축(북서-남동)이라 회전하면 halfR/halfC가 서로 교환된다. 두 기둥이
@@ -2547,8 +2568,8 @@ function buildingFoot(id,dir){
  var w=BUILDING_W[id]||180,footW=w*(BUILDING_BASE_RATIO[id]||.62),
      half=footW/(256*MAP_SCALE),halfR=half,halfC=half;
  if(id==='notice-board'){
-  if(dir===1||dir===3){halfR=.46/MAP_SCALE;halfC=.18/MAP_SCALE}
-  else{halfR=.18/MAP_SCALE;halfC=.46/MAP_SCALE}
+  if(dir===1||dir===3){halfR=.61/MAP_SCALE;halfC=.24/MAP_SCALE}
+  else{halfR=.24/MAP_SCALE;halfC=.61/MAP_SCALE}
   footW=128*MAP_SCALE*(halfR+halfC);half=footW/(256*MAP_SCALE);
  }
  return{w:w,footW:footW,footH:footW/2,rx:footW/2*.92,ry:footW/4*.92,
@@ -4927,6 +4948,18 @@ function renderWorld(now){
    /* kind 0 마을 아틀라스(256 셀)·kind 1 사냥터 아틀라스(192 셀) 공통:
       원하는 mip 단계가 아직 안 왔으면 거친 단계로 먼저 그린다.
       아틀라스는 위에서 종류별로 한 번만 골라 둔 것을 쓴다 */
+   if(obj.kind===2){
+    var covered=false;
+    for(var pi=0;pi<placed.length;pi++)if(cellInPlacedFoot(obj.cell[0],obj.cell[1],placed[pi])){covered=true;break}
+    if(!covered){
+     var dim=buildingSprite(obj.src,obj.dw).img;
+     if(dim.complete&&dim.naturalWidth){
+      var dh2=obj.dw*dim.naturalHeight/dim.naturalWidth;
+      gtx.drawImage(dim,obj.x,obj.footY-dh2,obj.dw,dh2);drawn++;
+     }
+    }
+    continue;
+   }
    var cell=obj.kind?192:256;
    var batlas=atlasByKind[obj.kind],bof=atlasFByKind[obj.kind];
    if(batlas){
@@ -9917,6 +9950,12 @@ function createMapObjects(){
     가로 열(1024px)별로도 나눠 두어, 화면과 겹치는 열의 오브젝트만
     순회한다 (작업자: 그늘이 직접) — 예전에는 y 범위가 겹치는 전체
     오브젝트를 매 프레임 훑어 x 밖인 것까지 검사했다 */
+ DECORATIONS.forEach(function(d){
+  var xy=cellXY(d[0],d[1]),dw=d[3]*MAP_SCALE;
+  staticObjects.push({x:xy[0]-dw/2,y:xy[1]+16*MAP_SCALE-dw,ax:0,ay:0,
+   footY:xy[1]+16*MAP_SCALE,w:dw,h:dw,dw:dw,dh:dw,kind:2,
+   src:'assets/decorations/'+d[2]+'.webp',cell:[d[0],d[1]]});
+ });
  staticObjects.sort(function(a,b){return a.footY-b.footY});
  staticCols=[];
  staticObjects.forEach(function(o){
