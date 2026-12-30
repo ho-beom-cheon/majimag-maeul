@@ -2224,13 +2224,13 @@ var HUNT_CYCLE=['forest','deep_forest','frost','lava','demon']; /* 사냥터 목
    희귀 재료 확정, 레이드 보스는 고유 재료 2종 확정이다. 연결 표는
    8단계 전부 있고 쉬움~헬3 몬스터·보스가 모두 등장한다. 재료는 막타를 친 주민의 6x6 인벤토리에 스택으로 쌓이고
    통합 저장에 포함돼 새로고침·빌드 반영 후에도 유지된다 */
-var MATERIALS={"easy_reinforcement_stone":["거친 강화석",0],"easy_ore":["구리",1],"easy_leather":["거친 가죽",2],"easy_wood":["일반 목재",3],"easy_bone":["작은 뼈",4],"easy_cloth":["거친 천",5],"easy_essence":["하급 마력 정수",6],"easy_gem":["석영",7],"normal_reinforcement_stone":["단단한 강화석",8],"normal_ore":["철",9],"normal_leather":["질긴 가죽",10],"normal_wood":["단단한 목재",11],"normal_bone":["단단한 뼈",12],"normal_cloth":["린넨 천",13],"normal_essence":["마력 정수",14],"normal_gem":["수정",15],"hard_reinforcement_stone":["정제된 강화석",16],"hard_ore":["강철",17],"hard_leather":["두꺼운 가죽",18],"hard_wood":["고목 목재",19],"hard_bone":["마수 뼈",20],"hard_cloth":["비단",21],"hard_essence":["상급 마력 정수",22],"hard_gem":["자수정",23],"very_hard_reinforcement_stone":["고대의 강화석",24],"very_hard_ore":["은",25],"very_hard_leather":["마수 가죽",26],"very_hard_wood":["정령목",27],"very_hard_bone":["고대 마수 뼈",28],"very_hard_cloth":["마법 비단",29],"very_hard_essence":["고대 정수",30],"very_hard_gem":["루비",31],"extreme_reinforcement_stone":["태고의 강화석",32],"extreme_ore":["미스릴",33],"extreme_leather":["고룡 가죽",34],"extreme_wood":["세계수 목재",35],"extreme_bone":["용뼈",36],"extreme_cloth":["정령 비단",37],"extreme_essence":["태고의 정수",38],"extreme_gem":["다이아몬드",39],"extreme2_reinforcement_stone":["원초의 강화석",32],"extreme2_ore":["심연 미스릴",33],"extreme2_leather":["원초 고룡 가죽",34],"extreme2_wood":["세계수 심재",35],"extreme2_bone":["원초 용뼈",36],"extreme2_cloth":["원초 정령 비단",37],"extreme2_essence":["원초의 정수",38],"extreme2_gem":["블랙 다이아몬드",39],"hell1_reinforcement_stone":["용암 강화석",40],"hell1_ore":["아다만타이트",41],"hell1_leather":["화염룡 가죽",42],"hell1_wood":["잿빛 화산목",43],"hell1_bone":["화염 마수 뼈",44],"hell1_cloth":["불꽃 비단",45],"hell1_essence":["용암 정수",46],"hell1_gem":["홍염석",47],"hell2_reinforcement_stone":["공허 강화석",48],"hell2_ore":["오리하르콘",49],"hell2_leather":["그림자 마수 가죽",50],"hell2_wood":["밤그늘목",51],"hell2_bone":["망령 뼈",52],"hell2_cloth":["그림자 비단",53],"hell2_essence":["공허 정수",54],"hell2_gem":["성운석",55],"hell3_reinforcement_stone":["창세 강화석",56],"hell3_ore":["별철",57],"hell3_leather":["태초룡 가죽",58],"hell3_wood":["별빛 고목",59],"hell3_bone":["고신 뼈",60],"hell3_cloth":["별빛 비단",61],"hell3_essence":["창세 정수",62],"hell3_gem":["별의 심장",63],"wolf_fang":["늑대 송곳니",64],"boar_meat":["멧돼지 고기",65],"herb":["약초",66],"bandit_pouch":["산적 주머니",67],"alpha_fang":["우두머리 송곳니",68],"ancient_bark":["고목 껍질",69],"saber_claw":["검치호 발톱",70],"forest_essence":["숲의 정수",71],"venom_sac":["독낭",72],"ancient_sap":["고대 수액",73],"world_tree_sap":["세계수 수액",74],"frost_crystal":["서리 결정",75],"yeti_fur":["설인 털",76],"skeleton_bone":["해골 뼈",77],"ice_ore":["얼음 광석",78],"cold_essence":["냉기 정수",79],"frost_heart":["서리 심장",80],"fire_essence":["화염 정수",81],"lava_scale":["용암 비늘",82],"obsidian":["흑요석",83],"demon_horn_fragment":["마족 뿔 조각",84],"ember_ore":["불씨 광석",85],"fire_heart":["화염 심장",86],"dark_crystal":["어둠 결정",87],"demon_blood":["마족의 피",88],"shadow_leather":["그림자 가죽",89],"wraith_soul_shard":["망령 영혼 조각",90],"black_metal_fragment":["검은 금속 조각",91],"abyss_crystal":["심연 결정",92],"seal_chain":["봉인 사슬",93],"warden_core":["파수꾼의 핵",94],"fallen_feather":["타락한 날개깃",95],"guard_sword_fragment":["근위 검 조각",96],"broken_shield_fragment":["무너진 방패 파편",97],"commander_signet":["기사단장 인장",98],"melted_crown":["녹은 왕관",99],"abyss_king_heart":["심연 왕의 심장",100],"elder_dragon_scale":["고룡 비늘",101],"dragon_heart":["용의 심장",102],"hell_horn":["지옥 뿔",103],"lord_blood":["군주의 피",104],"black_wing":["검은 날개",105],"abyss_core":["심연의 핵",106],"broken_golden_halo":["깨진 황금 후광 조각",107],"apocalypse_core":["종말의 핵",108]};
+var MATERIALS={"easy_reinforcement_stone":["거친 강화석",0],"easy_ore":["구리",1],"easy_leather":["거친 가죽",2],"easy_wood":["일반 목재",3],"easy_bone":["작은 뼈",4],"easy_cloth":["거친 천",5],"easy_essence":["하급 마력 정수",6],"easy_gem":["석영",7],"normal_reinforcement_stone":["단단한 강화석",8],"normal_ore":["철",9],"normal_leather":["질긴 가죽",10],"normal_wood":["단단한 목재",11],"normal_bone":["단단한 뼈",12],"normal_cloth":["린넨 천",13],"normal_essence":["마력 정수",14],"normal_gem":["수정",15],"hard_reinforcement_stone":["정제된 강화석",16],"hard_ore":["강철",17],"hard_leather":["두꺼운 가죽",18],"hard_wood":["고목 목재",19],"hard_bone":["마수 뼈",20],"hard_cloth":["비단",21],"hard_essence":["상급 마력 정수",22],"hard_gem":["자수정",23],"very_hard_reinforcement_stone":["고대의 강화석",24],"very_hard_ore":["은",25],"very_hard_leather":["마수 가죽",26],"very_hard_wood":["정령목",27],"very_hard_bone":["고대 마수 뼈",28],"very_hard_cloth":["마법 비단",29],"very_hard_essence":["고대 정수",30],"very_hard_gem":["루비",31],"extreme_reinforcement_stone":["태고의 강화석",32],"extreme_ore":["미스릴",33],"extreme_leather":["고룡 가죽",34],"extreme_wood":["세계수 목재",35],"extreme_bone":["용뼈",36],"extreme_cloth":["정령 비단",37],"extreme_essence":["태고의 정수",38],"extreme_gem":["다이아몬드",39],"extreme2_reinforcement_stone":["원초의 강화석",32],"extreme2_ore":["심연 미스릴",33],"extreme2_leather":["원초 고룡 가죽",34],"extreme2_wood":["세계수 심재",35],"extreme2_bone":["원초 용뼈",36],"extreme2_cloth":["원초 정령 비단",37],"extreme2_essence":["원초의 정수",38],"extreme2_gem":["블랙 다이아몬드",39],"hell1_reinforcement_stone":["용암 강화석",40],"hell1_ore":["아다만타이트",41],"hell1_leather":["화염룡 가죽",42],"hell1_wood":["잿빛 화산목",43],"hell1_bone":["화염 마수 뼈",44],"hell1_cloth":["불꽃 비단",45],"hell1_essence":["용암 정수",46],"hell1_gem":["홍염석",47],"hell2_reinforcement_stone":["공허 강화석",48],"hell2_ore":["오리하르콘",49],"hell2_leather":["그림자 마수 가죽",50],"hell2_wood":["밤그늘목",51],"hell2_bone":["망령 뼈",52],"hell2_cloth":["그림자 비단",53],"hell2_essence":["공허 정수",54],"hell2_gem":["성운석",55],"hell3_reinforcement_stone":["창세 강화석",56],"hell3_ore":["별철",57],"hell3_leather":["태초룡 가죽",58],"hell3_wood":["별빛 고목",59],"hell3_bone":["고신 뼈",60],"hell3_cloth":["별빛 비단",61],"hell3_essence":["창세 정수",62],"hell3_gem":["별의 심장",63],"wolf_fang":["늑대 송곳니",64],"boar_meat":["멧돼지 고기",65],"herb":["약초",66],"bandit_pouch":["산적 주머니",67],"alpha_fang":["우두머리 송곳니",68],"ancient_bark":["고목 껍질",69],"saber_claw":["검치호 발톱",70],"forest_essence":["숲의 정수",71],"venom_sac":["독낭",72],"ancient_sap":["고대 수액",73],"world_tree_sap":["세계수 수액",74],"frost_crystal":["서리 결정",75],"yeti_fur":["설인 털",76],"skeleton_bone":["해골 뼈",77],"ice_ore":["얼음 광석",78],"cold_essence":["냉기 정수",79],"frost_heart":["서리 심장",80],"fire_essence":["화염 정수",81],"lava_scale":["용암 비늘",82],"obsidian":["흑요석",83],"demon_horn_fragment":["마족 뿔 조각",84],"ember_ore":["불씨 광석",85],"fire_heart":["화염 심장",86],"dark_crystal":["어둠 결정",87],"demon_blood":["마족의 피",88],"shadow_leather":["그림자 가죽",89],"wraith_soul_shard":["망령 영혼 조각",90],"black_metal_fragment":["검은 금속 조각",91],"abyss_crystal":["심연 결정",92],"seal_chain":["봉인 사슬",93],"warden_core":["파수꾼의 핵",94],"fallen_feather":["타락한 날개깃",95],"guard_sword_fragment":["근위 검 조각",96],"broken_shield_fragment":["무너진 방패 파편",97],"commander_signet":["기사단장 인장",98],"melted_crown":["녹은 왕관",99],"abyss_king_heart":["심연 왕의 심장",100],"elder_dragon_scale":["고룡 비늘",101],"dragon_heart":["용의 심장",102],"azhar_scale":["아자르 비늘",101],"azhar_heart":["아자르의 심장",102],"hell_horn":["지옥 뿔",103],"lord_blood":["군주의 피",104],"black_wing":["검은 날개",105],"abyss_core":["심연의 핵",106],"broken_golden_halo":["깨진 황금 후광 조각",107],"apocalypse_core":["종말의 핵",108]};
 var MAT_DIFF_ID={'쉬움':'easy','보통':'normal','어려움':'hard','매우 어려움':'very_hard',
  '극한1':'extreme','극한2':'extreme2','헬1':'hell1','헬2':'hell2','헬3':'hell3'};
 var COMMON_MATS={"easy":["easy_reinforcement_stone","easy_ore","easy_leather","easy_wood","easy_bone","easy_cloth","easy_essence","easy_gem"],"normal":["normal_reinforcement_stone","normal_ore","normal_leather","normal_wood","normal_bone","normal_cloth","normal_essence","normal_gem"],"hard":["hard_reinforcement_stone","hard_ore","hard_leather","hard_wood","hard_bone","hard_cloth","hard_essence","hard_gem"],"very_hard":["very_hard_reinforcement_stone","very_hard_ore","very_hard_leather","very_hard_wood","very_hard_bone","very_hard_cloth","very_hard_essence","very_hard_gem"],"extreme":["extreme_reinforcement_stone","extreme_ore","extreme_leather","extreme_wood","extreme_bone","extreme_cloth","extreme_essence","extreme_gem"],"extreme2":["extreme2_reinforcement_stone","extreme2_ore","extreme2_leather","extreme2_wood","extreme2_bone","extreme2_cloth","extreme2_essence","extreme2_gem"],"hell1":["hell1_reinforcement_stone","hell1_ore","hell1_leather","hell1_wood","hell1_bone","hell1_cloth","hell1_essence","hell1_gem"],"hell2":["hell2_reinforcement_stone","hell2_ore","hell2_leather","hell2_wood","hell2_bone","hell2_cloth","hell2_essence","hell2_gem"],"hell3":["hell3_reinforcement_stone","hell3_ore","hell3_leather","hell3_wood","hell3_bone","hell3_cloth","hell3_essence","hell3_gem"]};
 var REGION_MATS={"forest":["normal_leather","wolf_fang","boar_meat","herb","bandit_pouch"],"deep_forest":["ancient_bark","saber_claw","forest_essence","venom_sac","ancient_sap"],"frost":["frost_crystal","yeti_fur","skeleton_bone","ice_ore","cold_essence"],"lava":["fire_essence","lava_scale","obsidian","demon_horn_fragment","ember_ore"],"demon":["dark_crystal","demon_blood","shadow_leather","wraith_soul_shard","black_metal_fragment"]};
 var REGION_RARE_MAT={"forest":"alpha_fang","deep_forest":"world_tree_sap","frost":"frost_heart","lava":"fire_heart","demon":"abyss_crystal"};
-var BOSS_MATS={"easy":["seal_chain","warden_core"],"normal":["fallen_feather","guard_sword_fragment"],"hard":["broken_shield_fragment","commander_signet"],"very_hard":["melted_crown","abyss_king_heart"],"extreme":["elder_dragon_scale","dragon_heart"],"extreme2":["elder_dragon_scale","dragon_heart"],"hell1":["hell_horn","lord_blood"],"hell2":["black_wing","abyss_core"],"hell3":["broken_golden_halo","apocalypse_core"]};
+var BOSS_MATS={"easy":["seal_chain","warden_core"],"normal":["fallen_feather","guard_sword_fragment"],"hard":["broken_shield_fragment","commander_signet"],"very_hard":["melted_crown","abyss_king_heart"],"extreme":["elder_dragon_scale","dragon_heart"],"extreme2":["azhar_scale","azhar_heart"],"hell1":["hell_horn","lord_blood"],"hell2":["black_wing","abyss_core"],"hell3":["broken_golden_halo","apocalypse_core"]};
 var INV_MAX_KINDS=36,invSelById={},dropFx=[];
 var matAtlasImg=new Image();matAtlasImg.src='assets/materials-atlas-128.webp';
 function matName(id){var d=MATERIALS[id];return d?d[0]:id}
@@ -3315,11 +3315,16 @@ function doRebirth(r){
  refreshVisit();
  return true;
 }
-/* 전직: 새 스킬은 여기서만 생긴다. 조건은 전직 탭에 표시돼 있던 범위
-   그대로 — 다음 단계 레벨(1차 Lv.20·2차 Lv.40·3차 Lv.60)과 전직소
-   건물. 단계마다 갈래 전용 스킬 1개(액티브→액티브→궁극기)를 습득하고, 전직
-   단계·스킬은 저장되며 환생해도 유지된다 */
+/* 전직: 새 스킬은 여기서만 생긴다. 조건은 다음 단계 레벨
+   (1차 Lv.20·2차 Lv.40·3차 Lv.60)과 전직소 건물, 그리고 열린
+   전체난이도다 — 1차는 극한2, 2차는 헬1, 3차는 헬2 난이도가
+   열려야 전직할 수 있다 (사용자 지시). 이미 전직한 주민은 그대로
+   유지되고, 다음 전직부터 이 조건을 적용한다. 단계마다 갈래 전용
+   스킬 1개(액티브→액티브→궁극기)를 습득하고, 전직 단계·스킬은
+   저장되며 환생해도 유지된다 */
 function advanceNeedLv(stage){return (stage+1)*20}
+var ADVANCE_REQ_DIFF_IDX=[5,6,7]; /* 1차 극한2·2차 헬1·3차 헬2 */
+function advanceReqDiff(stage){return DIFFS[ADVANCE_REQ_DIFF_IDX[stage]]}
 function advanceState(r){
  var stage=Math.max(0,Math.min(ADVANCE_MAX,r.stage||0));
  if(stage>=ADVANCE_MAX)return{btn:'전직 완료 (3/3)',disabled:true,reason:''};
@@ -3331,6 +3336,10 @@ function advanceState(r){
  else if(!validNextClassId(r,advBranchSel[r.id]))
   reasons.push((stage+1)+'차 전직 갈래를 먼저 선택하세요');
  if(r.lv<needLv)reasons.push('Lv.'+needLv+' 달성 시 전직 가능 · 지금 Lv.'+r.lv);
+ if(diffUnlockedIdx()<ADVANCE_REQ_DIFF_IDX[stage])
+  reasons.push(advanceReqDiff(stage)+' 난이도 개방 시 '+(stage+1)+
+   '차 전직 가능 · 지금 열린 난이도 '+DIFFS[diffUnlockedIdx()]+
+   ' · '+diffUnlockText(advanceReqDiff(stage)));
  if(!isBuilt('class-change'))reasons.push('전직소 건물을 지으면 전직할 수 있어요');
  return{btn:(stage+1)+'차 전직하기',disabled:reasons.length>0,
   reason:reasons.join(' · ')};
@@ -5945,8 +5954,10 @@ var SHOP_ITEMS={
  'class-change':mkItems('📜',
   ['1차 전직서','2차 전직서','3차 전직서','고급 전직서','전설 전직서'],
   [800,1800,3600,6500,12000],[1800,4200,8500,15500,28000],
-  ['1차 전직할 때 주민이 사서 사용','2차 전직할 때 주민이 사서 사용',
-   '3차 전직할 때 주민이 사서 사용','경험치 +20% · 공격력 +8% · 10분',
+  ['극한2 난이도 개방 후 1차 전직할 때 주민이 사서 사용',
+   '헬1 난이도 개방 후 2차 전직할 때 주민이 사서 사용',
+   '헬2 난이도 개방 후 3차 전직할 때 주민이 사서 사용',
+   '경험치 +20% · 공격력 +8% · 10분',
    '경험치 +35% · 공격력 +14% · 12분'],
   {expPct:[0,0,0,.20,.35],atk:[0,0,0,.08,.14],min:[0,0,0,10,12]}),
  'resurrection-fountain':mkItems('💎',
@@ -7929,7 +7940,7 @@ var PRODUCE_MATS={
  'inn':['@wood','@cloth','@leather'], /* 침대: 목재·천·가죽 */
  'training-ground':['@cloth','@wood','@ore'], /* 허수아비: 천·목재·광석 */
  'notice-board':['bandit_pouch','@cloth','ancient_bark'], /* 의뢰서: 산적 주머니·천·고목 껍질 */
- 'class-change':['alpha_fang','world_tree_sap','seal_chain'], /* 전직서: 아래 단계별 유니크 재료로 대체 */
+ 'class-change':['azhar_scale','azhar_heart','elder_dragon_scale'], /* 전직서: 아래 단계별 유니크 재료로 대체 */
  'arena':['wolf_fang','@bone','@ore'], /* 도전권: 송곳니·뼈·광석 */
  'resurrection-fountain':['wraith_soul_shard','@gem','@essence'], /* 부활석: 영혼 조각·보석·정수 */
  'forge':['@reinforcement_stone','@ore','@gem']}; /* 강화석: 강화석·광석·보석 */
@@ -7937,11 +7948,11 @@ var PRODUCE_DIFF_PRE=['easy','normal','hard','very_hard','extreme'];
 /* 전직서는 일반 재료가 아니라 네임드·레이드 유니크 재료로만 만든다
    (사용자 지시). 단계가 오를수록 더 깊은 네임드·레이드 재료를 쓴다 */
 var CLASS_CHANGE_MATS=[
- ['alpha_fang','world_tree_sap','seal_chain'], /* 1차: 숲·깊은숲 네임드, 쉬움 레이드 */
- ['frost_heart','fire_heart','warden_core'], /* 2차: 혹한·용암 네임드, 쉬움 레이드 핵 */
- ['abyss_crystal','fallen_feather','commander_signet'], /* 3차: 마계 네임드, 보통·어려움 레이드 */
- ['guard_sword_fragment','melted_crown','abyss_king_heart'], /* 고급: 보통·매우 어려움 레이드 */
- ['elder_dragon_scale','dragon_heart','apocalypse_core']]; /* 전설: 극한·헬3 레이드 */
+ ['azhar_scale','azhar_heart','elder_dragon_scale'], /* 1차(극한2부터): 극한2 레이드 아자르·극한1 레이드 */
+ ['hell_horn','lord_blood','dragon_heart'], /* 2차(헬1부터): 헬1 레이드 지옥 군주 */
+ ['black_wing','abyss_core','lord_blood'], /* 3차(헬2부터): 헬2 레이드 심연 대군주 */
+ ['broken_golden_halo','apocalypse_core','abyss_core'], /* 고급: 헬3·헬2 레이드 */
+ ['apocalypse_core','broken_golden_halo','black_wing']]; /* 전설: 헬3 레이드 */
 function produceMats(id,tier){
  if(id==='class-change')
   return CLASS_CHANGE_MATS[Math.min(4,tier)].map(function(mid){
@@ -8118,6 +8129,7 @@ function facilityExtraHtml(id){
    stage>=3?'전직 완료':(stage+1)+'차 전직',
    stage>=3?'궁극기까지 습득했어요':
     '필요 Lv.'+advanceNeedLv(stage)+' · 지금 Lv.'+sel.lv+
+    ' · '+advanceReqDiff(stage)+' 난이도 개방 필요'+
     ' · 주민 구매가 골드 '+
     fmt(scroll.price)+
     (st.reason?' · <span class="hallReason">'+esc(st.reason)+'</span>':'')+
@@ -9184,7 +9196,7 @@ function advancePanelHtml(r){
  var st=advanceState(r),next=stage<ADVANCE_MAX?advanceSkills(r)[stage]:null;
  var html='<h3>전직</h3><div class="stageFlow">'+stages.map(function(s,i){
    var label=i===0?'전직 전':i+'차 전직';
-   var state=i===stage?'현재':i<stage?'완료':'Lv.'+(i*20)+' 필요';
+   var state=i===stage?'현재':i<stage?'완료':'Lv.'+(i*20)+' · '+advanceReqDiff(i-1)+' 필요';
    return (i?'<span class="arrow">›</span>':'')+
     '<div class="stage'+(i===stage?' on':'')+'">'+esc(s)+
     '<small>'+label+' · '+state+'</small></div>'}).join('')+'</div>'+
@@ -9192,7 +9204,7 @@ function advancePanelHtml(r){
  if(next){
   html+='<p class="hint" id="advNextLine" style="margin:12px 2px 0">다음 전직 '+
    '<b>'+(stage+1)+'차 전직</b> · Lv.'+advanceNeedLv(stage)+' 필요 · '+
-   '전직소 건물 필요</p>'+
+   advanceReqDiff(stage)+' 난이도 개방 필요 · 전직소 건물 필요</p>'+
    '<div class="skillList">'+
    advanceSkillRowHtml(next,stage,(stage+1)+'차 전직 시 습득')+'</div>';
  }else{
@@ -15277,6 +15289,12 @@ function runAutotest(){
    (advanceState(r0).disabled?'disabled':'enabled')+' '+advanceState(r0).reason);
   placed.push({id:'class-change',name:'전직소',x:0,y:0,rx:46,ry:23,w:222,
    src:'assets/buildings/class-change-se.webp'});
+  /* 전직 난이도 조건(1차 극한2·2차 헬1·3차 헬2) 검증 후, 단계별
+     스킬 검증은 헬3 개방 상태로 가정해 진행하고 끝나면 되돌린다 */
+  out.push('advance diff-gate '+(advanceState(r0).disabled?'disabled':'enabled')+
+   ' '+advanceState(r0).reason);
+  var origDiffUnlockedIdx=diffUnlockedIdx;
+  diffUnlockedIdx=function(){return 8};
   var defStage0=residentStats(r0).def,hpStage0=residentHp(r0)[1];
   var advLog=[];
   advLog.push('no-branch '+(doAdvance(r0)?'ADVANCED':'blocked'));
@@ -15295,6 +15313,7 @@ function runAutotest(){
    ' def '+defStage0+'->'+residentStats(r0).def+
    ' hpMax '+hpStage0+'->'+residentHp(r0)[1]+
    ' next '+(advanceState(r0).disabled?'done':'open'));
+  diffUnlockedIdx=origDiffUnlockedIdx;
   placed.pop();
   /* 환생해도 전직 단계·스킬 유지 */
   r0.lv=100;r0.exp=0;
