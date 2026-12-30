@@ -2898,7 +2898,7 @@ function saveResidents(){
     stage:Math.max(0,Math.min(ADVANCE_MAX,r.stage||0)),
     branch:r.branch||null,branch2:r.branch2||null,branch3:r.branch3||null,
     assign:isAssignZone(r.assign)?r.assign:'village',
-    energy:Math.round(r.energy),
+    energy:Math.round(r.energy),hunger:r.hunger,
     equipPlus:r.equip?r.equip.map(function(e){return e.plus}):r.equipPlus,
     equipRarity:r.equip?r.equip.map(function(e){return e.rarity}):r.equipRarity,
     inventory:ensureInventory(r).map(function(e){return{id:e.id,count:e.count}})}});
@@ -2908,7 +2908,7 @@ function saveResidents(){
 }
 (function initResidentProgress(){
  RESIDENTS.forEach(function(r){
-  r.rebirth=0;
+  r.rebirth=0;r.energy=100;r.hunger=100;
   r.exp=Math.round(needExp(r.lv,0)*Math.max(0,Math.min(100,r.exp))/100);
  });
  try{
@@ -2928,6 +2928,7 @@ function saveResidents(){
    if(need&&r.exp>=need)r.exp=need-1;
    /* 저장된 배치가 있으면 그대로 이어받고, 없으면 초기 분배를 유지한다 */
    if(isAssignZone(s.assign))r.assign=s.assign;
+   r.hunger=isFinite(s.hunger)?Math.max(0,Math.min(100,+s.hunger)):100;
    if(isFinite(s.energy))r.energy=Math.max(0,Math.min(100,+s.energy));
    if(Array.isArray(s.equipPlus))r.equip.forEach(function(e,i){
     if(isFinite(s.equipPlus[i]))e.plus=Math.max(0,Math.round(s.equipPlus[i]))});
@@ -2980,7 +2981,7 @@ function doRebirth(r){
  var h=r.hero;
  if(h&&!heroAlive(h))return false;
  r.rebirth=(r.rebirth||0)+1;
- r.lv=1;r.exp=0;r.energy=100;
+ r.lv=1;r.exp=0;r.energy=100;r.hunger=100;
  if(h){
   h.hp=1;h.hpRegenDelay=0;h.target=null;h.fightPath=null;h.opacity=1;
   h.skillCd=[6000,9000,18000];
@@ -5431,10 +5432,10 @@ var SHOP_ITEMS={
  'restaurant':mkItems(['🍞','🍲','🍲','🍖','🍽️'],
   ['보리빵','야채 스튜','고기 스튜','구운 고기','연회 음식'],
   [120,260,480,850,1500],[280,600,1100,1900,3400],
-  ['에너지 +30 · 공격력·체력 +3% · 5분','에너지 +45 · 공격력·체력 +5% · 6분',
-   '에너지 +60 · 공격력·체력 +8% · 8분','에너지 +80 · 공격력·체력 +11% · 10분',
-   '에너지 +100 · 공격력·체력 +15% · 12분'],
-  {energy:[30,45,60,80,100],atk:[.03,.05,.08,.11,.15],
+  ['허기 +40 · 에너지 +30 · 공격력·체력 +3% · 5분','허기 +55 · 에너지 +45 · 공격력·체력 +5% · 6분',
+   '허기 +70 · 에너지 +60 · 공격력·체력 +8% · 8분','허기 +85 · 에너지 +80 · 공격력·체력 +11% · 10분',
+   '허기 +100 · 에너지 +100 · 공격력·체력 +15% · 12분'],
+  {hunger:[40,55,70,85,100],energy:[30,45,60,80,100],atk:[.03,.05,.08,.11,.15],
    hp:[.03,.05,.08,.11,.15],min:[5,6,8,10,12]}),
  'tavern':mkItems(['🍺','🍺','🍷','🍷','🍷'],
   ['보리 맥주','진한 맥주','포도주','숙성 포도주','왕실 포도주'],
@@ -6384,6 +6385,7 @@ function applyGoodsEffect(h,id,tier){
   h.bandageCd=now+2000;
  }else if(id==='restaurant'){
   fac.restaurant.meals++;
+  r.hunger=Math.min(100,r.hunger+it.hunger);
   r.energy=Math.min(100,r.energy+it.energy);
   g.foodTier=tier;g.foodUntil=now+it.min*60000;
  }else if(id==='tavern'){
@@ -6460,6 +6462,7 @@ function shopComplaint(h,id,min){
  h.shopNotice={id:id,min:min};
 }
 function shopNoticeText(id,min){
+ if(id==='restaurant'&&!placedBuilding(id))return '식당 · 식당이 없어요';
  var stocked=fac.goods.stock[id].slice(min).some(function(n){return n>0});
  var name=BUILDINGS.find(function(b){return b[0]===id})[1];
  return name+(stocked?' · 골드가 부족해요':' · 재고가 없어요');
@@ -6472,7 +6475,9 @@ function drawShopNotice(h,hy,scale){
   h.noticeNext=now+12000+Math.random()*4000;
  }
  if(now>=h.noticeUntil)return;
- if(!placedBuilding(n.id)||bestStockTier(n.id,n.min,residentGoods(h.resident))>=0){
+ var built=placedBuilding(n.id);
+ if((built&&bestStockTier(n.id,n.min,residentGoods(h.resident))>=0)||
+    (!built&&(n.id!=='restaurant'||!needsMeal(h)))){
   h.shopNotice=null;return;
  }
  gtx.save();
@@ -6491,9 +6496,13 @@ function heroNeedShop(h){
  var r=h.resident,g=residentGoods(r),now=Date.now();
  h.shopNotice=null;
  function need(id){
-  if(!placedBuilding(id))return null;
+  var hungry=id==='restaurant'&&needsMeal(h);
+  if(!placedBuilding(id)){
+   if(hungry)shopComplaint(h,id,0);
+   return null;
+  }
   var min=shopMinTier(h,id),t=bestStockTier(id,min,g);
-  if(t<0&&!h.shopNotice)shopComplaint(h,id,min);
+  if(t<0&&(hungry||!h.shopNotice))shopComplaint(h,id,min);
   return t>=0?{id:id,tier:t}:null;
  }
  function cooled(id){return !(g.cd[id]&&g.cd[id]>now)}
@@ -6502,8 +6511,9 @@ function heroNeedShop(h){
     !(h.bandageCd&&h.bandageCd>now)){
   n=need('hospital');if(n)return n;
  }
+ if(needsMeal(h)){n=need('restaurant');if(n)return n}
  if(r.energy<=35){n=need('inn');if(n)return n}
- if(r.energy<=60&&!foodBuff(r)){n=need('restaurant');if(n)return n}
+ if(!needsMeal(h)&&r.energy<=60&&!foodBuff(r)){n=need('restaurant');if(n)return n}
  if(r.energy<=55&&!foodBuff(r)){n=need('inn');if(n)return n}
  if(carriedPotionCount(r)<2){n=need('potion-shop');if(n)return n}
  n=need('resurrection-fountain');if(n)return n;
@@ -6557,7 +6567,7 @@ function heroBuyShop(h){
  clearShopTrip(h);
  if(!trip||!heroAlive(h))return false;
  if(trip.id==='hospital'&&h.hp>.95)return false;
- if(trip.id==='restaurant'&&h.resident.energy>=98)return false;
+ if(trip.id==='restaurant'&&h.resident.hunger>=98&&h.resident.energy>=98)return false;
  var min=shopMinTier(h,trip.id);
  var tier=bestStockTier(trip.id,min,residentGoods(h.resident));
  if(tier<0){
@@ -7729,7 +7739,7 @@ function validVisitor(d){
 }
 function addResident(id,d){
  var r={id:id,name:d.name,job:d.job,jobKey:d.jobKey,trait:d.trait,variant:d.variant,
-  rarity:d.rarity,lv:1,exp:0,rebirth:saveClamp(Math.round(d.rebirth),0,0,REBIRTH_MAX),stage:0,branch:null,energy:100,assign:'forest'};
+  rarity:d.rarity,lv:1,exp:0,rebirth:saveClamp(Math.round(d.rebirth),0,0,REBIRTH_MAX),stage:0,branch:null,energy:100,hunger:100,assign:'forest'};
  syncSub(r);initResidentItems(r,RESIDENTS.length);RESIDENTS.push(r);
  return r;
 }
@@ -7907,13 +7917,20 @@ function residentHp(r){
 /* 임시 경험치 10배 이벤트 중이라 몬스터 경험치 보상에 배율 10이 붙는다
    (테스트가 끝나면 1로). 경험치 적립·레벨업은 gainExp가 맡는다 */
 var EXP_EVENT_MULT=10;
-/* 에너지는 사냥·이동 중 천천히 줄고 마을에서 회복된다(게임 시간 기준,
-   2배속이면 그만큼 빨리 변한다). 부활하면 가득 찬다 */
+/* 작업자: 코덱스. 250ms 주기마다 전투력 배율을 한 번 계산해 두 게이지에 적용한다.
+   마을에서 에너지는 회복되며 허기는 식사로 채운다. */
+function statDrainMult(r){
+ var power=residentStats(r).power;
+ return Math.max(.55,Math.min(2.2,2.2/(1+Math.log10(Math.max(power,100)/1000))));
+}
 function updateResidentEnergy(sec){
  RESIDENTS.forEach(function(r){
   var h=r.hero;if(!h||!heroAlive(h))return;
-  var d=(h.phase==='fight'||h.phase==='travel')?-.2*sec
-   :h.phase==='return'?-.08*sec:1.5*sec*hallRegenMult()*facRegenMult(r);
+  var active=h.phase==='fight'||h.phase==='travel',back=h.phase==='return';
+  var drain=sec*statDrainMult(r);
+  r.hunger=Math.max(0,r.hunger-(active ? .10 : back ? .05 : .025)*drain);
+  if(h.mealDeferred&&(r.hunger>25||canBuyMeal(h)))h.mealDeferred=false;
+  var d=active ? -.14*drain : back ? -.06*drain : 1.5*sec*hallRegenMult()*facRegenMult(r);
   r.energy=Math.max(0,Math.min(100,r.energy+d));
  });
 }
@@ -8207,6 +8224,8 @@ function renderCharacter(){
      (hp[0]/hp[1]*100).toFixed(1)+'%;background:#78cd6e"></i><span>'+fmt(hp[0])+'/'+fmt(hp[1])+'</span></div></div>'+
    '<div class="gauge gEnergy"><label>에너지</label><div class="bar"><i style="width:'+r.energy.toFixed(1)+
      '%;background:#f0be5a"></i><span>'+Math.round(r.energy)+'/100</span></div></div>'+
+   '<div class="gauge gHunger"><label>허기</label><div class="bar"><i style="width:'+r.hunger.toFixed(1)+
+     '%;background:#ed7037"></i><span>'+Math.round(r.hunger)+'/100</span></div></div>'+
    '<div class="gauge gExp"><label>경험치</label><div class="bar"><i style="width:'+expPct(r).toFixed(1)+
      '%;background:#78bef0"></i><span>'+expText(r)+'</span></div></div>'+
    '<button class="moveBtn" id="charMove">위치로 이동</button></div>'+
@@ -8311,6 +8330,7 @@ function refreshResidentSheet(){
   if(sub2&&sub2.className!==cls2)sub2.className=cls2;
   setBar(sheet.querySelector('.gHp .bar'),hp[0]/hp[1]*100,fmt(hp[0])+'/'+fmt(hp[1]));
   setBar(sheet.querySelector('.gEnergy .bar'),r.energy,Math.round(r.energy)+'/100');
+  setBar(sheet.querySelector('.gHunger .bar'),r.hunger,Math.round(r.hunger)+'/100');
   setBar(sheet.querySelector('.gExp .bar'),expPct(r),expText(r));
   if(charTab==='정보')setText($('#donationBalance'),donationBalance(r));
   var rows={};
@@ -9122,8 +9142,8 @@ function heroCanDepart(h){return h.resident.assign!=='village'}
    (상시 존재 구조라 생존 상태가 곧 소환 상태, 사망·리스폰 대기는 제외)
    전 주민이 배치 구역보다 레이드를 우선해 모여 싸운다. 예외가 먼저다:
    사망/혼은 부활의 샘으로, 체력 30% 이하(기존 복귀 기준)나 에너지
-   25 이하(허기 수치는 따로 없어 에너지 기준)면 마을로 복귀·회복하고,
-   체력 95%·에너지 70 이상으로 회복을 마치면 보스가 살아 있을 때
+   또는 허기 25 이하면 마을로 복귀·회복하고,
+   체력 95%·에너지 70·허기 60(식사 가능 시) 이상으로 회복을 마치면 보스가 살아 있을 때
    재합류한다. 보스가 죽거나 사라지면 원래 배치 구역으로 복귀한다.
    배치 설정 자체는 건드리지 않는다 */
 var ENERGY_LOW=25,ENERGY_OK=70;
@@ -9131,7 +9151,20 @@ function raidBossAlive(){
  var b=(typeof monsters!=='undefined'&&monsters)?raidBoss():null;
  return b&&b.state!=='death'&&b.state!=='respawn'?b:null;
 }
-function heroRecovered(h){return h.hp>=.95&&h.resident.energy>=ENERGY_OK}
+function needsMeal(h){
+ return h.resident.hunger<=40||(h.recovering&&h.resident.hunger<60);
+}
+function canBuyMeal(h){
+ return !!placedBuilding('restaurant')&&bestStockTier('restaurant',0,residentGoods(h.resident))>=0;
+}
+function heroNeedsRecovery(h){
+ return h.hp<=.3||h.resident.energy<=ENERGY_LOW||
+  (h.resident.hunger<=25&&!h.mealDeferred);
+}
+function heroRecovered(h){
+ return h.hp>=.95&&h.resident.energy>=ENERGY_OK&&
+  (h.resident.hunger>=60||!canBuyMeal(h));
+}
 function heroGoRaid(h){
  clearShopTrip(h);
  h.destRegion='raid';h.assignDirty=false;h.escape=null;
@@ -9148,13 +9181,25 @@ function heroGoRaid(h){
 function raidPriorityStep(h){
  if(!heroAlive(h)||h.state==='teleport')return; /* 사망·혼·부활·텔레포트는 기존 흐름 */
  var boss=raidBossAlive();
- if(!h.recovering&&(h.hp<=.3||h.resident.energy<=ENERGY_LOW)){
+ if(!h.recovering&&heroNeedsRecovery(h)){
   h.recovering=true; /* 체력·에너지 부족: 레이드보다 회복이 먼저 */
   if(h.phase==='fight'||h.phase==='travel')heroStartReturn(h);
   return;
  }
  if(h.recovering){
+  /* 허기로 복귀하면 마을까지 도착한 뒤 식사를 시도한다.
+     구매 불가 시 말풍선을 보여 주고, 구매 가능해질 때까지 연속 복귀를 막는다. */
+  if(h.resident.hunger<=25&&!h.mealDeferred&&h.phase==='return')return;
   if(!heroRecovered(h))return; /* 복귀·회복 중에는 레이드를 끊지 않는다 */
+  if(h.phase==='village'&&h.resident.hunger<60&&!h.mealDeferred){
+   shopComplaint(h,'restaurant',0);
+   if(!h.mealWaitUntil){
+    h.noticeNext=0;h.mealWaitUntil=Date.now()+2800;
+   }
+   if(Date.now()<h.mealWaitUntil)return;
+   h.mealDeferred=h.resident.hunger<=25;
+  }
+  h.mealWaitUntil=0;
   h.recovering=false;
   if(boss){heroGoRaid(h);return} /* 회복 완료 후 재합류 */
   if(h.destRegion==='raid'&&h.phase!=='return')applyAssignment(h);
@@ -9912,7 +9957,7 @@ function stepHero(h,dtMs){
     FOUNTAIN.flash=null;
     /* 샘 앞에서 체력 가득 찬 상태로 부활 */
     h.x=FOUNTAIN.reviveX+heroOff(h)*1.3;h.y=FOUNTAIN.reviveY+26;
-    h.hp=1;h.resident.energy=100;h.hpRegenDelay=0;h.opacity=0;h.phase='village';
+    h.hp=1;h.resident.energy=100;h.resident.hunger=100;h.hpRegenDelay=0;h.opacity=0;h.phase='village';
     /* 지니고 있던 부활석 1개가 소모되고, 3분간 최대 체력 보너스가 붙는다 */
     var rg=residentGoods(h.resident);
     h.reviveStoneTier=rg.revive;rg.revive=-1;
@@ -12105,7 +12150,7 @@ function snapshotGame(minimal){
    stage:Math.max(0,Math.min(ADVANCE_MAX,r.stage||0)),
    branch:r.branch||null,branch2:r.branch2||null,branch3:r.branch3||null,
    assign:isAssignZone(r.assign)?r.assign:'village',
-   energy:Math.round(r.energy),
+   energy:Math.round(r.energy),hunger:r.hunger,
    equipPlus:r.equip?r.equip.map(function(e){return e.plus}):[],
    equipRarity:r.equip?r.equip.map(function(e){return e.rarity}):[],
    inventory:ensureInventory(r).map(function(e){return{id:e.id,count:e.count}})};
@@ -12239,6 +12284,7 @@ function applySaveData(data){
    var need=needExp(r.lv,r.rebirth);
    if(need&&r.exp>=need)r.exp=need-1;
    if(isAssignZone(s.assign))r.assign=s.assign;
+   r.hunger=saveClamp(s.hunger,100,0,100);
    if(isFinite(s.energy))r.energy=saveClamp(s.energy,r.energy,0,100);
    if(Array.isArray(s.equipPlus)&&r.equip)r.equip.forEach(function(e,i){
     if(isFinite(s.equipPlus[i]))e.plus=Math.max(0,Math.round(s.equipPlus[i]))});
@@ -12409,7 +12455,7 @@ function restoreHeroesState(){
    }
    h.state='idle';h.idleLeft=0;h.opacity=1;setHeroMotion(h,'idle');
    if(heroesReduced)return;
-   if(h.recovering||h.hp<=.3||h.resident.energy<=ENERGY_LOW){
+   if(h.recovering||heroNeedsRecovery(h)){
     h.recovering=true;
     var reg=regionAt([h.x,h.y]);
     if(reg&&reg.id==='village'){h.phase='village';h.idleLeft=900}
@@ -14068,10 +14114,11 @@ function runAutotest(){
   var bounds=[30,31,45,46,70,71,90,91].map(function(lv){
    var st=monsterStatsFor(lv,'쉬움',1);
    return lv+':hp'+Math.round(st.hp)+'/def'+st.def});
-  var savedLv=RESIDENTS[0].lv,savedGold=currency.gold;
-  applySaveData({residents:{leon:{lv:33}},currency:{gold:777}});
-  var migOk=RESIDENTS[0].lv===33&&currency.gold===777&&globalDiffStage===1;
-  RESIDENTS[0].lv=savedLv;currency.gold=savedGold;
+  var sample=RESIDENTS[0],savedLv=sample.lv,savedGold=currency.gold,savedHunger=sample.hunger;
+  sample.hunger=17;
+  applySaveData({residents:{[sample.id]:{lv:33}},currency:{gold:777}});
+  var migOk=sample.lv===33&&sample.hunger===100&&currency.gold===777&&globalDiffStage===1;
+  sample.lv=savedLv;sample.hunger=savedHunger;currency.gold=savedGold;
   out.push('level ranges easy '+baseOk+' statueAdd '+statueOk+
    ' respawn '+respawnOk+' bounds '+bounds.join(' '));
   out.push('diff mult easy10 hp'+mEasy10.hp.toFixed(2)+
