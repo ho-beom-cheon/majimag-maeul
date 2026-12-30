@@ -5605,19 +5605,15 @@ var SHOP_ITEMS={
  'restaurant':mkItems(['🍞','🍲','🍲','🍖','🍽️'],
   ['보리빵','야채 스튜','고기 스튜','구운 고기','연회 음식'],
   [120,260,480,850,1500],[280,600,1100,1900,3400],
-  ['허기 +40 · 에너지 +30 · 공격력·체력 +3% · 5분','허기 +55 · 에너지 +45 · 공격력·체력 +5% · 6분',
-   '허기 +70 · 에너지 +60 · 공격력·체력 +8% · 8분','허기 +85 · 에너지 +80 · 공격력·체력 +11% · 10분',
-   '허기 +100 · 에너지 +100 · 공격력·체력 +15% · 12분'],
-  {hunger:[40,55,70,85,100],energy:[30,45,60,80,100],atk:[.03,.05,.08,.11,.15],
-   hp:[.03,.05,.08,.11,.15],min:[5,6,8,10,12]}),
+  ['허기 +40','허기 +55','허기 +70','허기 +85','허기 +100'],
+  {hunger:[40,55,70,85,100]}),
  'tavern':mkItems(['🍺','🍺','🍷','🍷','🍷'],
   ['보리 맥주','진한 맥주','포도주','숙성 포도주','왕실 포도주'],
   [140,280,520,900,1600],[320,640,1200,2050,3600],
-  ['사기 · 공격력 +3% · 이동 +4% · 5분','사기 · 공격력 +5% · 이동 +6% · 6분',
-   '사기 · 공격력 +7% · 이동 +8% · 7분','사기 · 공격력 +10% · 이동 +11% · 8분',
-   '사기 · 공격력 +14% · 이동 +15% · 10분'],
-  {energy:[10,15,20,25,35],atk:[.03,.05,.07,.10,.14],
-   move:[.04,.06,.08,.11,.15],min:[5,6,7,8,10]}),
+  ['용기 · 전체 능력치 +2% · 5분','용기 · 전체 능력치 +3% · 6분',
+   '용기 · 전체 능력치 +4% · 7분','용기 · 전체 능력치 +5% · 8분',
+   '용기 · 전체 능력치 +7% · 10분'],
+  {courage:[.02,.03,.04,.05,.07],min:[5,6,7,8,10]}),
  /* 난이도 장비·포션 (작업자: 그늘이 직접): 무기·방어구·장신구·포션은
     건물 단계 품목이 아니라 전체난이도 쉬움~헬3 8종이다. 재료만 있으면
     창고 재료로 제작해 창고에 쌓고, 장비는 사용자가 골라 셋팅하며
@@ -5672,13 +5668,8 @@ var SHOP_ITEMS={
  'inn':mkItems('🛏️',
   ['짚 침대','나무 침대','푹신한 침대','깃털 침대','왕실 침대'],
   [100,220,420,750,1300],[240,520,980,1750,3000],
-  ['에너지 +40 · 체력 +10% · 회복 속도 +30% · 5분',
-   '에너지 +60 · 체력 +15% · 회복 속도 +60% · 6분',
-   '에너지 +80 · 체력 +20% · 회복 속도 +100% · 8분',
-   '에너지 +100 · 체력 +30% · 회복 속도 +150% · 10분',
-   '에너지 +100 · 체력 +45% · 회복 속도 +220% · 12분'],
-  {energy:[40,60,80,100,100],heal:[.1,.15,.2,.3,.45],
-   regen:[.3,.6,1,1.5,2.2],min:[5,6,8,10,12]}),
+  ['에너지 +40','에너지 +60','에너지 +80','에너지 +100','에너지 +100'],
+  {energy:[40,60,80,100,100]}),
  'training-ground':mkItems('🎯',
   ['짚 허수아비','나무 허수아비','철 허수아비','강철 허수아비','마법 허수아비'],
   [250,550,1050,1900,3400],[600,1300,2500,4500,8000],
@@ -5999,6 +5990,14 @@ function gearRecipe(id,diff){
  if(id==='accessory-shop')return[[pre+'_gem',1],[pre+'_essence',1],
   [pre+'_bone',1]];
  return[[pre+'_essence',1],[pre+'_bone',1]]; /* 포션 */
+}
+/* 제작 수량은 재료가 될 때만 올릴 수 있다 (작업자: 그늘이 직접):
+   재료 보유량으로 만들 수 있는 개수까지만 수량이 오른다 */
+function craftMaxQty(id,diff,stock){
+ var byMat=gearRecipe(id,diff).reduce(function(m,pair){
+  return Math.min(m,Math.floor(warehouseMatCount(pair[0])/pair[1]));
+ },Infinity);
+ return Math.max(0,Math.min(20,GOODS_STOCK_MAX-(stock||0),byMat));
 }
 function craftLack(id,diff,n){
  return gearRecipe(id,diff).map(function(pair){
@@ -6410,6 +6409,12 @@ function goodsBuff(r,tierKey,untilKey){
 }
 function foodBuff(r){return goodsBuff(r,'foodTier','foodUntil')}
 function tavernBuff(r){return goodsBuff(r,'drinkTier','drinkUntil')}
+/* 용기 (작업자: 그늘이 직접): 술집 상품은 용기만 올려 전체 능력치가
+   조금 오른다. 식당은 허기만, 여관은 에너지만 올린다 */
+function courageMult(r){
+ var t=tavernBuff(r);
+ return t?1+tierBonus('tavern',t.tier,'courage'):1;
+}
 function tierBonus(id,tier,field){
  if(tier===undefined||tier<0)return 0;
  var it=itemDef(id,tier);
@@ -6417,21 +6422,17 @@ function tierBonus(id,tier,field){
 }
 function facAtkMult(r){
  if(!r)return 1;
- var g=residentGoods(r),f=foodBuff(r),t=tavernBuff(r),
+ var g=residentGoods(r),
      tr=goodsBuff(r,'trainTier','trainUntil'),
      sc=goodsBuff(r,'scrollTier','scrollUntil');
  return (1+gearStatTotal(r,'atk'))*
-  (1+tierBonus('forge',g.forge,'bonus'))*
-  (f?1+tierBonus('restaurant',f.tier,'atk'):1)*
-  (t?1+tierBonus('tavern',t.tier,'atk'):1)*
+  (1+tierBonus('forge',g.forge,'bonus'))*courageMult(r)*
   (tr?1+tierBonus('training-ground',tr.tier,'atk'):1)*
   (sc?1+tierBonus('class-change',sc.tier,'atk'):1);
 }
 function facHpMult(r){
  if(!r)return 1;
- var g=residentGoods(r),f=foodBuff(r);
- return (1+gearStatTotal(r,'hp'))*
-  (f?1+tierBonus('restaurant',f.tier,'hp'):1);
+ return (1+gearStatTotal(r,'hp'))*courageMult(r);
 }
 function facDefMult(r){
  if(!r){
@@ -6442,22 +6443,17 @@ function facDefMult(r){
  }
  var g=residentGoods(r);
  return (1+gearStatTotal(r,'def'))*
-  (1+tierBonus('forge',g.forge,'bonus'));
+  (1+tierBonus('forge',g.forge,'bonus'))*courageMult(r);
 }
 function facCritAdd(r){
- return r?gearStatTotal(r,'crit'):0;
+ return r?gearStatTotal(r,'crit')+(courageMult(r)-1)*50:0;
 }
 function facExpMult(r){return 1}
 function facGoldMult(r){return 1}
 function facMoveMult(h){
- if(!h)return 1;
- var t=tavernBuff(h.resident);
- return t?1+tierBonus('tavern',t.tier,'move'):1;
+ return h?courageMult(h.resident):1;
 }
-function facRegenMult(r){
- var inn=goodsBuff(r,'innTier','innUntil');
- return inn?1+tierBonus('inn',inn.tier,'regen'):1;
-}
+function facRegenMult(r){return 1} /* 여관은 에너지만 올린다 */
 function reviveHpBonus(h){
  if(!h||!h.reviveHpUntil||h.reviveHpUntil<=Date.now())return 1;
  return 1+tierBonus('resurrection-fountain',h.reviveStoneTier,'hpBonus');
@@ -6634,7 +6630,7 @@ function onQuestKill(m){
 /* ---------- 주민 구매 소비 (작업자: 그늘이 직접) ----------
    주민은 마을에 있을 때 필요한 품목이 재고로 비치돼 있으면 그 건물까지
    걸어가 골드를 내고 사서 쓴다. 배고프면 식당 음식, 다치면 병원 붕대,
-   지치면 여관 침대, 사기·휴식은 주점, 사냥 전에는 회복약과 부활석을
+   배고프면 식당 음식, 지치면 여관 침대, 용기는 주점 술, 사냥 전에는 회복약과 부활석을
    챙기고, 무기·방어구·장신구·강화석은 더 좋은 단계가 비치됐을 때
    교체 구매한다. 재고가 없거나 골드가 모자라면 사지 못한다.
    습득 표시는 배경 박스 없이 아이콘과 글자만 머리 위에 띄운다 */
@@ -6668,19 +6664,14 @@ function applyGoodsEffect(h,id,tier){
   h.bandageCd=now+2000;
  }else if(id==='restaurant'){
   fac.restaurant.meals++;
-  r.hunger=Math.min(100,r.hunger+it.hunger);
-  r.energy=Math.min(100,r.energy+it.energy);
-  g.foodTier=tier;g.foodUntil=now+it.min*60000;
+  r.hunger=Math.min(100,r.hunger+it.hunger); /* 식당은 허기만 */
  }else if(id==='tavern'){
   fac.tavern.drinks++;
-  r.energy=Math.min(100,r.energy+it.energy);
-  g.drinkTier=tier;g.drinkUntil=now+it.min*60000;
+  g.drinkTier=tier; /* 술집은 용기(전체 능력치)만 */g.drinkUntil=now+it.min*60000;
   g.cd[id]=now+180000;
  }else if(id==='inn'){
   fac.inn.rests++;
-  r.energy=Math.min(100,r.energy+it.energy);
-  h.hp=Math.min(1,h.hp+it.heal);
-  g.innTier=tier;g.innUntil=now+it.min*60000;
+  r.energy=Math.min(100,r.energy+it.energy); /* 여관은 에너지만 */
  }else if(id==='potion-shop'){
   fac.potion.bought++;
   g.potions[tier]++;
@@ -6800,9 +6791,7 @@ function heroNeedShop(h){
   n=need('hospital');if(n)return n;
  }
  if(needsMeal(h)){n=need('restaurant');if(n)return n}
- if(r.energy<=35){n=need('inn');if(n)return n}
- if(!needsMeal(h)&&r.energy<=60&&!foodBuff(r)){n=need('restaurant');if(n)return n}
- if(r.energy<=55&&!foodBuff(r)){n=need('inn');if(n)return n}
+ if(r.energy<=55){n=need('inn');if(n)return n}
  if(carriedPotionCount(r)<2){n=need('potion-shop');if(n)return n}
  n=need('resurrection-fountain');if(n)return n;
  /* 장비는 자동 구매하지 않는다 (작업자: 그늘이 직접): 사용자가 주민을
@@ -6855,7 +6844,8 @@ function heroBuyShop(h){
  clearShopTrip(h);
  if(!trip||!heroAlive(h))return false;
  if(trip.id==='hospital'&&h.hp>.95)return false;
- if(trip.id==='restaurant'&&h.resident.hunger>=98&&h.resident.energy>=98)return false;
+ if(trip.id==='restaurant'&&h.resident.hunger>=98)return false;
+ if(trip.id==='inn'&&h.resident.energy>=98)return false;
  var min=shopMinTier(h,trip.id);
  var tier=bestStockTier(trip.id,min,residentGoods(h.resident));
  if(tier<0){
@@ -7161,15 +7151,15 @@ setInterval(updateBuffHud,1000);
    품목마다 주민 구매가와 효과를 표시한다 */
 var FAC_META={
  'material-shop':['재료상점','주민이 모아 온 재료를 골드로 사서 마을 창고로 옮긴다.'],
- 'restaurant':['식당','음식을 비치하면 배고픈 주민이 사 먹는다.'],
- 'inn':['여관','침대를 비치하면 지친 주민이 돈을 내고 쉰다.'],
+ 'restaurant':['식당','음식을 비치하면 배고픈 주민이 사 먹고 허기가 찬다.'],
+ 'inn':['여관','침대를 비치하면 지친 주민이 돈을 내고 쉬어 에너지가 찬다.'],
  'hospital':['병원','붕대를 비치하면 다친 주민이 사서 회복한다.'],
  'notice-board':['게시판','의뢰서를 비치하면 주민이 의뢰를 완료하고 보상을 받는다.'],
  'forge':['대장간','무기·방어구·장신구를 제작해 각 상점에 진열한다. 제작 시 랜덤 능력치 1개가 붙는다.'],
  'weapon-shop':['무기상점','대장간에서 제작한 무기가 진열된다. 주민을 클릭해 보내면 대기 말풍선이 뜬다.'],
  'armor-shop':['방어구상점','대장간에서 제작한 방어구가 진열된다. 주민을 클릭해 보내면 대기 말풍선이 뜬다.'],
  'accessory-shop':['장신구상점','대장간에서 제작한 장신구가 진열된다. 주민을 클릭해 보내면 대기 말풍선이 뜬다.'],
- 'tavern':['주점','술을 비치하면 주민이 사 마시고 사기가 오른다.'],
+ 'tavern':['주점','술을 비치하면 주민이 사 마시고 용기가 올라 전체 능력치가 조금 오른다.'],
  'training-ground':['훈련장','허수아비를 비치하면 주민이 돈을 내고 훈련한다.'],
  'potion-shop':['포션상점','창고 재료로 난이도별 회복약을 제작해 창고에 쌓는다.'],
  'resurrection-fountain':['부활의 샘','부활석을 비치하면 주민이 사서 지니고 다닌다.'],
@@ -7306,8 +7296,8 @@ function gearStatLines(id,it,selR){
   ['에너지','+'+it.energy]];
 }
 /* 장비 제작 창 (작업자: 그늘이 직접): 레퍼런스 구조 — 장비 아이콘·이름·
-   전용 직업·능력치, 필요한 재료 목록(필요/보유, 부족하면 빨강),
-   제작 수량 조절, 남은 창고 칸, 하단 제작하기/닫기. 난이도 선택과
+   전용 직업·능력치, 필요한 재료 목록(보유/필요, 부족하면 빨강),
+   제작 수량 조절(재료가 될 때만 올림), 하단 제작하기/닫기. 난이도 선택과
    주민 장착·지급은 기존 기능을 그대로 둔다 */
 var forgeGearSlot='weapon-shop';
 function gearPairName(id,pair){
@@ -7395,7 +7385,7 @@ function gearBodyHtml(id,mode){
    '필요한 장비를 골라 셋팅해 주세요. 주민 골드가 모자라면 못 사요.</div></div>';
   return html;
  }
- var maxQty=Math.max(1,Math.min(20,GOODS_STOCK_MAX-stock));
+ var maxQty=Math.max(1,craftMaxQty(id,diff,stock));
  var qty=Math.max(1,Math.min(maxQty,gearCraftQty[id]||1));
  gearCraftQty[id]=qty;
  html+='<div class="matListTitle">필요한 재료 목록</div>'+
@@ -7404,7 +7394,7 @@ function gearBodyHtml(id,mode){
    return '<div class="matRow">'+matIconHtml(pair[0])+
     '<div class="grow">'+esc(matName(pair[0]))+'</div>'+
     '<span class="matCnt'+(have<need?' lack':'')+'">'+
-    need+'/'+have+'</span></div>';
+    have+'/'+need+'</span></div>';
   }).join('');
  html+='<div class="craftQty"><span class="craftQtyLabel">제작 수량 : '+
   '<b>'+qty+'개</b></span>'+
@@ -7591,8 +7581,9 @@ function renderProduce(){
   '<button class="qtyBtn" data-produce-qty="1"'+(qty>=maxQty?' disabled':'')+'>+</button>'+
   '<button class="qtyBtn" data-produce-qty="10"'+(qty>=maxQty?' disabled':'')+'>+10</button>'+
   '</div>'+
-  '<div class="produceInfo">'+esc(matName(mat.id))+' '+mat.per+'개당 '+
-  esc(it.name)+' 1개 생산가능'+
+  '<div class="produceInfo">'+esc(matName(mat.id))+' 보유 '+
+  warehouseMatCount(mat.id)+'/필요 '+(mat.per*qty)+'개 · '+
+  esc(it.name)+' 1개당 '+mat.per+'개 소모'+
   '<div class="produceCount">생산수량 '+qty+'/'+maxQty+'</div>'+
   '<div class="produceGold">생산 비용 골드 '+fmt(it.make*qty)+
   ' · 보유 골드 '+fmt(currency.gold)+'</div></div>'+
@@ -7600,8 +7591,8 @@ function renderProduce(){
   '<div class="produceMats">'+produceSel.mats.map(function(m,i){
    var have=warehouseMatCount(m.id);
    return '<button class="produceMat'+(i===produceSel.matIdx?' on':'')+
-    (have<m.per?' lack':'')+'" data-produce-mat="'+i+'">'+
-    matIconHtml(m.id)+'<span class="matCnt">'+have+'</span>'+
+    (have<m.per*qty?' lack':'')+'" data-produce-mat="'+i+'">'+
+    matIconHtml(m.id)+'<span class="matCnt">'+have+'/'+(m.per*qty)+'</span>'+
     '<div>'+esc(matName(m.id))+'</div></button>';
   }).join('')+'</div>'+
   '<div class="facBottom">'+
@@ -7611,7 +7602,9 @@ function renderProduce(){
   '</div>','hall facility','produce:'+id+':'+tier);
  sheet.querySelectorAll('[data-produce-qty]').forEach(function(btn){
   btn.onclick=function(){
-   produceSel.qty+=+btn.dataset.produceQty;renderProduce()}});
+   produceSel.qty=Math.min(produceMaxQty(),
+    Math.max(0,produceSel.qty+(+btn.dataset.produceQty)));
+   renderProduce()}});
  sheet.querySelectorAll('[data-produce-mat]').forEach(function(btn){
   btn.onclick=function(){
    produceSel.matIdx=+btn.dataset.produceMat;renderProduce()}});
@@ -7787,7 +7780,7 @@ function facilityExtraHtml(id){
    'weapon-shop':'주민이 창고의 더 좋은 난이도 무기를 사서 교체 착용해요',
    'armor-shop':'주민이 창고의 더 좋은 난이도 방어구를 사서 교체 착용해요',
    'accessory-shop':'주민이 창고의 더 좋은 난이도 반지를 사서 교체 착용해요',
-   'tavern':'주민이 주점으로 와서 술을 사 마시고 사기가 올라요',
+   'tavern':'주민이 주점으로 와서 술을 사 마시고 용기가 올라 전체 능력치가 조금 올라요',
    'training-ground':'주민이 허수아비를 사서 훈련해요',
    'potion-shop':'주민이 창고 회복약을 사서 챙기고, 위급할 때 자동으로 써요'};
   if(notes[id])html+='<div class="facNote">'+notes[id]+
@@ -7869,8 +7862,11 @@ function bindFacility(id){
  var craftId=id==='forge'?forgeGearSlot:id;
  sheet.querySelectorAll('[data-craft-qty]').forEach(function(btn){
   btn.onclick=function(){
-   gearCraftQty[craftId]=Math.max(1,(gearCraftQty[craftId]||1)+
-    (+btn.dataset.craftQty));renderFacility(id)}});
+   var cap=Math.max(1,craftMaxQty(craftId,gearSelDiff[craftId]||0,
+    itemStock(craftId,gearSelDiff[craftId]||0)));
+   gearCraftQty[craftId]=Math.min(cap,Math.max(1,
+    (gearCraftQty[craftId]||1)+(+btn.dataset.craftQty)));
+   renderFacility(id)}});
  sheet.querySelectorAll('[data-craft-range]').forEach(function(inp){
   inp.oninput=function(){gearCraftQty[craftId]=+inp.value;
    var lab=sheet.querySelector('.craftQtyLabel b');
@@ -8522,13 +8518,14 @@ function residentStats(r){
   '마법사':[18,6,14],'성직자':[12,9,13]}[r.job];
  var atk=Math.round((40+jobBase[0]*lv)*m*hallAtkMult()*facAtkMult(r)*rb*passiveMult(r,'atk'));
  var def=Math.round((30+jobBase[1]*lv)*m*facDefMult(r)*rb*passiveMult(r,'def'));
- var intl=Math.round((20+jobBase[2]*lv)*m*rb*passiveMult(r,'int'));
+ var intl=Math.round((20+jobBase[2]*lv)*m*rb*passiveMult(r,'int')*courageMult(r));
  return{atk:atk,def:def,
   crit:Math.round((8+lv*.4+passiveAdd(r,'critAdd')+facCritAdd(r))*10)/10,
   critDmg:150+Math.round(lv*.6)+passiveAdd(r,'critDmgAdd')+
-   Math.round(gearStatTotal(r,'critDmg')),
-  spd:((0.95+lv*0.008)*(1+gearStatTotal(r,'atkSpd'))).toFixed(2),int:intl,
-  mana:Math.round((120+lv*6)*rb),
+   Math.round(gearStatTotal(r,'critDmg'))+Math.round((courageMult(r)-1)*100),
+  spd:((0.95+lv*0.008)*(1+gearStatTotal(r,'atkSpd'))*courageMult(r)).toFixed(2),
+  int:intl,
+  mana:Math.round((120+lv*6)*rb*courageMult(r)),
   power:Math.round((atk*9+def*7+intl*5)*1.35)};
 }
 /* 최대 체력은 레벨·등급·환생 보너스에서, 현재 체력은 맵 위
@@ -10194,7 +10191,7 @@ function heroWaypointArrived(h){
 function heroTakeDamage(h,dmg,src){
  if(!heroAlive(h))return;
  /* 장비 회피 (작업자: 그늘이 직접): 기본+랜덤 회피율만큼 피해를 피한다 */
- var evadeChance=gearStatTotal(h.resident,'evade');
+ var evadeChance=gearStatTotal(h.resident,'evade')+(courageMult(h.resident)-1)*50;
  if(evadeChance>0&&Math.random()*100<evadeChance){
   spawnFloatNum(h.x,h.y-128,'회피!','#a8e6ff',false);return;
  }
@@ -10262,7 +10259,7 @@ function onHeroMotionEnd(h){
 function advanceHeroFrames(h,ms){
  var m=MOTIONS[h.state==='soul'?'death':h.state==='revive'?'idle':h.state];
  if(h.state==='attack'){
-  ms=ms*(1+gearStatTotal(h.resident,'atkSpd')); /* 장비 공격속도 */
+  ms=ms*(1+gearStatTotal(h.resident,'atkSpd'))*courageMult(h.resident);
   h.motionT+=ms;
   if(!h.struck&&h.motionT>=360){h.struck=true;heroStrike(h)} /* 타격 f8 360ms */
  }
@@ -13915,7 +13912,7 @@ function heroDamage(h,critBonus){
  var crit=Math.random()*100<critChance;
  h.critPending=crit; /* 다음 타격 숫자를 치명타로 크게 띄운다 */
  if(crit){
-  dmg*=(150+r.lv*.6+gearStatTotal(r,'critDmg'))/100;
+  dmg*=(150+r.lv*.6+gearStatTotal(r,'critDmg')+(courageMult(r)-1)*100)/100;
   if(h.fxT<=0)heroFx(h,'치명타!','#ffd968');
  }
  return dmg;
@@ -15567,13 +15564,13 @@ function runAutotest(){
   if(heroWantsBandage(hero0)||buyGoods(hero0,'hospital',0)){actions--;fails.push('F7');}
   fac.goods.stock.hospital[0]=3; /* 창고 표시 확인용 재고 */
   hero0.hp=1;
-  /* 식당·여관·주점: 배고픔·지침·사기 구매 */
+  /* 식당·여관·주점: 허기·에너지·용기 구매 */
   openCheck('restaurant','식당');
   clickSel('[data-make-goods="restaurant:0:5"]');
-  res0.energy=30;
+  res0.hunger=20;res0.energy=90;
   var foodNeed=tripBuy();
-  if(!(foodNeed&&foodNeed.id==='restaurant'&&res0.energy>=60&&
-   foodBuff(res0))){actions--;fails.push('F8');}
+  if(!(foodNeed&&foodNeed.id==='restaurant'&&res0.hunger>=60&&
+   res0.energy===90)){actions--;fails.push('F8');}
   openCheck('inn','여관');
   clickSel('[data-make-goods="inn:0:5"]');
   res0.energy=20;
@@ -15583,7 +15580,8 @@ function runAutotest(){
   clickSel('[data-make-goods="tavern:0:5"]');
   res0.energy=90;
   var drinkNeed=tripBuy();
-  if(!(drinkNeed&&drinkNeed.id==='tavern'&&tavernBuff(res0))){actions--;fails.push('F10');}
+  if(!(drinkNeed&&drinkNeed.id==='tavern'&&tavernBuff(res0)&&
+   courageMult(res0)>1)){actions--;fails.push('F10');}
   /* 포션상점: 사냥 전 구매·자동 사용 */
   openCheck('potion-shop','포션 제작');
   clickSel('[data-make-goods="potion-shop:0:1"]');
