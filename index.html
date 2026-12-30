@@ -476,7 +476,7 @@ select{min-height:44px;border-radius:10px;border:2px solid #c9a86f;background:#3
 .raidSub{font-size:12.5px;font-weight:800;color:#d9c49c;line-height:1.4;word-break:keep-all}
 .raidSummon{width:100%;min-height:48px;margin-top:auto;font-size:15.5px}
 /* 전체난이도·단계 선택: 난이도 4열×2행, 단계 5열×2행이라 모바일에서도 한 화면 */
-.diffGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-bottom:10px}
+.diffGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-bottom:10px}
 .stageGrid{display:grid;grid-template-columns:repeat(5,1fr);gap:7px;margin-bottom:10px}
 .diffPick,.stagePick{min-height:44px;padding:4px 2px;border-radius:10px;
  border:2px solid rgba(201,168,111,.55);background:#2e2115;color:#f5e8cc;
@@ -791,7 +791,7 @@ select{min-height:44px;border-radius:10px;border:2px solid #c9a86f;background:#3
 .storageCell .goodsIco{margin:0 auto}
 /* 난이도 장비·재료상점 (작업자: 그늘이 직접): 난이도 칩 4열×2행,
    필요 재료 칩, 제작·구매 버튼, 재료 격자. 스크롤 없이 한 화면 */
-.diffGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.diffGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
 .diffChip{min-height:40px;padding:3px 2px;border-radius:10px;
  border:2px solid rgba(201,168,111,.55);background:var(--btn-bg);
  color:#f5e8cc;font-size:13.5px;font-weight:900;line-height:1.15;
@@ -2053,22 +2053,24 @@ var regionById={};REGIONS.forEach(function(r){regionById[r.id]=r});
    고르고, 몬스터 종·능력치·보상을 결정한다. 동상은 그 사냥터의 몬스터
    수만 조절하며 쉬움·보통·어려움 3단계만 순환한다. 둘은 서로 영향을
    주지 않는다. 난이도 해금은 환생 주민 수 조건(DIFF_UNLOCK_REQ)으로 잠근다.
-   수치 곡선 (작업자: 그늘이 직접): 난이도 기본 배율(1단계 기준, 쉬움
-   1단계=1)에 단계 복리 배율(체력 ×1.12·공격 ×1.09·보상 ×1.15/단계)을
-   곱한다. 각 난이도 10단계가 다음 난이도 1단계보다 살짝 아래라
-   (예: 보통 10단계 체력 3×2.77=8.31 < 어려움 1단계 9) 벽 없이 이어진다 */
-var DIFFS=['쉬움','보통','어려움','매우 어려움','극한','헬1','헬2','헬3'];
+   수치 곡선 (작업자: 그늘이 직접): 극한2를 넣어 9단계로 다시 짰다.
+   난이도 기본 배율은 한 단계마다 체력 ×2.6·공격 ×2.16·보상 ×3.07로
+   오르고(헬3 체력 ×2088·공격 ×475·보상 ×7890), 단계 복리 배율은
+   체력 ×1.11·공격 ×1.085·보상 ×1.13/단계다. 각 난이도 10단계가
+   다음 난이도 1단계보다 살짝 아래라(예: 보통 10단계 체력
+   2.6×2.56=6.66 < 어려움 1단계 6.8) 벽 없이 이어진다 */
+var DIFFS=['쉬움','보통','어려움','매우 어려움','극한1','극한2','헬1','헬2','헬3'];
 var globalDiff='쉬움',globalDiffStage=1,unlockedDiff='쉬움';
 /* 난이도 해금 조건 (작업자: 그늘이 직접): 환생 주민 수로 연다.
    보통 1환생 1명 → 어려움 2환생 2명 → 매우 어려움 3환생 3명 →
-   극한 4환생 4명 → 헬1 5환생 5명. 환생 상한이 5회라 헬2·헬3은
-   5환생 인원을 늘린다(8명·12명). 해금은 저장값이 아니라 현재 주민
+   극한1 4환생 4명 → 극한2 5환생 5명. 환생 상한이 5회라 헬1~헬3은
+   5환생 인원을 늘린다(8명·12명·16명). 해금은 저장값이 아니라 현재 주민
    환생 조건으로 매번 다시 판정한다. 조건을 못 채운 난이도는 잠기고,
    현재 선택 난이도가 잠기면 열려 있는 가장 높은 난이도로 내려간다.
    unlockedDiff는 새로 열린 난이도 알림용 직전 판정값일 뿐이다 */
 var DIFF_UNLOCK_REQ=[null,{rebirth:1,count:1},{rebirth:2,count:2},
  {rebirth:3,count:3},{rebirth:4,count:4},{rebirth:5,count:5},
- {rebirth:5,count:8},{rebirth:5,count:12}];
+ {rebirth:5,count:8},{rebirth:5,count:12},{rebirth:5,count:16}];
 function recordUnlockedDiff(diff){
  /* 저장된 해금 기록은 믿지 않는다: 현재 주민 환생 조건으로 재판정 */
 }
@@ -2110,14 +2112,14 @@ function refreshDiffUnlock(){
  return idx>before?DIFFS[idx]:null;
 }
 /* 새 주민 합류 환생: 연 난이도까지 반영한다(쉬움 0·보통 1·어려움 2·
-   매우 어려움 3·극한 4·헬1~헬3 5회), 레벨은 Lv.1 */
+   매우 어려움 3·극한1 4·극한2·헬1~헬3 5회), 레벨은 Lv.1 */
 function joinRebirthForUnlocked(){return Math.min(5,diffUnlockedIdx())}
 /* 난이도별 주민 제한 (작업자: 그늘이 직접): 열린 난이도 기준으로
-   받을 수 있는 주민 수가 정해진다. 쉬움 5·보통 7·어려움 10·
-   매우 어려움 12·극한 15·헬1 18·헬2 19·헬3 20명. 이미 제한보다
+   받을 수 있는 주민 수가 정해진다. 쉬움 5·보통 7·어려움 9·
+   매우 어려움 11·극한1 13·극한2 15·헬1 17·헬2 19·헬3 21명. 이미 제한보다
    많은 주민이 있는 기존 저장은 주민을 쫓아내지 않고, 제한 아래로
    내려갈 때까지 새 주민 받기만 막는다 */
-var RESIDENT_CAP_BY_DIFF=[5,7,10,12,15,18,19,20];
+var RESIDENT_CAP_BY_DIFF=[5,7,9,11,13,15,17,19,21];
 function residentCap(){return RESIDENT_CAP_BY_DIFF[diffUnlockedIdx()]}
 function residentFull(){
  var list=(typeof RESIDENTS!=='undefined'&&RESIDENTS)||[];
@@ -2133,7 +2135,7 @@ function residentCapText(){
  return text;
 }
 /* 건물 업그레이드 난이도 조건: Lv.2 보통·Lv.3 어려움·Lv.4 매우 어려움·
-   Lv.5 극한 난이도가 열려 있어야 한다 */
+   Lv.5 극한1 난이도가 열려 있어야 한다 (사용자 지시) */
 function buildingReqDiffIdx(nextLv){return nextLv-1}
 function buildingUpgradeLockText(id){
  var lv=buildingLevel(id);
@@ -2144,15 +2146,16 @@ function buildingUpgradeLockText(id){
   ' 난이도 개방 · '+diffUnlockText(DIFFS[reqIdx]);
 }
 var DIFF_BASE_MULT={
- '쉬움':{hp:1,atk:1,reward:1},'보통':{hp:3,atk:2.4,reward:3.6},
- '어려움':{hp:9,atk:5.8,reward:13},'매우 어려움':{hp:27,atk:14,reward:47},
- '극한':{hp:81,atk:34,reward:170},'헬1':{hp:243,atk:82,reward:610},
- '헬2':{hp:729,atk:197,reward:2200},'헬3':{hp:2187,atk:473,reward:7900}};
+ '쉬움':{hp:1,atk:1,reward:1},'보통':{hp:2.6,atk:2.2,reward:3.1},
+ '어려움':{hp:6.8,atk:4.7,reward:9.4},'매우 어려움':{hp:17.6,atk:10,reward:29},
+ '극한1':{hp:46,atk:22,reward:89},'극한2':{hp:119,atk:47,reward:273},
+ '헬1':{hp:309,atk:102,reward:837},'헬2':{hp:803,atk:220,reward:2570},
+ '헬3':{hp:2088,atk:475,reward:7890}};
 function clampStage(s){return Math.max(1,Math.min(10,Math.round(s)||1))}
 function diffMultipliers(diff,stage){
  var b=DIFF_BASE_MULT[diff]||DIFF_BASE_MULT['쉬움'],s=clampStage(stage)-1;
- return{hp:b.hp*Math.pow(1.12,s),atk:b.atk*Math.pow(1.09,s),
-  reward:b.reward*Math.pow(1.15,s)};
+ return{hp:b.hp*Math.pow(1.11,s),atk:b.atk*Math.pow(1.085,s),
+  reward:b.reward*Math.pow(1.13,s)};
 }
 /* 네임드 출현 확률: 기본 5% + 단계마다 +0.5%p (10단계 9.5%) */
 function namedChance(stage){return .05+.005*(clampStage(stage)-1)}
@@ -2185,13 +2188,13 @@ var HUNT_CYCLE=['forest','deep_forest','frost','lava','demon']; /* 사냥터 목
    희귀 재료 확정, 레이드 보스는 고유 재료 2종 확정이다. 연결 표는
    8단계 전부 있고 쉬움~헬3 몬스터·보스가 모두 등장한다. 재료는 막타를 친 주민의 6x6 인벤토리에 스택으로 쌓이고
    통합 저장에 포함돼 새로고침·빌드 반영 후에도 유지된다 */
-var MATERIALS={"easy_reinforcement_stone":["거친 강화석",0],"easy_ore":["구리",1],"easy_leather":["거친 가죽",2],"easy_wood":["일반 목재",3],"easy_bone":["작은 뼈",4],"easy_cloth":["거친 천",5],"easy_essence":["하급 마력 정수",6],"easy_gem":["석영",7],"normal_reinforcement_stone":["단단한 강화석",8],"normal_ore":["철",9],"normal_leather":["질긴 가죽",10],"normal_wood":["단단한 목재",11],"normal_bone":["단단한 뼈",12],"normal_cloth":["린넨 천",13],"normal_essence":["마력 정수",14],"normal_gem":["수정",15],"hard_reinforcement_stone":["정제된 강화석",16],"hard_ore":["강철",17],"hard_leather":["두꺼운 가죽",18],"hard_wood":["고목 목재",19],"hard_bone":["마수 뼈",20],"hard_cloth":["비단",21],"hard_essence":["상급 마력 정수",22],"hard_gem":["자수정",23],"very_hard_reinforcement_stone":["고대의 강화석",24],"very_hard_ore":["은",25],"very_hard_leather":["마수 가죽",26],"very_hard_wood":["정령목",27],"very_hard_bone":["고대 마수 뼈",28],"very_hard_cloth":["마법 비단",29],"very_hard_essence":["고대 정수",30],"very_hard_gem":["루비",31],"extreme_reinforcement_stone":["태고의 강화석",32],"extreme_ore":["미스릴",33],"extreme_leather":["고룡 가죽",34],"extreme_wood":["세계수 목재",35],"extreme_bone":["용뼈",36],"extreme_cloth":["정령 비단",37],"extreme_essence":["태고의 정수",38],"extreme_gem":["다이아몬드",39],"hell1_reinforcement_stone":["용암 강화석",40],"hell1_ore":["아다만타이트",41],"hell1_leather":["화염룡 가죽",42],"hell1_wood":["잿빛 화산목",43],"hell1_bone":["화염 마수 뼈",44],"hell1_cloth":["불꽃 비단",45],"hell1_essence":["용암 정수",46],"hell1_gem":["홍염석",47],"hell2_reinforcement_stone":["공허 강화석",48],"hell2_ore":["오리하르콘",49],"hell2_leather":["그림자 마수 가죽",50],"hell2_wood":["밤그늘목",51],"hell2_bone":["망령 뼈",52],"hell2_cloth":["그림자 비단",53],"hell2_essence":["공허 정수",54],"hell2_gem":["성운석",55],"hell3_reinforcement_stone":["창세 강화석",56],"hell3_ore":["별철",57],"hell3_leather":["태초룡 가죽",58],"hell3_wood":["별빛 고목",59],"hell3_bone":["고신 뼈",60],"hell3_cloth":["별빛 비단",61],"hell3_essence":["창세 정수",62],"hell3_gem":["별의 심장",63],"wolf_fang":["늑대 송곳니",64],"boar_meat":["멧돼지 고기",65],"herb":["약초",66],"bandit_pouch":["산적 주머니",67],"alpha_fang":["우두머리 송곳니",68],"ancient_bark":["고목 껍질",69],"saber_claw":["검치호 발톱",70],"forest_essence":["숲의 정수",71],"venom_sac":["독낭",72],"ancient_sap":["고대 수액",73],"world_tree_sap":["세계수 수액",74],"frost_crystal":["서리 결정",75],"yeti_fur":["설인 털",76],"skeleton_bone":["해골 뼈",77],"ice_ore":["얼음 광석",78],"cold_essence":["냉기 정수",79],"frost_heart":["서리 심장",80],"fire_essence":["화염 정수",81],"lava_scale":["용암 비늘",82],"obsidian":["흑요석",83],"demon_horn_fragment":["마족 뿔 조각",84],"ember_ore":["불씨 광석",85],"fire_heart":["화염 심장",86],"dark_crystal":["어둠 결정",87],"demon_blood":["마족의 피",88],"shadow_leather":["그림자 가죽",89],"wraith_soul_shard":["망령 영혼 조각",90],"black_metal_fragment":["검은 금속 조각",91],"abyss_crystal":["심연 결정",92],"seal_chain":["봉인 사슬",93],"warden_core":["파수꾼의 핵",94],"fallen_feather":["타락한 날개깃",95],"guard_sword_fragment":["근위 검 조각",96],"broken_shield_fragment":["무너진 방패 파편",97],"commander_signet":["기사단장 인장",98],"melted_crown":["녹은 왕관",99],"abyss_king_heart":["심연 왕의 심장",100],"elder_dragon_scale":["고룡 비늘",101],"dragon_heart":["용의 심장",102],"hell_horn":["지옥 뿔",103],"lord_blood":["군주의 피",104],"black_wing":["검은 날개",105],"abyss_core":["심연의 핵",106],"broken_golden_halo":["깨진 황금 후광 조각",107],"apocalypse_core":["종말의 핵",108]};
+var MATERIALS={"easy_reinforcement_stone":["거친 강화석",0],"easy_ore":["구리",1],"easy_leather":["거친 가죽",2],"easy_wood":["일반 목재",3],"easy_bone":["작은 뼈",4],"easy_cloth":["거친 천",5],"easy_essence":["하급 마력 정수",6],"easy_gem":["석영",7],"normal_reinforcement_stone":["단단한 강화석",8],"normal_ore":["철",9],"normal_leather":["질긴 가죽",10],"normal_wood":["단단한 목재",11],"normal_bone":["단단한 뼈",12],"normal_cloth":["린넨 천",13],"normal_essence":["마력 정수",14],"normal_gem":["수정",15],"hard_reinforcement_stone":["정제된 강화석",16],"hard_ore":["강철",17],"hard_leather":["두꺼운 가죽",18],"hard_wood":["고목 목재",19],"hard_bone":["마수 뼈",20],"hard_cloth":["비단",21],"hard_essence":["상급 마력 정수",22],"hard_gem":["자수정",23],"very_hard_reinforcement_stone":["고대의 강화석",24],"very_hard_ore":["은",25],"very_hard_leather":["마수 가죽",26],"very_hard_wood":["정령목",27],"very_hard_bone":["고대 마수 뼈",28],"very_hard_cloth":["마법 비단",29],"very_hard_essence":["고대 정수",30],"very_hard_gem":["루비",31],"extreme_reinforcement_stone":["태고의 강화석",32],"extreme_ore":["미스릴",33],"extreme_leather":["고룡 가죽",34],"extreme_wood":["세계수 목재",35],"extreme_bone":["용뼈",36],"extreme_cloth":["정령 비단",37],"extreme_essence":["태고의 정수",38],"extreme_gem":["다이아몬드",39],"extreme2_reinforcement_stone":["원초의 강화석",32],"extreme2_ore":["심연 미스릴",33],"extreme2_leather":["원초 고룡 가죽",34],"extreme2_wood":["세계수 심재",35],"extreme2_bone":["원초 용뼈",36],"extreme2_cloth":["원초 정령 비단",37],"extreme2_essence":["원초의 정수",38],"extreme2_gem":["블랙 다이아몬드",39],"hell1_reinforcement_stone":["용암 강화석",40],"hell1_ore":["아다만타이트",41],"hell1_leather":["화염룡 가죽",42],"hell1_wood":["잿빛 화산목",43],"hell1_bone":["화염 마수 뼈",44],"hell1_cloth":["불꽃 비단",45],"hell1_essence":["용암 정수",46],"hell1_gem":["홍염석",47],"hell2_reinforcement_stone":["공허 강화석",48],"hell2_ore":["오리하르콘",49],"hell2_leather":["그림자 마수 가죽",50],"hell2_wood":["밤그늘목",51],"hell2_bone":["망령 뼈",52],"hell2_cloth":["그림자 비단",53],"hell2_essence":["공허 정수",54],"hell2_gem":["성운석",55],"hell3_reinforcement_stone":["창세 강화석",56],"hell3_ore":["별철",57],"hell3_leather":["태초룡 가죽",58],"hell3_wood":["별빛 고목",59],"hell3_bone":["고신 뼈",60],"hell3_cloth":["별빛 비단",61],"hell3_essence":["창세 정수",62],"hell3_gem":["별의 심장",63],"wolf_fang":["늑대 송곳니",64],"boar_meat":["멧돼지 고기",65],"herb":["약초",66],"bandit_pouch":["산적 주머니",67],"alpha_fang":["우두머리 송곳니",68],"ancient_bark":["고목 껍질",69],"saber_claw":["검치호 발톱",70],"forest_essence":["숲의 정수",71],"venom_sac":["독낭",72],"ancient_sap":["고대 수액",73],"world_tree_sap":["세계수 수액",74],"frost_crystal":["서리 결정",75],"yeti_fur":["설인 털",76],"skeleton_bone":["해골 뼈",77],"ice_ore":["얼음 광석",78],"cold_essence":["냉기 정수",79],"frost_heart":["서리 심장",80],"fire_essence":["화염 정수",81],"lava_scale":["용암 비늘",82],"obsidian":["흑요석",83],"demon_horn_fragment":["마족 뿔 조각",84],"ember_ore":["불씨 광석",85],"fire_heart":["화염 심장",86],"dark_crystal":["어둠 결정",87],"demon_blood":["마족의 피",88],"shadow_leather":["그림자 가죽",89],"wraith_soul_shard":["망령 영혼 조각",90],"black_metal_fragment":["검은 금속 조각",91],"abyss_crystal":["심연 결정",92],"seal_chain":["봉인 사슬",93],"warden_core":["파수꾼의 핵",94],"fallen_feather":["타락한 날개깃",95],"guard_sword_fragment":["근위 검 조각",96],"broken_shield_fragment":["무너진 방패 파편",97],"commander_signet":["기사단장 인장",98],"melted_crown":["녹은 왕관",99],"abyss_king_heart":["심연 왕의 심장",100],"elder_dragon_scale":["고룡 비늘",101],"dragon_heart":["용의 심장",102],"hell_horn":["지옥 뿔",103],"lord_blood":["군주의 피",104],"black_wing":["검은 날개",105],"abyss_core":["심연의 핵",106],"broken_golden_halo":["깨진 황금 후광 조각",107],"apocalypse_core":["종말의 핵",108]};
 var MAT_DIFF_ID={'쉬움':'easy','보통':'normal','어려움':'hard','매우 어려움':'very_hard',
- '극한':'extreme','헬1':'hell1','헬2':'hell2','헬3':'hell3'};
-var COMMON_MATS={"easy":["easy_reinforcement_stone","easy_ore","easy_leather","easy_wood","easy_bone","easy_cloth","easy_essence","easy_gem"],"normal":["normal_reinforcement_stone","normal_ore","normal_leather","normal_wood","normal_bone","normal_cloth","normal_essence","normal_gem"],"hard":["hard_reinforcement_stone","hard_ore","hard_leather","hard_wood","hard_bone","hard_cloth","hard_essence","hard_gem"],"very_hard":["very_hard_reinforcement_stone","very_hard_ore","very_hard_leather","very_hard_wood","very_hard_bone","very_hard_cloth","very_hard_essence","very_hard_gem"],"extreme":["extreme_reinforcement_stone","extreme_ore","extreme_leather","extreme_wood","extreme_bone","extreme_cloth","extreme_essence","extreme_gem"],"hell1":["hell1_reinforcement_stone","hell1_ore","hell1_leather","hell1_wood","hell1_bone","hell1_cloth","hell1_essence","hell1_gem"],"hell2":["hell2_reinforcement_stone","hell2_ore","hell2_leather","hell2_wood","hell2_bone","hell2_cloth","hell2_essence","hell2_gem"],"hell3":["hell3_reinforcement_stone","hell3_ore","hell3_leather","hell3_wood","hell3_bone","hell3_cloth","hell3_essence","hell3_gem"]};
+ '극한1':'extreme','극한2':'extreme2','헬1':'hell1','헬2':'hell2','헬3':'hell3'};
+var COMMON_MATS={"easy":["easy_reinforcement_stone","easy_ore","easy_leather","easy_wood","easy_bone","easy_cloth","easy_essence","easy_gem"],"normal":["normal_reinforcement_stone","normal_ore","normal_leather","normal_wood","normal_bone","normal_cloth","normal_essence","normal_gem"],"hard":["hard_reinforcement_stone","hard_ore","hard_leather","hard_wood","hard_bone","hard_cloth","hard_essence","hard_gem"],"very_hard":["very_hard_reinforcement_stone","very_hard_ore","very_hard_leather","very_hard_wood","very_hard_bone","very_hard_cloth","very_hard_essence","very_hard_gem"],"extreme":["extreme_reinforcement_stone","extreme_ore","extreme_leather","extreme_wood","extreme_bone","extreme_cloth","extreme_essence","extreme_gem"],"extreme2":["extreme2_reinforcement_stone","extreme2_ore","extreme2_leather","extreme2_wood","extreme2_bone","extreme2_cloth","extreme2_essence","extreme2_gem"],"hell1":["hell1_reinforcement_stone","hell1_ore","hell1_leather","hell1_wood","hell1_bone","hell1_cloth","hell1_essence","hell1_gem"],"hell2":["hell2_reinforcement_stone","hell2_ore","hell2_leather","hell2_wood","hell2_bone","hell2_cloth","hell2_essence","hell2_gem"],"hell3":["hell3_reinforcement_stone","hell3_ore","hell3_leather","hell3_wood","hell3_bone","hell3_cloth","hell3_essence","hell3_gem"]};
 var REGION_MATS={"forest":["normal_leather","wolf_fang","boar_meat","herb","bandit_pouch"],"deep_forest":["ancient_bark","saber_claw","forest_essence","venom_sac","ancient_sap"],"frost":["frost_crystal","yeti_fur","skeleton_bone","ice_ore","cold_essence"],"lava":["fire_essence","lava_scale","obsidian","demon_horn_fragment","ember_ore"],"demon":["dark_crystal","demon_blood","shadow_leather","wraith_soul_shard","black_metal_fragment"]};
 var REGION_RARE_MAT={"forest":"alpha_fang","deep_forest":"world_tree_sap","frost":"frost_heart","lava":"fire_heart","demon":"abyss_crystal"};
-var BOSS_MATS={"easy":["seal_chain","warden_core"],"normal":["fallen_feather","guard_sword_fragment"],"hard":["broken_shield_fragment","commander_signet"],"very_hard":["melted_crown","abyss_king_heart"],"extreme":["elder_dragon_scale","dragon_heart"],"hell1":["hell_horn","lord_blood"],"hell2":["black_wing","abyss_core"],"hell3":["broken_golden_halo","apocalypse_core"]};
+var BOSS_MATS={"easy":["seal_chain","warden_core"],"normal":["fallen_feather","guard_sword_fragment"],"hard":["broken_shield_fragment","commander_signet"],"very_hard":["melted_crown","abyss_king_heart"],"extreme":["elder_dragon_scale","dragon_heart"],"extreme2":["elder_dragon_scale","dragon_heart"],"hell1":["hell_horn","lord_blood"],"hell2":["black_wing","abyss_core"],"hell3":["broken_golden_halo","apocalypse_core"]};
 var INV_MAX_KINDS=36,invSelById={},dropFx=[];
 var matAtlasImg=new Image();matAtlasImg.src='assets/materials-atlas-128.webp';
 function matName(id){var d=MATERIALS[id];return d?d[0]:id}
@@ -2765,7 +2768,7 @@ function advanceLabel(r){
  if(stage<1)return '전직 전';
  return stage+'차 전직'+(b?' · '+b.name:'');
 }
-var MAX_RESIDENTS=20; /* 주민 절대 상한(헬3 제한·기존 저장 복원 기준). 실제 받기 제한은 residentCap() */
+var MAX_RESIDENTS=21; /* 주민 절대 상한(헬3 제한·기존 저장 복원 기준). 실제 받기 제한은 residentCap() */
 var residentSort=0,residentView='list',displayResidents=RESIDENTS.slice(),charIdx=0,charTab='정보';
 /* 기존 주민과 합류 주민의 장비·가방 초기화를 공유한다 (작업자: 코덱스) */
 function initResidentItems(r,ri){
@@ -4967,7 +4970,7 @@ function diffInfoText(id){var left=cooldownLeft(id);
  return head+(range?' · 권장 Lv.'+range[0]+'~'+range[1]:'')+
   (left>0?' · 동상 쿨타임 '+left+'초 남음':' · 입구 동상을 눌러 몬스터 수 변경')}
 var DIFF_KEY={'쉬움':'easy','보통':'normal','어려움':'hard','매우 어려움':'veryhard',
- '극한':'extreme','헬1':'hell1','헬2':'hell2','헬3':'hell3'};
+ '극한1':'extreme','극한2':'extreme2','헬1':'hell1','헬2':'hell2','헬3':'hell3'};
 var STATUE_KEY={'쉬움':'easy','보통':'normal','어려움':'hard'};
 function updateStatue(st){
  var left=cooldownLeft(st.id);
@@ -5036,7 +5039,7 @@ function clickStatue(st){
 }
 /* 전체 난이도 버튼: 현재 난이도를 항상 보여주고, 누를 때마다 다음 단계로 순환 */
 var GLOBAL_DIFF_COLOR={'쉬움':'#ffffff','보통':'#5aa2ff','어려움':'#ff5a44',
- '매우 어려움':'#ff9a2e','극한':'#b45cff','헬1':'#ff2e55','헬2':'#7a2fd0','헬3':'#ff2015'};
+ '매우 어려움':'#ff9a2e','극한1':'#b45cff','극한2':'#e04dff','헬1':'#ff2e55','헬2':'#7a2fd0','헬3':'#ff2015'};
 function updateGlobalDiffBtn(){
  document.getElementById('globalDiffLabel').textContent=diffLabel();
  document.getElementById('globalDiffDot').style.background=GLOBAL_DIFF_COLOR[globalDiff];
@@ -5058,7 +5061,7 @@ function setGlobalDiff(diff,stage){
  if(typeof saveGame==='function')saveGame();
  return true;
 }
-/* 전체난이도 선택 창 (작업자: 그늘이 직접): 난이도 8종과 내부 1~10단계를
+/* 전체난이도 선택 창 (작업자: 그늘이 직접): 난이도 9종과 내부 1~10단계를
    함께 고르고, 선택한 배율을 한 줄로 보여준다. 쉬움~헬3 전부 몬스터와
    레이드 보스가 있다 */
 function openDiffSelector(){
@@ -5650,18 +5653,19 @@ var SHOP_ITEMS={
     높고 주민 구매가도 오른다 */
  'potion-shop':mkItems('🧪',
   ['하급 회복약','회복약','상급 회복약','고대 회복약','태고 회복약',
-   '용암 회복약','공허 회복약','창세 회복약'],
-  [350,680,1250,2150,3800,6500,11000,18000],
-  [350,680,1250,2150,3800,6500,11000,18000],
+   '원초 회복약','용암 회복약','공허 회복약','창세 회복약'],
+  [350,680,1250,2150,3800,5000,6500,11000,18000],
+  [350,680,1250,2150,3800,5000,6500,11000,18000],
   ['체력 30% 이하 자동 사용 · 체력 +30%',
    '체력 30% 이하 자동 사용 · 체력 +45%',
    '체력 30% 이하 자동 사용 · 체력 +60% · 에너지 +10',
    '체력 30% 이하 자동 사용 · 체력 +80% · 에너지 +20',
    '체력 30% 이하 자동 사용 · 체력 +100% · 에너지 +30',
+   '체력 30% 이하 자동 사용 · 체력 +100% · 에너지 +40',
    '체력 30% 이하 자동 사용 · 체력 +100% · 에너지 +50',
    '체력 30% 이하 자동 사용 · 체력 +100% · 에너지 +70',
    '체력 30% 이하 자동 사용 · 체력 +100% · 에너지 +100'],
-  {heal:[.3,.45,.6,.8,1,1,1,1],energy:[0,0,10,20,30,50,70,100]}),
+  {heal:[.3,.45,.6,.8,1,1,1,1,1],energy:[0,0,10,20,30,40,50,70,100]}),
  'forge':mkItems('🔨',
   ['조잡한 강화석','강화석','고급 강화석','마법 강화석','용의 강화석'],
   [300,600,1100,2000,3600],[700,1400,2600,4700,8500],
@@ -5670,28 +5674,28 @@ var SHOP_ITEMS={
    '장비 강화 · 공격력·방어력 +38%'],
   {bonus:[.05,.11,.18,.27,.38]}),
  'weapon-shop':mkItems('⚔️',
-  ['구리 파쇄검','구리 신속검','철 파쇄검','철 신속검','강철 파쇄검','강철 신속검','은 파쇄검','은 신속검','미스릴 파쇄검','미스릴 신속검','지옥 기본검','심연 기본검','종말 기본검'],
-  [1200,1200,2600,2600,5200,5200,9800,9800,18500,18500,32000,54000,90000],
-  [1200,1200,2600,2600,5200,5200,9800,9800,18500,18500,32000,54000,90000],
-  ['착용 · 공격력 +6% · 치명타 피해 +5% · 제작 시 랜덤 능력치 1개','착용 · 공격력 +4% · 공격속도 +4% · 회피 +1% · 제작 시 랜덤 능력치 1개','착용 · 공격력 +12% · 치명타 피해 +10% · 제작 시 랜덤 능력치 1개','착용 · 공격력 +8% · 공격속도 +7% · 회피 +2% · 제작 시 랜덤 능력치 1개','착용 · 공격력 +20% · 치명타 피해 +16% · 제작 시 랜덤 능력치 1개','착용 · 공격력 +14% · 공격속도 +11% · 회피 +3% · 제작 시 랜덤 능력치 1개','착용 · 공격력 +30% · 치명타 피해 +24% · 제작 시 랜덤 능력치 1개','착용 · 공격력 +21% · 공격속도 +16% · 회피 +4% · 제작 시 랜덤 능력치 1개','착용 · 공격력 +42% · 치명타 피해 +34% · 제작 시 랜덤 능력치 1개','착용 · 공격력 +30% · 공격속도 +22% · 회피 +6% · 제작 시 랜덤 능력치 1개','착용 · 공격력 +52% · 치명타 피해 +30% · 공격속도 +10% · 제작 시 랜덤 능력치 1개','착용 · 공격력 +68% · 치명타 피해 +38% · 공격속도 +13% · 제작 시 랜덤 능력치 1개','착용 · 공격력 +86% · 치명타 피해 +48% · 공격속도 +16% · 제작 시 랜덤 능력치 1개'],
-  {atk:[0.06,0.04,0.12,0.08,0.2,0.14,0.3,0.21,0.42,0.3,0.52,0.68,0.86],critDmg:[5,0,10,0,16,0,24,0,34,0,30,38,48],atkSpd:[0,0.04,0,0.07,0,0.11,0,0.16,0,0.22,0.10,0.13,0.16],evade:[0,1,0,2,0,3,0,4,0,6,0,0,0],def:[0,0,0,0,0,0,0,0,0,0,0,0,0],hp:[0,0,0,0,0,0,0,0,0,0,0,0,0],crit:[0,0,0,0,0,0,0,0,0,0,0,0,0],hunger:[0,0,0,0,0,0,0,0,0,0,0,0,0],energy:[0,0,0,0,0,0,0,0,0,0,0,0,0]}),
+  ['구리 파쇄검','구리 신속검','철 파쇄검','철 신속검','강철 파쇄검','강철 신속검','은 파쇄검','은 신속검','미스릴 파쇄검','미스릴 신속검','심연 미스릴 파쇄검','심연 미스릴 신속검','지옥 기본검','심연 기본검','종말 기본검'],
+  [1200,1200,2600,2600,5200,5200,9800,9800,18500,18500,24000,24000,32000,54000,90000],
+  [1200,1200,2600,2600,5200,5200,9800,9800,18500,18500,24000,24000,32000,54000,90000],
+  ['착용 · 공격력 +6% · 치명타 피해 +5% · 제작 시 랜덤 능력치 1개','착용 · 공격력 +4% · 공격속도 +4% · 회피 +1% · 제작 시 랜덤 능력치 1개','착용 · 공격력 +12% · 치명타 피해 +10% · 제작 시 랜덤 능력치 1개','착용 · 공격력 +8% · 공격속도 +7% · 회피 +2% · 제작 시 랜덤 능력치 1개','착용 · 공격력 +20% · 치명타 피해 +16% · 제작 시 랜덤 능력치 1개','착용 · 공격력 +14% · 공격속도 +11% · 회피 +3% · 제작 시 랜덤 능력치 1개','착용 · 공격력 +30% · 치명타 피해 +24% · 제작 시 랜덤 능력치 1개','착용 · 공격력 +21% · 공격속도 +16% · 회피 +4% · 제작 시 랜덤 능력치 1개','착용 · 공격력 +42% · 치명타 피해 +34% · 제작 시 랜덤 능력치 1개','착용 · 공격력 +30% · 공격속도 +22% · 회피 +6% · 제작 시 랜덤 능력치 1개','착용 · 공격력 +47% · 치명타 피해 +39% · 제작 시 랜덤 능력치 1개','착용 · 공격력 +34% · 공격속도 +25% · 회피 +7% · 제작 시 랜덤 능력치 1개','착용 · 공격력 +52% · 치명타 피해 +30% · 공격속도 +10% · 제작 시 랜덤 능력치 1개','착용 · 공격력 +68% · 치명타 피해 +38% · 공격속도 +13% · 제작 시 랜덤 능력치 1개','착용 · 공격력 +86% · 치명타 피해 +48% · 공격속도 +16% · 제작 시 랜덤 능력치 1개'],
+  {atk:[0.06,0.04,0.12,0.08,0.2,0.14,0.3,0.21,0.42,0.3,0.47,0.34,0.52,0.68,0.86],critDmg:[5,0,10,0,16,0,24,0,34,0,39,0,30,38,48],atkSpd:[0,0.04,0,0.07,0,0.11,0,0.16,0,0.22,0,0.25,0.10,0.13,0.16],evade:[0,1,0,2,0,3,0,4,0,6,0,7,0,0,0],def:[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],hp:[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],crit:[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],hunger:[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],energy:[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]}),
  'armor-shop':mkItems('🛡️',
-  ['거친 철벽 갑옷','거친 생기 갑옷','질긴 철벽 갑옷','질긴 생기 갑옷','두꺼운 철벽 갑옷','두꺼운 생기 갑옷','마수 철벽 갑옷','마수 생기 갑옷','고룡 철벽 갑옷','고룡 생기 갑옷'],
-  [1200,1200,2600,2600,5200,5200,9800,9800,18500,18500],
-  [1200,1200,2600,2600,5200,5200,9800,9800,18500,18500],
-  ['착용 · 방어력 +6% · 체력 +3% · 제작 시 랜덤 능력치 1개','착용 · 방어력 +4% · 체력 +6% · 회피 +1% · 제작 시 랜덤 능력치 1개','착용 · 방어력 +12% · 체력 +6% · 제작 시 랜덤 능력치 1개','착용 · 방어력 +8% · 체력 +11% · 회피 +2% · 제작 시 랜덤 능력치 1개','착용 · 방어력 +20% · 체력 +10% · 제작 시 랜덤 능력치 1개','착용 · 방어력 +14% · 체력 +17% · 회피 +3% · 제작 시 랜덤 능력치 1개','착용 · 방어력 +30% · 체력 +15% · 제작 시 랜덤 능력치 1개','착용 · 방어력 +21% · 체력 +25% · 회피 +4% · 제작 시 랜덤 능력치 1개','착용 · 방어력 +42% · 체력 +21% · 제작 시 랜덤 능력치 1개','착용 · 방어력 +30% · 체력 +35% · 회피 +6% · 제작 시 랜덤 능력치 1개'],
-  {def:[0.06,0.04,0.12,0.08,0.2,0.14,0.3,0.21,0.42,0.3],hp:[0.03,0.06,0.06,0.11,0.1,0.17,0.15,0.25,0.21,0.35],evade:[0,1,0,2,0,3,0,4,0,6],atk:[0,0,0,0,0,0,0,0,0,0],atkSpd:[0,0,0,0,0,0,0,0,0,0],crit:[0,0,0,0,0,0,0,0,0,0],critDmg:[0,0,0,0,0,0,0,0,0,0],hunger:[0,0,0,0,0,0,0,0,0,0],energy:[0,0,0,0,0,0,0,0,0,0]}),
+  ['거친 철벽 갑옷','거친 생기 갑옷','질긴 철벽 갑옷','질긴 생기 갑옷','두꺼운 철벽 갑옷','두꺼운 생기 갑옷','마수 철벽 갑옷','마수 생기 갑옷','고룡 철벽 갑옷','고룡 생기 갑옷','원초 고룡 철벽 갑옷','원초 고룡 생기 갑옷'],
+  [1200,1200,2600,2600,5200,5200,9800,9800,18500,18500,24000,24000],
+  [1200,1200,2600,2600,5200,5200,9800,9800,18500,18500,24000,24000],
+  ['착용 · 방어력 +6% · 체력 +3% · 제작 시 랜덤 능력치 1개','착용 · 방어력 +4% · 체력 +6% · 회피 +1% · 제작 시 랜덤 능력치 1개','착용 · 방어력 +12% · 체력 +6% · 제작 시 랜덤 능력치 1개','착용 · 방어력 +8% · 체력 +11% · 회피 +2% · 제작 시 랜덤 능력치 1개','착용 · 방어력 +20% · 체력 +10% · 제작 시 랜덤 능력치 1개','착용 · 방어력 +14% · 체력 +17% · 회피 +3% · 제작 시 랜덤 능력치 1개','착용 · 방어력 +30% · 체력 +15% · 제작 시 랜덤 능력치 1개','착용 · 방어력 +21% · 체력 +25% · 회피 +4% · 제작 시 랜덤 능력치 1개','착용 · 방어력 +42% · 체력 +21% · 제작 시 랜덤 능력치 1개','착용 · 방어력 +30% · 체력 +35% · 회피 +6% · 제작 시 랜덤 능력치 1개','착용 · 방어력 +47% · 체력 +25% · 제작 시 랜덤 능력치 1개','착용 · 방어력 +34% · 체력 +42% · 회피 +7% · 제작 시 랜덤 능력치 1개'],
+  {def:[0.06,0.04,0.12,0.08,0.2,0.14,0.3,0.21,0.42,0.3,0.47,0.34],hp:[0.03,0.06,0.06,0.11,0.1,0.17,0.15,0.25,0.21,0.35,0.25,0.42],evade:[0,1,0,2,0,3,0,4,0,6,0,7],atk:[0,0,0,0,0,0,0,0,0,0,0,0],atkSpd:[0,0,0,0,0,0,0,0,0,0,0,0],crit:[0,0,0,0,0,0,0,0,0,0,0,0],critDmg:[0,0,0,0,0,0,0,0,0,0,0,0],hunger:[0,0,0,0,0,0,0,0,0,0,0,0],energy:[0,0,0,0,0,0,0,0,0,0,0,0]}),
  'accessory-shop':mkItems('💍',
-  ['석영 치명 반지','석영 유지 반지','수정 치명 반지','수정 유지 반지','자수정 치명 반지','자수정 유지 반지','루비 치명 반지','루비 유지 반지','다이아몬드 치명 반지','다이아몬드 유지 반지'],
-  [1100,1100,2400,2400,4800,4800,9000,9000,17000,17000],
-  [1100,1100,2400,2400,4800,4800,9000,9000,17000,17000],
-  ['착용 · 치명타율 +1.6% · 치명타 피해 +6% · 제작 시 랜덤 능력치 1개','착용 · 치명타율 +0.8% · 허기 감소 -6% · 에너지 감소 -6% · 제작 시 랜덤 능력치 1개','착용 · 치명타율 +3.2% · 치명타 피해 +12% · 제작 시 랜덤 능력치 1개','착용 · 치명타율 +1.6% · 허기 감소 -10% · 에너지 감소 -10% · 제작 시 랜덤 능력치 1개','착용 · 치명타율 +5% · 치명타 피해 +19% · 제작 시 랜덤 능력치 1개','착용 · 치명타율 +2.5% · 허기 감소 -15% · 에너지 감소 -15% · 제작 시 랜덤 능력치 1개','착용 · 치명타율 +7% · 치명타 피해 +28% · 제작 시 랜덤 능력치 1개','착용 · 치명타율 +3.5% · 허기 감소 -21% · 에너지 감소 -21% · 제작 시 랜덤 능력치 1개','착용 · 치명타율 +9.5% · 치명타 피해 +40% · 제작 시 랜덤 능력치 1개','착용 · 치명타율 +5% · 허기 감소 -28% · 에너지 감소 -28% · 제작 시 랜덤 능력치 1개'],
-  {crit:[1.6,0.8,3.2,1.6,5,2.5,7,3.5,9.5,5],critDmg:[6,0,12,0,19,0,28,0,40,0],hunger:[0,0.06,0,0.1,0,0.15,0,0.21,0,0.28],energy:[0,0.06,0,0.1,0,0.15,0,0.21,0,0.28],atk:[0,0,0,0,0,0,0,0,0,0],def:[0,0,0,0,0,0,0,0,0,0],hp:[0,0,0,0,0,0,0,0,0,0],atkSpd:[0,0,0,0,0,0,0,0,0,0],evade:[0,0,0,0,0,0,0,0,0,0]}),
+  ['석영 치명 반지','석영 유지 반지','수정 치명 반지','수정 유지 반지','자수정 치명 반지','자수정 유지 반지','루비 치명 반지','루비 유지 반지','다이아몬드 치명 반지','다이아몬드 유지 반지','블랙 다이아몬드 치명 반지','블랙 다이아몬드 유지 반지'],
+  [1100,1100,2400,2400,4800,4800,9000,9000,17000,17000,22000,22000],
+  [1100,1100,2400,2400,4800,4800,9000,9000,17000,17000,22000,22000],
+  ['착용 · 치명타율 +1.6% · 치명타 피해 +6% · 제작 시 랜덤 능력치 1개','착용 · 치명타율 +0.8% · 허기 감소 -6% · 에너지 감소 -6% · 제작 시 랜덤 능력치 1개','착용 · 치명타율 +3.2% · 치명타 피해 +12% · 제작 시 랜덤 능력치 1개','착용 · 치명타율 +1.6% · 허기 감소 -10% · 에너지 감소 -10% · 제작 시 랜덤 능력치 1개','착용 · 치명타율 +5% · 치명타 피해 +19% · 제작 시 랜덤 능력치 1개','착용 · 치명타율 +2.5% · 허기 감소 -15% · 에너지 감소 -15% · 제작 시 랜덤 능력치 1개','착용 · 치명타율 +7% · 치명타 피해 +28% · 제작 시 랜덤 능력치 1개','착용 · 치명타율 +3.5% · 허기 감소 -21% · 에너지 감소 -21% · 제작 시 랜덤 능력치 1개','착용 · 치명타율 +9.5% · 치명타 피해 +40% · 제작 시 랜덤 능력치 1개','착용 · 치명타율 +5% · 허기 감소 -28% · 에너지 감소 -28% · 제작 시 랜덤 능력치 1개','착용 · 치명타율 +11% · 치명타 피해 +46% · 제작 시 랜덤 능력치 1개','착용 · 치명타율 +5.8% · 허기 감소 -33% · 에너지 감소 -33% · 제작 시 랜덤 능력치 1개'],
+  {crit:[1.6,0.8,3.2,1.6,5,2.5,7,3.5,9.5,5,11,5.8],critDmg:[6,0,12,0,19,0,28,0,40,0,46,0],hunger:[0,0.06,0,0.1,0,0.15,0,0.21,0,0.28,0,0.33],energy:[0,0.06,0,0.1,0,0.15,0,0.21,0,0.28,0,0.33],atk:[0,0,0,0,0,0,0,0,0,0,0,0],def:[0,0,0,0,0,0,0,0,0,0,0,0],hp:[0,0,0,0,0,0,0,0,0,0,0,0],atkSpd:[0,0,0,0,0,0,0,0,0,0,0,0],evade:[0,0,0,0,0,0,0,0,0,0,0,0]}),
  'material-shop':mkItems('📦',
   ['기본 재료','좋은 재료','희귀 재료','마법 재료','전설 재료'],
   [200,450,900,1800,3600],[450,1000,2000,4000,8000],
   ['쉬움 재료 6개 꾸러미','보통 재료 6개 꾸러미','어려움 재료 5개 꾸러미',
-   '매우 어려움 재료 5개 꾸러미','극한 재료 4개 꾸러미'],
+   '매우 어려움 재료 5개 꾸러미','극한1 재료 4개 꾸러미'],
   {diff:['easy','normal','hard','very_hard','extreme'],
    count:[6,6,5,5,4]}),
  'inn':mkItems('🛏️',
@@ -5746,7 +5750,7 @@ var SHOP_ITEM_ROWS={'hospital':0,'restaurant':1,'tavern':2,
  'notice-board':14};
 Object.keys(SHOP_ITEMS).forEach(function(id){
  SHOP_ITEMS[id].forEach(function(it,tier){
-  it.atlas=[(id==='weapon-shop'||id==='armor-shop'||id==='accessory-shop')?Math.min(4,tier<10?Math.floor(tier/2):4):Math.min(tier,4),SHOP_ITEM_ROWS[id]]; /* 장비 아이콘은 난이도별 그림, 헬 기본무기는 최고 단계 그림 */
+  it.atlas=[(id==='weapon-shop'||id==='armor-shop'||id==='accessory-shop')?Math.min(4,tier<12?Math.floor(tier/2):4):Math.min(tier,4),SHOP_ITEM_ROWS[id]]; /* 장비 아이콘은 난이도별 그림, 헬 기본무기는 최고 단계 그림 */
   it.img='assets/items/town-items-atlas.webp';
  });
 });
@@ -5754,7 +5758,7 @@ var townItemsAtlasImg=new Image();
 townItemsAtlasImg.src='assets/items/town-items-atlas.webp';
 var GOODS_STOCK_MAX=99;
 function goodsDefaults(){
- var g={levels:{},stock:{},residents:{},gearV2:1,gearRandStock:{}};
+ var g={levels:{},stock:{},residents:{},gearV2:1,gearV3:1,gearRandStock:{}};
  SHOP_BUILDINGS.forEach(function(id){
   g.levels[id]=1;
   g.stock[id]=SHOP_ITEMS[id].map(function(){return 0})});
@@ -5764,7 +5768,7 @@ function goodsDefaults(){
 function residentGoodsDefaults(){
  return{gold:0,weapon:-1,armor:-1,accessory:-1,forge:-1,revive:-1,
   gearRand:{weapon:null,armor:null,accessory:null},
-  potions:[0,0,0,0,0,0,0,0], /* 난이도별 보유 포션 */
+  potions:[0,0,0,0,0,0,0,0,0], /* 난이도별 보유 포션 */
   foodTier:-1,foodUntil:0,drinkTier:-1,drinkUntil:0,
   innTier:-1,innUntil:0,trainTier:-1,trainUntil:0,
   scrollTier:-1,scrollUntil:0,cd:{}};
@@ -5799,7 +5803,7 @@ function ensureGoods(){
    if(arr.length>stock)arr.length=stock;
   }
  });
- g.gearV2=1;
+ g.gearV2=1;g.gearV3=1;
  return g;
 }
 function residentGoods(r){
@@ -5918,26 +5922,26 @@ var GEAR_SLOT={'weapon-shop':'weapon','armor-shop':'armor',
  'accessory-shop':'accessory'};
 var GEAR_SLOT_NAME={'weapon-shop':'무기','armor-shop':'방어구',
  'accessory-shop':'장신구','potion-shop':'포션'};
-/* 장비 개편 (작업자: 그늘이 직접): 쉬움~극한 5난이도 × 페어 2종 =
-   슬롯별 10종, 헬은 분류 없이 기본무기만 헬1·헬2·헬3 단일로 둔다.
+/* 장비 개편 (작업자: 그늘이 직접): 쉬움~극한2 6난이도 × 페어 2종 =
+   슬롯별 12종, 헬은 분류 없이 기본무기만 헬1·헬2·헬3 단일로 둔다.
    인덱스 = 난이도*2+페어(0 공격/방어/치명형, 1 속도/생존/유지형),
-   헬 기본무기는 10~12. 대장간에서 제작하면 기본 능력치에 랜덤
+   헬 기본무기는 12~14. 대장간에서 제작하면 기본 능력치에 랜덤
    능력치 1개가 붙고, 각 상점에 진열돼 주민이 사서 착용한다.
    허기·에너지 능력치는 감소 속도 완화로 구현한다 */
 var GEAR_RAND_STATS=[
- ['atk','공격력',[.03,.05,.08,.12,.17,.23,.30,.38],1],
- ['atkSpd','공격속도',[.02,.03,.05,.07,.10,.13,.16,.20],1],
- ['crit','치명타율',[0.8,1.5,2.5,3.5,5,6.5,8,10],0],
- ['critDmg','치명타 피해',[4,7,11,16,22,28,35,43],0],
- ['hunger','허기 감소',[.04,.07,.11,.16,.22,.28,.34,.40],-1],
- ['energy','에너지 감소',[.04,.07,.11,.16,.22,.28,.34,.40],-1],
- ['evade','회피',[1,1.5,2.5,3.5,5,6.5,8,10],0],
- ['def','방어력',[.03,.05,.08,.12,.17,.23,.30,.38],1],
- ['hp','체력',[.03,.05,.08,.12,.17,.23,.30,.38],1]];
-/* 헬 기본무기(인덱스 10~12)는 페어 분류 없이 헬1·헬2·헬3 단일이다 */
-function gearDiffOf(idx){idx=Math.max(0,idx);return idx<10?Math.floor(idx/2):Math.min(7,5+(idx-10))}
-function gearPairOf(idx){return idx<10?idx%2:0}
-function gearIdxOf(diff,pair){return diff<5?diff*2+pair:10+(diff-5)}
+ ['atk','공격력',[.03,.05,.08,.12,.17,.20,.23,.30,.38],1],
+ ['atkSpd','공격속도',[.02,.03,.05,.07,.10,.115,.13,.16,.20],1],
+ ['crit','치명타율',[0.8,1.5,2.5,3.5,5,5.8,6.5,8,10],0],
+ ['critDmg','치명타 피해',[4,7,11,16,22,25,28,35,43],0],
+ ['hunger','허기 감소',[.04,.07,.11,.16,.22,.25,.28,.34,.40],-1],
+ ['energy','에너지 감소',[.04,.07,.11,.16,.22,.25,.28,.34,.40],-1],
+ ['evade','회피',[1,1.5,2.5,3.5,5,5.8,6.5,8,10],0],
+ ['def','방어력',[.03,.05,.08,.12,.17,.20,.23,.30,.38],1],
+ ['hp','체력',[.03,.05,.08,.12,.17,.20,.23,.30,.38],1]];
+/* 헬 기본무기(인덱스 12~14)는 페어 분류 없이 헬1·헬2·헬3 단일이다 */
+function gearDiffOf(idx){idx=Math.max(0,idx);return idx<12?Math.floor(idx/2):Math.min(8,6+(idx-12))}
+function gearPairOf(idx){return idx<12?idx%2:0}
+function gearIdxOf(diff,pair){return diff<6?diff*2+pair:12+(diff-6)}
 function gearLabel(idx){return DIFFS[gearDiffOf(idx)]}
 function rollGearRand(idx){
  var pool=GEAR_RAND_STATS;
@@ -6276,18 +6280,38 @@ function applyFacilities(data){
    if(gearOld){
     ['weapon-shop','armor-shop','accessory-shop'].forEach(function(id){
      var old=(src.stock&&src.stock[id])||[],ns=[];
-     for(var i=0;i<10;i++)ns[i]=0;
+     for(var i=0;i<SHOP_ITEMS[id].length;i++)ns[i]=0;
      for(var d=0;d<8;d++){
       var ni=d<=4?d*2:(d===5?8:9);
       ns[ni]=Math.min(GOODS_STOCK_MAX,ns[ni]+facNum(old[d],GOODS_STOCK_MAX));
      }
      g.stock[id]=ns;
     });
-   }else if(src.gearRandStock){
+   }
+   /* 극한2 삽입 마이그레이션 (gearV3 없음): 무기 헬 기본무기 인덱스
+      10~12가 12~14로, 포션 헬 단계 5~7이 6~8로 밀린다 */
+   var gearV3Old=!src.gearV3&&!!src.gearV2;
+   if(gearV3Old){
+    var wOld=g.stock['weapon-shop'].slice(),wNew=wOld.slice();
+    for(var wi=0;wi<wNew.length;wi++)wNew[wi]=0;
+    wOld.forEach(function(n,i){wNew[i>=10?i+2:i]=n});
+    g.stock['weapon-shop']=wNew;
+    var pOld=g.stock['potion-shop'].slice(),pNew=pOld.slice();
+    for(var pi=0;pi<pNew.length;pi++)pNew[pi]=0;
+    pOld.forEach(function(n,i){pNew[i>=5?i+1:i]=n});
+    g.stock['potion-shop']=pNew;
+   }
+   if(!gearOld&&src.gearRandStock){
     ['weapon-shop','armor-shop','accessory-shop'].forEach(function(id){
      var arr=src.gearRandStock[id];
      if(!Array.isArray(arr))return;
-     g.gearRandStock[id]=arr.slice(0,10).map(function(list){
+     var mapped=arr.slice(0,15);
+     if(gearV3Old&&id==='weapon-shop'){
+      var shifted=[];for(var si=0;si<15;si++)shifted[si]=[];
+      mapped.forEach(function(list,i){shifted[i>=10?i+2:i]=list});
+      mapped=shifted;
+     }
+     g.gearRandStock[id]=mapped.map(function(list){
       return Array.isArray(list)?list.filter(function(k){
        return !!gearRandDef(k)}).slice(0,GOODS_STOCK_MAX):[]});
     });
@@ -6300,8 +6324,8 @@ function applyFacilities(data){
     ['weapon','armor','accessory','forge','revive',
      'foodTier','drinkTier','innTier','trainTier','scrollTier']
      .forEach(function(k){
-      /* 무기·방어구·장신구는 난이도×페어 0~9, 나머지는 품목 단계 0~4 */
-      var kmax=(k==='weapon'||k==='armor'||k==='accessory')?9:4;
+      /* 무기 0~14, 방어구·장신구 0~11, 나머지는 품목 단계 0~4 */
+      var kmax=k==='weapon'?14:(k==='armor'||k==='accessory')?11:4;
       gr[k]=Math.max(-1,Math.min(kmax,
        sr[k]===undefined?-1:Math.round(+sr[k])||0));
       if(sr[k]===undefined||+sr[k]<-1)gr[k]=-1;
@@ -6309,12 +6333,16 @@ function applyFacilities(data){
     ['weapon','armor','accessory'].forEach(function(slot){
      if(gearOld&&gr[slot]>=0)
       gr[slot]=gr[slot]<=4?gr[slot]*2:(gr[slot]===5?8:9);
+     else if(gearV3Old&&slot==='weapon'&&gr[slot]>=10)gr[slot]+=2;
      var rk=sr.gearRand?sr.gearRand[slot]:null;
      gr.gearRand[slot]=gr[slot]>=0
       ?(gearRandDef(rk)?rk:rollGearRand(gr[slot])):null;
     });
     if(Array.isArray(sr.potions))
-     for(var i2=0;i2<8;i2++)gr.potions[i2]=facNum(sr.potions[i2],99);
+     for(var i2=0;i2<sr.potions.length;i2++){
+      var pIdx=gearV3Old&&i2>=5?i2+1:i2;
+      if(pIdx<9)gr.potions[pIdx]=facNum(sr.potions[i2],99);
+     }
     ['foodUntil','drinkUntil','innUntil','trainUntil','scrollUntil']
      .forEach(function(k){gr[k]=Math.max(0,+sr[k]||0)});
     if(sr.cd&&typeof sr.cd==='object')
@@ -6558,7 +6586,9 @@ function materialSellPrice(id){
  var idx=d[1];
  if(idx<64){
   var kindBase=[35,28,24,20,18,22,45,60][idx%8];
-  return Math.round(kindBase*Math.pow(2.2,Math.floor(idx/8)));
+  var price=Math.round(kindBase*Math.pow(2.2,Math.floor(idx/8)));
+  /* 극한2 재료는 극한1 아이콘을 쓰되 가격은 1.6배 */
+  return id.indexOf('extreme2_')===0?Math.round(price*1.6):price;
  }
  if(idx>=93)return 1200+(idx-93)*250; /* 레이드 보스 재료 */
  var p=70+(idx-64)*8;
@@ -6572,7 +6602,8 @@ function materialDesc(id){
    '방어구 제작에 쓰이는 가죽 재료','건축과 제작에 쓰이는 목재 재료',
    '장신구와 약재에 쓰이는 뼈 재료','의복 제작에 쓰이는 천 재료',
    '마법 장비에 쓰이는 마력 재료','장신구에 박는 보석 재료'][idx%8];
-  var tier=['쉬움','보통','어려움','매우 어려움','극한','헬1','헬2','헬3']
+  var tier=id.indexOf('extreme2_')===0?'극한2':
+   ['쉬움','보통','어려움','매우 어려움','극한1','헬1','헬2','헬3']
    [Math.floor(idx/8)];
   return tier+' 난이도 공용 재료 · '+kind+' · 재료상점에서 주민에게서 사서 장비·포션 제작에 써요';
  }
@@ -6967,7 +6998,7 @@ function openGearPick(h){
   return '<div class="goodsCard'+(lack?' locked':'')+'">'+
    '<div class="goodsIcoWrap">'+goodsIconHtml(id,i)+'</div>'+
    '<div class="grow"><div class="t1">'+gearLabel(i)+' '+esc(it.name)+
-   '<span class="stage">'+(i<10?gearPairName(id,i%2):'기본형')+'</span></div>'+
+   '<span class="stage">'+(i<12?gearPairName(id,i%2):'기본형')+'</span></div>'+
    '<div class="t2">'+esc(it.effect)+'</div>'+
    '<div class="t2">'+esc(gearRandText(rand,i))+' · 진열 '+
    itemStock(id,i)+'개</div>'+
@@ -7053,9 +7084,9 @@ function tryAutoPotion(h){
  if(h.potionCd&&h.potionCd>Date.now())return false;
  var g=residentGoods(h.resident),tier=-1;
  if(h.hp<=.15){
-  for(var t=7;t>=0;t--)if(g.potions[t]>0){tier=t;break}
+  for(var t=g.potions.length-1;t>=0;t--)if(g.potions[t]>0){tier=t;break}
  }else{
-  for(var t2=0;t2<8;t2++)if(g.potions[t2]>0){tier=t2;break}
+  for(var t2=0;t2<g.potions.length;t2++)if(g.potions[t2]>0){tier=t2;break}
  }
  if(tier>=0){
   var it=itemDef('potion-shop',tier);
@@ -7339,7 +7370,7 @@ function gearPairName(id,pair){
    포션상점에서 제작·지급한다 */
 function gearBodyHtml(id,mode){
  var slot=GEAR_SLOT[id];
- var maxIdx=slot?SHOP_ITEMS[id].length-1:7;
+ var maxIdx=SHOP_ITEMS[id].length-1;
  var diff=gearSelDiff[id]||0;
  if(diff<0||diff>maxIdx)diff=0;
  gearSelDiff[id]=diff;
@@ -7350,7 +7381,7 @@ function gearBodyHtml(id,mode){
  var html='';
  if(slot){
   var gd=gearDiffOf(diff),pair=gearPairOf(diff);
-  var diffCount=id==='weapon-shop'?8:5; /* 헬은 기본무기만, 방어구·장신구는 극한까지 */
+  var diffCount=id==='weapon-shop'?9:6; /* 헬은 기본무기만, 방어구·장신구는 극한2까지 */
   html+='<label class="facRow diffSelectRow">'+
    '<span class="grow t1">난이도</span>'+
    '<select class="hallBtn diffSelect" data-gear-diff-select="'+id+
@@ -7362,8 +7393,8 @@ function gearBodyHtml(id,mode){
   html+='<label class="facRow diffSelectRow">'+
    '<span class="grow t1">분류</span>'+
    '<select class="hallBtn diffSelect" data-gear-diff-select="'+id+
-   '" aria-label="분류 선택"'+(gd>=5?' disabled':'')+'>'+
-   (gd>=5?'<option value="'+diff+'" selected>기본형</option>'
+   '" aria-label="분류 선택"'+(gd>=6?' disabled':'')+'>'+
+   (gd>=6?'<option value="'+diff+'" selected>기본형</option>'
     :[0,1].map(function(pr){
      return '<option value="'+(gd*2+pr)+'"'+
       (pr===pair?' selected':'')+'>'+gearPairName(id,pr)+'</option>';
@@ -7384,7 +7415,7 @@ function gearBodyHtml(id,mode){
   '◆'.repeat((slot?gearDiffOf(diff):diff)+1)+'</div></div>'+
   '<div class="craftInfo"><div class="craftName">'+esc(it.name)+'</div>'+
   '<div class="craftJob">전 주민 공용 - '+GEAR_SLOT_NAME[id]+'류 · '+
-  (slot?gearLabel(diff)+' 난이도 · '+(diff<10?gearPairName(id,diff%2):'기본형')
+  (slot?gearLabel(diff)+' 난이도 · '+(diff<12?gearPairName(id,diff%2):'기본형')
    :DIFFS[diff]+' 난이도')+'</div>'+
   gearStatLines(id,it,selR).map(function(pair){
    return '<div class="craftStat"><span>'+pair[0]+'</span><b>'+
@@ -7401,7 +7432,7 @@ function gearBodyHtml(id,mode){
    return '<div class="goodsCard"><div class="goodsIcoWrap">'+
     goodsIconHtml(id,i)+'</div><div class="grow"><div class="t1">'+
     gearLabel(i)+' '+esc(dit.name)+'<span class="stage">'+
-    (i<10?gearPairName(id,i%2):'기본형')+'</span></div><div class="t2">'+
+    (i<12?gearPairName(id,i%2):'기본형')+'</span></div><div class="t2">'+
     esc(dit.effect)+'</div><div class="t2">'+
     esc(gearRandText(rand,i))+' · 진열 '+itemStock(id,i)+'개</div>'+
     '<div class="fee">주민 구매가 <b>골드 '+fmt(dit.price)+
@@ -8638,7 +8669,7 @@ function equipGridHtml(r){
    '</div></div>';
  }).join('');
  var potions=[];
- for(var d=0;d<8;d++)if(g.potions[d]>0)
+  for(var d=0;d<DIFFS.length;d++)if(g.potions[d]>0)
   potions.push(DIFFS[d]+' '+itemDef('potion-shop',d).name+' '+g.potions[d]+'개');
  return '<div class="equipGrid">'+cells+'</div>'+
   '<div class="potionLine">보유 포션 <b>'+carriedPotionCount(r)+'개</b>'+
@@ -9090,7 +9121,7 @@ function refreshAssignBoard(){
 /* ---------- 레이드 ---------- */
 /* 레이드 창 (작업자: 그늘이 직접): 보스는 자동 등장하지 않고 여기서
    "보스 소환"을 눌렀을 때만 등장한다. 처치하면 사라지고 다시 소환하기
-   전까지 리스폰이 없다. 난이도 8종마다 보스가 하나씩 있다. 소환된 보스가
+   전까지 리스폰이 없다. 난이도 9종마다 보스가 하나씩 있다. 소환된 보스가
    살아 있는 동안은 레이드가 1순위라 전 주민이 모여 싸우고, 체력·
    에너지 부족·사망 주민은 회복·부활을 먼저 마치고 합류한다 */
 function raidStatusInfo(){
@@ -9376,7 +9407,7 @@ function renderSettings(){
   '<div class="gfxTitle">그래픽</div>'+
   '<div class="gfxRow">'+gfxBtns+'</div>'+
   '<p class="gfxDesc">최저는 해상도를 떨어뜨리지 않고 그림자·글로우·비네트·파티클만 줄여 가볍게 합니다. 보통·고품질은 해상도와 효과를 그대로 유지합니다. 테두리선·이름표·체력바는 어느 모드에서나 그대로 보입니다.</p>'+
-  '<p class="hint" style="margin-top:12px">지도를 끌어서 이동하고, 두 손가락이나 마우스 휠로 확대합니다. 지역이나 팻말을 누르면 정보가 열립니다. 해자는 다리로만 건널 수 있고, 주민은 다리(숲·혹한·용암·레이드)와 이동 패드(마계·깊은숲)를 따라 오가며 싸웁니다. 상단 난이도 버튼에서 전체 난이도(쉬움~헬3)와 내부 1~10단계를 고릅니다. 사냥터 권장 레벨은 숲 Lv.1~30 · 깊은숲 Lv.31~45 · 혹한 Lv.46~70 · 용암 Lv.71~90 · 마계 Lv.91~100이고, 난이도·단계가 오르면 몬스터 체력·공격·보상 배율이 오릅니다. 몬스터는 쉬움·보통 전 지역에 있고 어려움 이상은 아직 준비 중입니다. 사냥터 입구 동상은 그 사냥터의 몬스터 수만 쉬움·보통·어려움 순으로 조절합니다. 레이드 보스는 하단 레이드 메뉴에서 직접 소환했을 때만 등장하고, 처치하면 다시 소환하기 전까지 나타나지 않습니다. 건물은 Lv.1~5까지 올릴 수 있고, 레벨이 오를 때마다 새 품목이 해금됩니다. 품목을 제작해 비치하면 주민이 건물로 와서 골드를 내고 사서 씁니다. 무기·방어구·장신구는 쉬움~극한 난이도마다 페어 2종씩 대장간에서 제작하고, 헬은 기본무기만 헬1·헬2·헬3로 제작합니다. 제작 시 랜덤 능력치 1개가 붙고 각 상점에 진열됩니다. 주민을 클릭해 상점으로 보내면 주민이 상점 앞에서 대기하며 말풍선을 띄우고, 말풍선을 눌러 진열 목록에서 필요한 장비를 골라 셋팅하면 주민 골드로 구매해 착용합니다. 포션은 전체난이도 쉬움~헬3별로 만들 수 있습니다. 포션은 주민이 챙겼다가 전투 중 체력이 낮을 때 자동으로 씁니다. 진행 상태는 자동 저장돼 새로고침해도 이어집니다.</p>'+
+  '<p class="hint" style="margin-top:12px">지도를 끌어서 이동하고, 두 손가락이나 마우스 휠로 확대합니다. 지역이나 팻말을 누르면 정보가 열립니다. 해자는 다리로만 건널 수 있고, 주민은 다리(숲·혹한·용암·레이드)와 이동 패드(마계·깊은숲)를 따라 오가며 싸웁니다. 상단 난이도 버튼에서 전체 난이도(쉬움~헬3)와 내부 1~10단계를 고릅니다. 사냥터 권장 레벨은 숲 Lv.1~30 · 깊은숲 Lv.31~45 · 혹한 Lv.46~70 · 용암 Lv.71~90 · 마계 Lv.91~100이고, 난이도·단계가 오르면 몬스터 체력·공격·보상 배율이 오릅니다. 몬스터는 전 난이도·전 지역에 있습니다. 사냥터 입구 동상은 그 사냥터의 몬스터 수만 쉬움·보통·어려움 순으로 조절합니다. 레이드 보스는 하단 레이드 메뉴에서 직접 소환했을 때만 등장하고, 처치하면 다시 소환하기 전까지 나타나지 않습니다. 건물은 Lv.1~5까지 올릴 수 있고, 레벨이 오를 때마다 새 품목이 해금됩니다. 품목을 제작해 비치하면 주민이 건물로 와서 골드를 내고 사서 씁니다. 무기·방어구·장신구는 쉬움~극한2 난이도마다 페어 2종씩 대장간에서 제작하고, 헬은 기본무기만 헬1·헬2·헬3로 제작합니다. 제작 시 랜덤 능력치 1개가 붙고 각 상점에 진열됩니다. 주민을 클릭해 상점으로 보내면 주민이 상점 앞에서 대기하며 말풍선을 띄우고, 말풍선을 눌러 진열 목록에서 필요한 장비를 골라 셋팅하면 주민 골드로 구매해 착용합니다. 포션은 전체난이도 쉬움~헬3별로 만들 수 있습니다. 포션은 주민이 챙겼다가 전투 중 체력이 낮을 때 자동으로 씁니다. 진행 상태는 자동 저장돼 새로고침해도 이어집니다.</p>'+
   '<div style="display:flex;gap:8px;margin-top:16px"><button class="actBtn" id="helpFit" style="flex:1">넓게 보기</button>'+
   '<button class="actBtn" id="helpVillage" style="flex:1">마을로 이동</button></div>');
  sheet.querySelectorAll('[data-gfx]').forEach(function(b){
@@ -10961,12 +10992,18 @@ var HARDPLUS_DATA={
   frost:[["frost-ancient-ice-golem","고대 얼음 골렘",144,112],["frost-ancient-yeti","고대 설인",144,112],["frost-frost-death-knight","혹한 죽음의 기사",144,104],["frost-great-frost-spirit","혹한의 대정령",144,100,{"ranged":true,"projKind":"frost"}]],
   lava:[["lava-ancient-lava-golem","고대 용암 골렘",144,112],["lava-demon-noble","마족 귀족",144,104],["lava-great-flame-spirit","화염의 대정령",144,100,{"ranged":true,"projKind":"fire"}],["lava-lava-death-knight","용암 죽음의 기사",144,104],["lava-lava-dragon-whelp","용암 드래곤 새끼",122,88]],
   demon:[["demon-abyss-dark-knight","심연 다크나이트",144,104],["demon-archlich","아크리치",144,104,{"ranged":true,"projKind":"magic"}],["demon-demon-noble","마족 귀족",144,104],["demon-hell-fiend","지옥 마물",122,84]]}],
- '극한':['extreme',{
+ '극한1':['extreme',{
   forest:[["forest-divine-beast-wolf","신수 늑대",122,84],["forest-earth-boar","대지 멧돼지",122,84],["forest-fallen-paladin","타락 성기사",144,104],["forest-legendary-bandit-king","전설의 산적왕",144,104]],
   deep_forest:[["deep-forest-primordial-sabertooth","태고 검치호",122,84],["deep-forest-spirit-king","정령왕",144,100,{"ranged":true,"projKind":"magic"}],["deep-forest-worldtree-fiend","세계수 마물",144,112]],
   frost:[["frost-frost-wraith-lord","서리 망령군주",144,104,{"ranged":true,"projKind":"frost"}],["frost-primordial-golem","태고 골렘",144,112],["frost-primordial-yeti","태고 설인",144,112],["frost-winter-spirit-king","겨울 정령왕",144,100,{"ranged":true,"projKind":"frost"}]],
   lava:[["lava-ancient-dragon-whelp","고대 드래곤 새끼",122,88],["lava-fire-spirit-king","화염 정령왕",144,100,{"ranged":true,"projKind":"fire"}],["lava-lava-demon-officer","용암 마족 장교",144,104],["lava-lava-wraith-lord","용암 망령군주",144,104,{"ranged":true,"projKind":"fire"}],["lava-primordial-lava-golem","태고 용암 골렘",144,112]],
   demon:[["demon-abyss-fiend","심연 마물",144,88],["demon-demon-king-knight-commander","마왕 기사단장",144,104],["demon-demon-king-officer","마왕군 장교",144,104],["demon-wraith-emperor","망령 황제",144,104,{"ranged":true,"projKind":"magic"}]]}],
+ '극한2':['extreme2',{
+  forest:[["forest-primordial-wolf-king","원초 늑대왕",122,84],["forest-earth-titan-boar","대지 거신 멧돼지",122,84],["forest-fallen-templar","타락한 성전기사",144,104],["forest-shadow-bandit-emperor","그림자 산적황제",144,104]],
+  deep_forest:[["deep-forest-primordial-sabertooth","원초 검치호왕",122,84],["deep-forest-worldtree-heart","세계수 심장 마물",144,112],["deep-forest-spirit-queen","정령여왕",144,100,{"ranged":true,"projKind":"magic"}]],
+  frost:[["frost-frost-queen","서리 여왕",144,100,{"ranged":true,"projKind":"frost"}],["frost-primordial-yeti-king","원초 설인왕",144,112],["frost-death-knight","혹한 사신기사",144,104],["frost-glacier-titan","빙하 거신",144,112]],
+  lava:[["lava-primordial-fire-dragon","원초 화룡",122,88],["lava-flame-queen","화염 여왕",144,100,{"ranged":true,"projKind":"fire"}],["lava-death-knight","용암 사신기사",144,104],["lava-demon-general","마왕군 대장군",144,104],["lava-primordial-golem","원초 용암 거신",144,112]],
+  demon:[["demon-primordial-fiend","원초 마물",144,88],["demon-abyss-archduke","심연 대공",144,104],["demon-demon-king-guard","마왕 친위기사",144,104],["demon-death-emperor","죽음의 황제",144,104,{"ranged":true,"projKind":"magic"}]]}],
  '헬1':['hell1',{
   forest:[["forest-hell-bandit","지옥 산적",144,104],["forest-hell-boar","지옥 멧돼지",122,84],["forest-hell-deserter","지옥 탈영병",144,104],["forest-hell-wolf","지옥 늑대",122,84]],
   deep_forest:[["deep-forest-hell-old-tree","지옥 거목",144,112],["deep-forest-hell-sabertooth","지옥 검치호",122,84],["deep-forest-hell-spirit","지옥 정령",144,100,{"ranged":true,"projKind":"magic"}]],
@@ -11777,6 +11814,8 @@ Object.assign(MON_PX,{
 "hell3-demon-doom-undead-normal-idle-px":[39,22,114,156,8,96,177,144],
 "hell3-demon-doom-undead-normal-attack-px":[0,4,152,186,8,96,177,144],
 "hell3-demon-doom-undead-normal-death-px":[22,28,158,164,8,96,177,144]});
+/* 극한2 20종×4모션 PixelLab 신규 (작업자: 그늘이 직접) */
+Object.assign(MON_PX,{"extreme2-forest-primordial-wolf-king-normal-idle-px": [34, 54, 120, 123, 8, 96, 177, 122], "extreme2-forest-primordial-wolf-king-normal-walk-px": [34, 55, 127, 122, 8, 96, 177, 122], "extreme2-forest-primordial-wolf-king-normal-attack-px": [40, 53, 131, 126, 8, 96, 177, 122], "extreme2-forest-primordial-wolf-king-normal-death-px": [36, 55, 127, 124, 8, 96, 177, 122], "extreme2-forest-earth-titan-boar-normal-idle-px": [11, 52, 167, 125, 8, 96, 177, 122], "extreme2-forest-earth-titan-boar-normal-walk-px": [9, 52, 171, 125, 8, 96, 177, 122], "extreme2-forest-earth-titan-boar-normal-attack-px": [5, 36, 187, 143, 8, 96, 177, 122], "extreme2-forest-earth-titan-boar-normal-death-px": [8, 53, 175, 133, 8, 96, 177, 122], "extreme2-forest-fallen-templar-normal-idle-px": [41, 33, 119, 144, 8, 96, 177, 144], "extreme2-forest-fallen-templar-normal-walk-px": [37, 33, 126, 149, 8, 96, 177, 144], "extreme2-forest-fallen-templar-normal-attack-px": [35, 31, 147, 147, 8, 96, 177, 144], "extreme2-forest-fallen-templar-normal-death-px": [26, 31, 146, 147, 8, 96, 177, 144], "extreme2-forest-shadow-bandit-emperor-normal-idle-px": [33, 31, 124, 146, 8, 96, 177, 144], "extreme2-forest-shadow-bandit-emperor-normal-walk-px": [35, 32, 125, 148, 8, 96, 177, 144], "extreme2-forest-shadow-bandit-emperor-normal-attack-px": [6, 25, 152, 152, 8, 96, 177, 144], "extreme2-forest-shadow-bandit-emperor-normal-death-px": [5, 16, 161, 164, 8, 96, 177, 144], "extreme2-deep-forest-primordial-sabertooth-normal-idle-px": [30, 49, 131, 127, 8, 96, 177, 122], "extreme2-deep-forest-primordial-sabertooth-normal-walk-px": [28, 51, 140, 131, 8, 96, 177, 122], "extreme2-deep-forest-primordial-sabertooth-normal-attack-px": [29, 36, 151, 148, 8, 96, 177, 122], "extreme2-deep-forest-primordial-sabertooth-normal-death-px": [34, 55, 131, 123, 8, 96, 177, 122], "extreme2-deep-forest-worldtree-heart-normal-idle-px": [38, 32, 116, 145, 8, 96, 177, 144], "extreme2-deep-forest-worldtree-heart-normal-walk-px": [38, 33, 123, 144, 8, 96, 177, 144], "extreme2-deep-forest-worldtree-heart-normal-attack-px": [32, 30, 151, 151, 8, 96, 177, 144], "extreme2-deep-forest-worldtree-heart-normal-death-px": [27, 32, 152, 149, 8, 96, 177, 144], "extreme2-deep-forest-spirit-queen-normal-idle-px": [54, 32, 84, 146, 8, 96, 177, 144], "extreme2-deep-forest-spirit-queen-normal-walk-px": [49, 33, 91, 149, 8, 96, 177, 144], "extreme2-deep-forest-spirit-queen-normal-attack-px": [34, 27, 133, 150, 8, 96, 177, 144], "extreme2-deep-forest-spirit-queen-normal-death-px": [31, 33, 129, 145, 8, 96, 177, 144], "extreme2-frost-frost-queen-normal-idle-px": [41, 32, 109, 146, 8, 96, 177, 144], "extreme2-frost-frost-queen-normal-walk-px": [43, 33, 108, 144, 8, 96, 177, 144], "extreme2-frost-frost-queen-normal-attack-px": [26, 33, 154, 144, 8, 96, 177, 144], "extreme2-frost-frost-queen-normal-death-px": [40, 33, 110, 146, 8, 96, 177, 144], "extreme2-frost-primordial-yeti-king-normal-idle-px": [30, 33, 133, 144, 8, 96, 177, 144], "extreme2-frost-primordial-yeti-king-normal-walk-px": [31, 32, 131, 151, 8, 96, 177, 144], "extreme2-frost-primordial-yeti-king-normal-attack-px": [21, 30, 150, 149, 8, 96, 177, 144], "extreme2-frost-primordial-yeti-king-normal-death-px": [17, 22, 155, 157, 8, 96, 177, 144], "extreme2-frost-death-knight-normal-idle-px": [40, 32, 113, 145, 8, 96, 177, 144], "extreme2-frost-death-knight-normal-walk-px": [40, 31, 115, 145, 8, 96, 177, 144], "extreme2-frost-death-knight-normal-attack-px": [24, 33, 148, 144, 8, 96, 177, 144], "extreme2-frost-death-knight-normal-death-px": [14, 29, 150, 151, 8, 96, 177, 144], "extreme2-frost-glacier-titan-normal-idle-px": [29, 27, 134, 150, 8, 96, 177, 144], "extreme2-frost-glacier-titan-normal-walk-px": [30, 32, 136, 148, 8, 96, 177, 144], "extreme2-frost-glacier-titan-normal-attack-px": [14, 20, 164, 163, 8, 96, 177, 144], "extreme2-frost-glacier-titan-normal-death-px": [22, 33, 154, 144, 8, 96, 177, 144], "extreme2-lava-primordial-fire-dragon-normal-idle-px": [38, 54, 117, 123, 8, 96, 177, 122], "extreme2-lava-primordial-fire-dragon-normal-walk-px": [38, 55, 125, 123, 8, 96, 177, 122], "extreme2-lava-primordial-fire-dragon-normal-attack-px": [37, 55, 135, 122, 8, 96, 177, 122], "extreme2-lava-primordial-fire-dragon-normal-death-px": [36, 55, 130, 124, 8, 96, 177, 122], "extreme2-lava-flame-queen-normal-idle-px": [46, 32, 98, 145, 8, 96, 177, 144], "extreme2-lava-flame-queen-normal-walk-px": [38, 32, 117, 145, 8, 96, 177, 144], "extreme2-lava-flame-queen-normal-attack-px": [28, 29, 152, 147, 8, 96, 177, 144], "extreme2-lava-flame-queen-normal-death-px": [33, 31, 148, 150, 8, 96, 177, 144], "extreme2-lava-death-knight-normal-idle-px": [38, 33, 123, 145, 8, 96, 177, 144], "extreme2-lava-death-knight-normal-walk-px": [27, 31, 131, 148, 8, 96, 177, 144], "extreme2-lava-death-knight-normal-attack-px": [9, 30, 149, 149, 8, 96, 177, 144], "extreme2-lava-death-knight-normal-death-px": [6, 33, 147, 144, 8, 96, 177, 144], "extreme2-lava-demon-general-normal-idle-px": [30, 32, 132, 146, 8, 96, 177, 144], "extreme2-lava-demon-general-normal-walk-px": [25, 32, 151, 151, 8, 96, 177, 144], "extreme2-lava-demon-general-normal-attack-px": [19, 33, 155, 151, 8, 96, 177, 144], "extreme2-lava-demon-general-normal-death-px": [31, 33, 149, 151, 8, 96, 177, 144], "extreme2-lava-primordial-golem-normal-idle-px": [27, 31, 134, 146, 8, 96, 177, 144], "extreme2-lava-primordial-golem-normal-walk-px": [29, 32, 134, 151, 8, 96, 177, 144], "extreme2-lava-primordial-golem-normal-attack-px": [16, 31, 150, 149, 8, 96, 177, 144], "extreme2-lava-primordial-golem-normal-death-px": [28, 31, 146, 149, 8, 96, 177, 144], "extreme2-demon-primordial-fiend-normal-idle-px": [15, 29, 161, 149, 8, 96, 177, 144], "extreme2-demon-primordial-fiend-normal-walk-px": [3, 32, 184, 144, 8, 96, 177, 144], "extreme2-demon-primordial-fiend-normal-attack-px": [0, 0, 192, 192, 8, 96, 177, 144], "extreme2-demon-primordial-fiend-normal-death-px": [15, 33, 177, 159, 8, 96, 177, 144], "extreme2-demon-abyss-archduke-normal-idle-px": [25, 33, 144, 144, 8, 96, 177, 144], "extreme2-demon-abyss-archduke-normal-walk-px": [26, 32, 141, 146, 8, 96, 177, 144], "extreme2-demon-abyss-archduke-normal-attack-px": [20, 28, 151, 151, 8, 96, 177, 144], "extreme2-demon-abyss-archduke-normal-death-px": [26, 33, 147, 146, 8, 96, 177, 144], "extreme2-demon-demon-king-guard-normal-idle-px": [37, 32, 115, 146, 8, 96, 177, 144], "extreme2-demon-demon-king-guard-normal-walk-px": [35, 33, 135, 148, 8, 96, 177, 144], "extreme2-demon-demon-king-guard-normal-attack-px": [30, 33, 154, 152, 8, 96, 177, 144], "extreme2-demon-demon-king-guard-normal-death-px": [31, 33, 157, 152, 8, 96, 177, 144], "extreme2-demon-death-emperor-normal-idle-px": [28, 32, 131, 145, 8, 96, 177, 144], "extreme2-demon-death-emperor-normal-walk-px": [28, 30, 141, 148, 8, 96, 177, 144], "extreme2-demon-death-emperor-normal-attack-px": [24, 33, 159, 146, 8, 96, 177, 144], "extreme2-demon-death-emperor-normal-death-px": [32, 33, 153, 153, 8, 96, 177, 144]});
 var PX_FRAMES={idle:[300,300,300,300,300,300,300,300],
  attack:MOTIONS.attack.frames,
  death:[60,60,80,80,100,100,100,100,110,110,200,200]};
@@ -12374,7 +12413,7 @@ function stepMonsters(dtMs){
 }
 
 /* ---------- 레이드 보스 (작업자: 그늘이 직접) ----------
-   전체난이도 8종마다 보스 하나: 브락·근위대장·기사단장·왕·고룡·군주·
+   전체난이도 9종마다 보스 하나: 브락·근위대장·기사단장·왕·고룡·아자르·군주·
    대군주·지배자 (BOSS_DEFS).
    보스는 사용자가 레이드 창에서 직접 소환했을 때만 등장하고, 처치하면
    다시 소환하기 전까지 자동 리스폰이 없다. 소환 시점 난이도·단계
@@ -12446,7 +12485,8 @@ var BOSS_DEFS={
 var HARDPLUS_BOSSES=[
  {"id":"commander","file":"hard-commander","name":"무너진 기사단장","diff":"어려움","lv":50,"maxHp":52000,"dmg":0.26,"gold":8500,"exp":12000,"dispH":160,"radius":93,"speed":42,"skills":["몰락의 반월참","부서진 맹세의 방패 돌진","폐왕령: 피의 묘표"],"dash":true,"sheets":{"idle":{"x":18,"y":48,"w":282,"h":244,"cols":4,"ax":160,"ay":292},"walk":{"x":39,"y":48,"w":242,"h":244,"cols":4,"ax":160,"ay":292,"frames":8},"attack":{"x":0,"y":52,"w":320,"h":266,"cols":4,"ax":160,"ay":292},"hit":{"x":39,"y":16,"w":254,"h":276,"cols":4,"ax":160,"ay":292},"death":{"x":33,"y":47,"w":252,"h":254,"cols":4,"ax":160,"ay":292},"special1":{"x":0,"y":0,"w":320,"h":320,"cols":4,"ax":160,"ay":292},"special2":{"x":2,"y":0,"w":318,"h":320,"cols":4,"ax":160,"ay":292},"ultimate":{"x":0,"y":0,"w":320,"h":320,"cols":4,"ax":160,"ay":292}}},
  {"id":"king","file":"veryhard-king","name":"심연에 물든 왕","diff":"매우 어려움","lv":60,"maxHp":88000,"dmg":0.36,"gold":14000,"exp":20000,"dispH":170,"radius":99,"speed":43,"skills":["심연 교차 참격","타락한 왕의 관통","심연 왕좌의 붕괴"],"dash":true,"sheets":{"idle":{"x":18,"y":52,"w":282,"h":240,"cols":4,"ax":160,"ay":292},"walk":{"x":60,"y":52,"w":198,"h":240,"cols":4,"ax":160,"ay":292,"frames":8},"attack":{"x":0,"y":42,"w":318,"h":276,"cols":4,"ax":160,"ay":292},"hit":{"x":40,"y":16,"w":252,"h":276,"cols":4,"ax":160,"ay":292},"death":{"x":34,"y":44,"w":252,"h":256,"cols":4,"ax":160,"ay":292},"special1":{"x":0,"y":0,"w":320,"h":320,"cols":4,"ax":160,"ay":292},"special2":{"x":0,"y":0,"w":318,"h":320,"cols":4,"ax":160,"ay":292},"ultimate":{"x":0,"y":0,"w":320,"h":320,"cols":4,"ax":160,"ay":292}},"line":-1},
- {"id":"dragon","file":"extreme-dragon","name":"심연 고룡","diff":"극한","lv":70,"maxHp":150000,"dmg":0.48,"gold":23000,"exp":33000,"dispH":185,"radius":107,"speed":44,"skills":["고룡의 삼중 조흔","심연 숨결","종언의 날개 강림"],"dash":false,"sheets":{"idle":{"x":18,"y":41,"w":282,"h":252,"cols":4,"ax":160,"ay":292},"walk":{"x":36,"y":46,"w":248,"h":258,"cols":4,"ax":160,"ay":292,"frames":8},"attack":{"x":0,"y":44,"w":318,"h":274,"cols":4,"ax":160,"ay":292},"hit":{"x":0,"y":6,"w":294,"h":286,"cols":4,"ax":160,"ay":292},"death":{"x":26,"y":44,"w":268,"h":256,"cols":4,"ax":160,"ay":292},"special1":{"x":0,"y":0,"w":320,"h":320,"cols":4,"ax":160,"ay":292},"special2":{"x":0,"y":0,"w":312,"h":320,"cols":4,"ax":160,"ay":292},"ultimate":{"x":0,"y":0,"w":320,"h":320,"cols":4,"ax":160,"ay":292}},"artFace":-1},
+ {"id":"dragon","file":"extreme-dragon","name":"심연 고룡","diff":"극한1","lv":70,"maxHp":150000,"dmg":0.48,"gold":23000,"exp":33000,"dispH":185,"radius":107,"speed":44,"skills":["고룡의 삼중 조흔","심연 숨결","종언의 날개 강림"],"dash":false,"sheets":{"idle":{"x":18,"y":41,"w":282,"h":252,"cols":4,"ax":160,"ay":292},"walk":{"x":36,"y":46,"w":248,"h":258,"cols":4,"ax":160,"ay":292,"frames":8},"attack":{"x":0,"y":44,"w":318,"h":274,"cols":4,"ax":160,"ay":292},"hit":{"x":0,"y":6,"w":294,"h":286,"cols":4,"ax":160,"ay":292},"death":{"x":26,"y":44,"w":268,"h":256,"cols":4,"ax":160,"ay":292},"special1":{"x":0,"y":0,"w":320,"h":320,"cols":4,"ax":160,"ay":292},"special2":{"x":0,"y":0,"w":312,"h":320,"cols":4,"ax":160,"ay":292},"ultimate":{"x":0,"y":0,"w":320,"h":320,"cols":4,"ax":160,"ay":292}},"artFace":-1},
+ {"id": "azhar", "file": "extreme2-azhar", "name": "태초 고룡 아자르", "diff": "극한2", "lv": 75, "maxHp": 195000, "dmg": 0.55, "gold": 29000, "exp": 42000, "dispH": 192, "radius": 111, "speed": 45, "skills": ["아자르의 삼중 조흔", "태초 숨결", "종언의 날개 강림"], "dash": false, "sheets": {"idle": {"x": 39, "y": 51, "w": 242, "h": 241, "cols": 4, "ax": 160, "ay": 292}, "walk": {"x": 31, "y": 52, "w": 257, "h": 253, "cols": 4, "ax": 160, "ay": 292, "frames": 8}, "attack": {"x": 33, "y": 51, "w": 268, "h": 264, "cols": 4, "ax": 160, "ay": 292}, "hit": {"x": 39, "y": 52, "w": 246, "h": 240, "cols": 4, "ax": 160, "ay": 292}, "death": {"x": 31, "y": 52, "w": 250, "h": 250, "cols": 4, "ax": 160, "ay": 292}, "special1": {"x": 35, "y": 46, "w": 263, "h": 257, "cols": 4, "ax": 160, "ay": 292}, "special2": {"x": 50, "y": 48, "w": 259, "h": 254, "cols": 4, "ax": 160, "ay": 292}, "ultimate": {"x": 27, "y": 44, "w": 274, "h": 271, "cols": 4, "ax": 160, "ay": 292}}},
  {"id":"lord","file":"hell1-lord","name":"지옥 군주","diff":"헬1","lv":80,"maxHp":250000,"dmg":0.62,"gold":37000,"exp":54000,"dispH":180,"radius":104,"speed":46,"skills":["업화의 대선참","용암검 직선 관통","지옥문 개방"],"dash":true,"sheets":{"idle":{"x":18,"y":49,"w":282,"h":244,"cols":4,"ax":160,"ay":292},"walk":{"x":44,"y":48,"w":232,"h":252,"cols":4,"ax":160,"ay":292,"frames":16},"attack":{"x":0,"y":40,"w":320,"h":278,"cols":4,"ax":160,"ay":292},"hit":{"x":40,"y":6,"w":252,"h":286,"cols":4,"ax":160,"ay":292},"death":{"x":16,"y":43,"w":286,"h":258,"cols":4,"ax":160,"ay":292},"special1":{"x":0,"y":0,"w":320,"h":320,"cols":4,"ax":160,"ay":292},"special2":{"x":2,"y":0,"w":318,"h":320,"cols":4,"ax":160,"ay":292},"ultimate":{"x":0,"y":0,"w":320,"h":320,"cols":4,"ax":160,"ay":292}}},
  {"id":"overlord","file":"hell2-overlord","name":"심연 대군주","diff":"헬2","lv":90,"maxHp":420000,"dmg":0.8,"gold":60000,"exp":88000,"dispH":190,"radius":110,"speed":46,"skills":["대군주의 처단 반월","심연 균열선","여섯 어둠의 심판"],"dash":false,"sheets":{"idle":{"x":18,"y":49,"w":282,"h":244,"cols":4,"ax":160,"ay":292},"walk":{"x":46,"y":47,"w":228,"h":254,"cols":4,"ax":160,"ay":292,"frames":16},"attack":{"x":0,"y":32,"w":320,"h":286,"cols":4,"ax":160,"ay":292},"hit":{"x":39,"y":6,"w":254,"h":286,"cols":4,"ax":160,"ay":292},"death":{"x":26,"y":49,"w":268,"h":252,"cols":4,"ax":160,"ay":292},"special1":{"x":0,"y":0,"w":320,"h":320,"cols":4,"ax":160,"ay":292},"special2":{"x":2,"y":42,"w":318,"h":278,"cols":4,"ax":160,"ay":292},"ultimate":{"x":0,"y":0,"w":320,"h":320,"cols":4,"ax":160,"ay":292}}},
  {"id":"ruler","file":"hell3-ruler","name":"종말의 지배자","diff":"헬3","lv":100,"maxHp":700000,"dmg":1.05,"gold":96000,"exp":140000,"dispH":200,"radius":116,"speed":48,"skills":["종말의 금환 선무","흑구 투척: 소멸선","만물의 종언"],"dash":false,"sheets":{"idle":{"x":18,"y":39,"w":282,"h":254,"cols":4,"ax":160,"ay":292},"walk":{"x":76,"y":45,"w":170,"h":248,"cols":4,"ax":160,"ay":292,"frames":8},"attack":{"x":0,"y":40,"w":318,"h":278,"cols":4,"ax":160,"ay":292},"hit":{"x":40,"y":16,"w":252,"h":276,"cols":4,"ax":160,"ay":292},"death":{"x":16,"y":50,"w":286,"h":252,"cols":4,"ax":160,"ay":292},"special1":{"x":0,"y":0,"w":320,"h":320,"cols":4,"ax":160,"ay":292},"special2":{"x":0,"y":0,"w":292,"h":320,"cols":4,"ax":160,"ay":292},"ultimate":{"x":0,"y":0,"w":320,"h":320,"cols":4,"ax":160,"ay":292}},"line":-1}];
@@ -12992,6 +13032,7 @@ function applySaveData(data){
    if(isFinite(data.currency[k]))
     currency[k]=Math.max(0,Math.floor(data.currency[k]));});
  }
+ if(data.globalDiff==='극한')data.globalDiff='극한1'; /* 극한2 삽입 전 저장 */
  if(DIFFS.indexOf(data.globalDiff)>=0)globalDiff=data.globalDiff;
  recordUnlockedDiff(data.unlockedDiff);
  recordUnlockedDiff(globalDiff);
