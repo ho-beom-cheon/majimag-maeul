@@ -2534,15 +2534,28 @@ function isAssignZone(id){return !!ASSIGN_NAME[id]}
 var REGION_LEVEL_RANGE={forest:[1,30],deep_forest:[31,45],frost:[46,70],
  lava:[71,90],demon:[91,100]};
 var EASY_LEVEL_RANGE=REGION_LEVEL_RANGE;
-/* 사냥터 레벨 초과 경험치 감소 (작업자: 그늘이 직접): 각 난이도
-   안에서 모두 적용한다. 주민 레벨이 사냥터 레벨 범위 최댓값을
-   넘으면 초과한 레벨 1당 경험치가 8%p씩 줄어든다. 10레벨 이상
-   초과하면 원래의 5분의 1(20%)만 들어온다. 범위 안이면 감소 없음.
+/* 사냥터 레벨 초과 경험치 감소 (작업자: 그늘이 직접): 전 난이도에
+   난이도별 맞는 상태 기준으로 적용한다. 맞는 상태는 쉬움 환생0·
+   보통 환생1·어려움 환생2·매우 어려움 환생3·극한1 환생4·극한2
+   환생5, 헬1 환생5+1차 전직·헬2 환생5+2차 전직·헬3 환생5+3차
+   전직이다. 그 상태에 닿은 주민만, 레벨이 사냥터 레벨 범위
+   최댓값을 넘으면 초과한 레벨 1당 경험치가 8%p씩 줄어든다.
+   10레벨 이상 초과하면 원래의 5분의 1(20%)만 들어온다.
+   아직 그 상태가 안 된 약한 주민은 감소가 없다. 예를 들어 환생
+   못한 주민이 쉬움 10단계보다 조금 센 보통 1단계 숲에서 몬스터를
+   죽여도 경험치를 그대로 받는다. 범위 안이면 감소 없음.
    레이드 보스는 범위 논외라 적용하지 않는다. 막타·함께 때린 주민
-   각각 자기 레벨 기준으로 따로 계산한다 */
+   각각 자기 환생·전직·레벨 기준으로 따로 계산한다 */
+var DIFF_EXP_REQ=[{rebirth:0,stage:0},{rebirth:1,stage:0},
+ {rebirth:2,stage:0},{rebirth:3,stage:0},{rebirth:4,stage:0},
+ {rebirth:5,stage:0},{rebirth:5,stage:1},{rebirth:5,stage:2},
+ {rebirth:5,stage:3}];
 function regionExpMult(r,region){
  var range=REGION_LEVEL_RANGE[region];
  if(!range||!r)return 1;
+ var req=DIFF_EXP_REQ[Math.max(0,DIFFS.indexOf(globalDiff))]||
+  DIFF_EXP_REQ[0];
+ if((r.rebirth||0)<req.rebirth||(r.stage||0)<req.stage)return 1;
  var over=(r.lv||1)-range[1];
  if(over<=0)return 1;
  return Math.max(.2,1-over*.08);
@@ -14973,6 +14986,7 @@ window.__game={heroes:function(){return heroes},monsters:function(){return monst
  collectTax:collectTax,setPolicy:setPolicy,buyBlessing:buyBlessing,
  upgradeHall:upgradeHall,residentStats:residentStats,residentHp:residentHp,
  gainExp:gainExp,needExp:needExp,expPct:expPct,expText:expText,regionExpMult:regionExpMult,
+ DIFF_EXP_REQ:DIFF_EXP_REQ,
  doRebirth:doRebirth,rebirthState:rebirthState,
  advanceSkills:advanceSkills,learnedAdvanceSkills:learnedAdvanceSkills,
  doAdvance:doAdvance,advanceState:advanceState,advanceNeedLv:advanceNeedLv,
