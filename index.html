@@ -325,10 +325,10 @@ select{min-height:44px;border-radius:10px;border:2px solid #c9a86f;background:#3
 .statGrid .statRow .k{letter-spacing:-.05em}
 .statGrid .statRow .v{letter-spacing:-.02em}
 .traitBox{border:2px solid #c4a470;border-radius:10px;background:#342a20;padding:10px 8px;text-align:center}
-.traitRow{display:flex;align-items:center;justify-content:center;gap:8px}
+.traitRow{display:flex;align-items:center;justify-content:center;gap:5px}
 .traitName{font-weight:900;word-break:keep-all}
-.traitHelp{flex:0 0 auto;width:44px;height:44px;min-width:44px;border-radius:50%;
- border:2px solid #ffd968;background:#4a351c;color:#ffeec4;font-size:20px;font-weight:900;cursor:pointer}
+.traitHelp{flex:0 0 auto;width:20px;height:20px;min-width:20px;padding:0;border-radius:50%;
+ border:1.5px solid #ffd968;background:#4a351c;color:#ffeec4;font-size:12px;line-height:1;font-weight:900;cursor:pointer}
 .traitDesc{margin-top:6px;padding:10px;border:1.5px solid #c4a470;border-radius:10px;
  background:#2a2118;color:#fff3d6;line-height:1.5;word-break:keep-all;overflow-wrap:anywhere}
 .traitDescSub{color:#cbb488;font-size:12.5px}
@@ -9110,9 +9110,9 @@ function charPanelHtml(r){
    return '<button class="rebMini" style="flex:1;min-height:44px;padding:4px" '+
     'data-send-gear-shop="'+pair[0]+'">'+pair[1]+'</button>';
   }).join('')+'</div>'+
-  '<div style="display:flex;gap:5px;justify-content:flex-end;margin-top:7px">'+
-   '<button class="rebMini" id="donateBtn" style="width:auto;margin-top:0;min-height:36px;padding:4px 16px">기부</button>'+
-   '<button class="rebMini" id="releaseBtn" style="width:auto;margin-top:0;min-height:36px;padding:4px 16px">방출</button></div>'+
+  '<div style="display:flex;gap:5px;margin-top:7px">'+
+   '<button class="rebMini" id="donateBtn" style="flex:1;margin-top:0;min-height:36px;padding:4px 16px">기부</button>'+
+   '<button class="rebMini" id="releaseBtn" style="flex:1;margin-top:0;min-height:36px;padding:4px 16px">방출</button></div>'+
   (releaseConfirmId===r.id
    ?'<div class="rebConfirm" style="margin-top:7px"><div class="t">'+esc(r.name)+'을(를) 방출할까요?<br>'+
     '착용 장비와 인벤토리 재료는 창고로, 주민 골드는 내 골드로 돌아와요.<br>'+
