@@ -167,6 +167,7 @@ select{min-height:44px;border-radius:10px;border:2px solid #c9a86f;background:#3
  font-weight:800;color:#d9c49c;white-space:nowrap;line-height:1.3}
 #placeBar .pbReason.ok{color:#8ceb96}
 #placeBar button{min-height:44px;padding:0 13px;border-radius:10px;border:2px solid #c9a86f;background:#5c4429;color:#ffeec4;font-size:14px;font-weight:900;white-space:nowrap}
+@media(max-width:480px){#placeBar{gap:5px;padding:8px}#placeBar .pbName{font-size:13.5px}#placeBar button{padding:0 10px;font-size:13.5px}}
 
 #toast{position:fixed;z-index:60;left:50%;bottom:calc(150px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
  transform:translate(-50%,16px);background:rgba(24,17,11,.95);border:2px solid #c9a86f;color:#ffeec4;
@@ -4835,6 +4836,7 @@ function renderWorld(now){
  }
  for(i=0;i<placed.length;i++){
   var pb=placed[i];
+  if(placing&&placing.move===pb)continue; /* 수정 중인 건물은 미리보기로만 보인다 */
   if(pb.x>left-260&&pb.x<right+260&&pb.y>top-280&&pb.y<bottom+100)
    pushDyn(pb.y,1,pb);
  }
@@ -5306,6 +5308,10 @@ function openResidentDetail(r){
 function handleTap(cx,cy){
  var p=toWorld(cx,cy);
  if(placing){tryPlace(p);return} /* 배치 모드 중에는 건물·주민 창이 열리지 않는다 */
+ if(buildEdit){var eb=buildingAt(p);
+  if(eb&&!eb.fixed)startMoveBuilding(eb);
+  else toast('수정할 지어진 건물을 눌러주세요');
+  return}
  var waitHero=gearWaitAt(p);
  if(waitHero){openGearPick(waitHero);return}
  var tappedHero=heroAt(p);
@@ -5420,6 +5426,9 @@ function renderBuild(){
   '<span class="count">배치된 건물 '+placed.length+'/'+BUILDINGS.length+'채</span>'+
   '<button class="closeBtn" id="sheetClose" aria-label="닫기">✕</button></div>'+
   '<p class="hint">종류마다 하나씩 · 이미 지은 건물은 비활성. 고른 뒤 마을 땅을 눌러 배치하세요. 도로·해자·다리·입구·오브젝트·다른 건물과 겹치면 지을 수 없고, 휠/회전 버튼으로 방향을 바꿉니다.</p>'+
+  '<button class="actBtn" id="buildEditBtn" aria-pressed="'+buildEdit+'" style="width:100%;margin-bottom:8px;min-height:44px'+
+  (buildEdit?';border-color:#ffd968;background:#7a5a2e':'')+'">'+
+  (buildEdit?'건물 수정 모드 끄기':'건물 위치·방향 수정')+'</button>'+
   '<div class="gridBuild">'+BUILDINGS.map(function(b){
    var built=isBuilt(b[0]);
    return '<button class="bcell" data-build="'+b[0]+'" data-name="'+b[1]+'"'+
@@ -5430,6 +5439,26 @@ function renderBuild(){
  sheet.querySelectorAll('[data-build]').forEach(function(b){b.onclick=function(){
   startPlacing(b.dataset.build,b.dataset.name)}});
  var u=$('#undoBuild');if(u)u.onclick=function(){undoPlace();renderBuild()};
+ var eb=$('#buildEditBtn');if(eb)eb.onclick=function(){
+  if(buildEdit){buildEdit=false;updatePlaceBar();renderBuild();return}
+  if(!placed.some(function(p){return !p.fixed})){
+   toast('아직 지어진 건물이 없어요');return}
+  buildEdit=true;closeSheet();regionCard.classList.remove('open');
+  flyTo(4032,2304,Math.max(cam.s,villageScale()));
+  updatePlaceBar();toast('건물 수정 중 — 위치·방향을 바꿀 건물을 눌러주세요')};
+}
+/* 건물 수정 모드 (작업자: 그늘이 직접): 건설 탭 버튼을 누른 상태에서는
+   지어진 건물을 누르면 그 건물이 배치 미리보기로 바뀌어 새 위치를
+   누르고 회전 버튼/휠로 방향을 바꿀 수 있다. 취소하면 원래 자리와
+   방향 그대로 남고, 확정하면 건물 레벨·재고 등 상태는 그대로 둔 채
+   위치·방향만 저장된다 */
+var buildEdit=false;
+function startMoveBuilding(b){
+ placing={id:b.id,name:b.name,move:b};placeDir=b.dir||0;wheelAcc=0;
+ closeSheet();regionCard.classList.remove('open');
+ updatePlaceBar();
+ updateGhost(VW/2+(b.x-cam.x)*cam.s,viewH/2+(b.y-cam.y)*cam.s);
+ toast(b.name+' 수정 중 — 새 위치를 누르고 회전으로 방향을 바꾸세요');
 }
 /* 배치 중 건물 회전: 방향을 바꾸고 미리보기 스프라이트를 교체한다.
    footprint·가능/불가 표시는 drawGhost/placeCheck가 placeDir를 읽어
@@ -5443,7 +5472,7 @@ function rotatePlacing(step){
 }
 function startPlacing(id,name){
  if(isBuilt(id)){toast(name+'은(는) 이미 지어져 있습니다');return}
- placing={id:id,name:name};placeDir=0;wheelAcc=0;closeSheet();regionCard.classList.remove('open');
+ buildEdit=false;placing={id:id,name:name};placeDir=0;wheelAcc=0;closeSheet();regionCard.classList.remove('open');
  flyTo(4032,2304,Math.max(cam.s,villageScale()));
  updatePlaceBar();toast(name+' — 마을 땅을 눌러 배치하세요 · 휠/회전 버튼으로 방향 변경');
 }
@@ -5452,8 +5481,9 @@ function startPlacing(id,name){
    휠 줌·드래그는 placing이 비는 순간 원래대로 돌아온다 */
 function cancelPlacing(){
  if(!placing)return false;
+ var wasMove=!!placing.move;
  placing=null;wheelAcc=0;updatePlaceBar();
- toast('건설을 취소했어요');
+ toast(wasMove?'건물 수정을 취소했어요':'건설을 취소했어요');
  return true;
 }
 var PLACE_REASON={ok:'건설 가능',outside:'마을 밖',moat:'해자와 겹침',
@@ -5470,12 +5500,27 @@ function refreshPlaceReason(){
  el.className='pbReason'+(code==='ok'?' ok':'');
 }
 function updatePlaceBar(){
- if(!placing){placeBar.classList.remove('open');ghostState.visible=false;return}
- placeBar.innerHTML='<span class="pbName">'+esc(placing.name)+'</span>'+
+ if(!placing){
+  ghostState.visible=false;
+  if(buildEdit){
+   placeBar.innerHTML='<span class="pbName">건물 수정 중</span>'+
+    '<button id="pbEditSave">저장</button>'+
+    '<button id="pbEditDone">완료</button>'+
+    '<span class="pbReason">위치·방향을 바꿀 지어진 건물을 눌러주세요</span>';
+   placeBar.classList.add('open');
+   $('#pbEditDone').onclick=function(){buildEdit=false;updatePlaceBar();
+    toast('건물 수정을 마쳤습니다')};
+   $('#pbEditSave').onclick=function(){buildEdit=false;updatePlaceBar();
+    if(typeof saveGame==='function')saveGame();
+    toast('저장하고 건물 수정을 마쳤습니다')};
+  }else placeBar.classList.remove('open');
+  return}
+ placeBar.innerHTML='<span class="pbName">'+esc(placing.name)+
+  (placing.move?' 수정':'')+'</span>'+
   '<button id="pbRotate">회전</button>'+
-  (placed.some(function(p){return !p.fixed})?'<button id="pbUndo">되돌리기</button>':'')+
+  (!placing.move&&placed.some(function(p){return !p.fixed})?'<button id="pbUndo">되돌리기</button>':'')+
   '<button id="pbCancel">취소</button>'+
-  '<button id="pbDone">완료</button>'+
+  (placing.move?'<button id="pbSave">저장</button>':'<button id="pbDone">완료</button>')+
   '<span class="pbReason" id="pbReason"></span>';
  placeBar.classList.add('open');
  ghostState.src='assets/buildings/'+placing.id+'-'+DIRS[placeDir]+'.webp';
@@ -5483,14 +5528,23 @@ function updatePlaceBar(){
  $('#pbRotate').onclick=function(){rotatePlacing(1)};
  var u=$('#pbUndo');if(u)u.onclick=function(){undoPlace();updatePlaceBar()};
  $('#pbCancel').onclick=function(){cancelPlacing()};
- $('#pbDone').onclick=function(){placing=null;updatePlaceBar();toast('배치를 마쳤습니다')};
+ var pd=$('#pbDone');if(pd)pd.onclick=function(){placing=null;buildEdit=false;updatePlaceBar();toast('배치를 마쳤습니다')};
+ var ps=$('#pbSave');if(ps)ps.onclick=function(){
+  if(!placing||!placing.move)return;
+  var p=ghostState.visible?toWorld(ghostState.cx,ghostState.cy)
+   :[placing.move.x,placing.move.y];
+  tryPlace(p);
+  if(!placing){buildEdit=false;updatePlaceBar();
+   toast('저장하고 건물 수정을 마쳤습니다')}};
  refreshPlaceReason();
 }
 addEventListener('keydown',function(e){
  if(e.key==='Escape'&&placing){e.preventDefault();cancelPlacing()}
+ else if(e.key==='Escape'&&buildEdit){e.preventDefault();buildEdit=false;updatePlaceBar()}
 });
 stage.addEventListener('contextmenu',function(e){
  if(placing){e.preventDefault();cancelPlacing()}
+ else if(buildEdit){e.preventDefault();buildEdit=false;updatePlaceBar()}
 });
 /* 배치 유효 판정 (작업자: 그늘이 직접): 건물 받침이 실제로 차지하는
    만큼만 막는다. 분수 왼쪽 회색 돌바닥이 빨갛게 떴던 실제 사유는
@@ -5534,6 +5588,7 @@ function placeCheck(p,id,dir){
   if(cellBlocked(rr,cc))return 'object';
  }
  for(var j=0;j<placed.length;j++){
+  if(placing&&placing.move===placed[j])continue; /* 수정 중인 자기 자신과는 겹치지 않는다 */
   var pf=cellFloat(placed[j].x,placed[j].y),phs=placedHalves(placed[j]);
   if(Math.abs(f[0]-pf[0])<bf.halfR+phs[0]-1e-9&&
      Math.abs(f[1]-pf[1])<bf.halfC+phs[1]-1e-9)
@@ -5559,7 +5614,7 @@ function updateGhost(cx,cy){
  refreshPlaceReason();
 }
 function tryPlace(p){
- if(isBuilt(placing.id)){toast(placing.name+'은(는) 이미 지어져 있습니다');placing=null;updatePlaceBar();return}
+ if(!placing.move&&isBuilt(placing.id)){toast(placing.name+'은(는) 이미 지어져 있습니다');placing=null;updatePlaceBar();return}
  var check=placeCheck(p,placing.id,placeDir);
  if(check!=='ok'){
   toast(check==='outside'?'마을 땅에만 배치할 수 있습니다':
@@ -5572,6 +5627,16 @@ function tryPlace(p){
    '다리·마법진 입구를 막는 자리에는 지을 수 없습니다');
   return}
  var bf=buildingFoot(placing.id,placeDir);
+ if(placing.move){ /* 위치·방향만 바꾸고 레벨·재고 등 건물 상태는 유지 */
+  var mb=placing.move;
+  mb.x=p[0];mb.y=p[1];mb.rx=bf.rx;mb.ry=bf.ry;mb.w=bf.w;mb.half=bf.half;
+  mb.halfR=bf.halfR;mb.halfC=bf.halfC;mb.dir=placeDir;
+  mb.src='assets/buildings/'+mb.id+'-'+DIRS[placeDir]+'.webp';
+  mb.cell=cellAt(p[0],p[1]);placedVersion++;
+  var moveName=mb.name;placing=null;updatePlaceBar();
+  if(typeof saveGame==='function')saveGame();
+  spawnBurst(p[0],p[1]-150,'#8ceb96',22);
+  toast(moveName+' 위치·방향 수정 완료');return}
  placed.push({id:placing.id,name:placing.name,x:p[0],y:p[1],rx:bf.rx,ry:bf.ry,
   w:bf.w,half:bf.half,halfR:bf.halfR,halfC:bf.halfC,dir:placeDir,
   src:'assets/buildings/'+placing.id+'-'+DIRS[placeDir]+'.webp',
