@@ -2062,13 +2062,15 @@ var globalDiff='쉬움',globalDiffStage=1,unlockedDiff='쉬움';
 /* 난이도 해금 조건 (작업자: 그늘이 직접): 환생 주민 수로 연다.
    보통 1환생 1명 → 어려움 2환생 2명 → 매우 어려움 3환생 3명 →
    극한 4환생 4명 → 헬1 5환생 5명. 환생 상한이 5회라 헬2·헬3은
-   5환생 인원을 늘린다(8명·12명). 이미 열어 둔 난이도(unlockedDiff
-   저장값)는 소급해 잠그지 않는다 */
+   5환생 인원을 늘린다(8명·12명). 해금은 저장값이 아니라 현재 주민
+   환생 조건으로 매번 다시 판정한다. 조건을 못 채운 난이도는 잠기고,
+   현재 선택 난이도가 잠기면 열려 있는 가장 높은 난이도로 내려간다.
+   unlockedDiff는 새로 열린 난이도 알림용 직전 판정값일 뿐이다 */
 var DIFF_UNLOCK_REQ=[null,{rebirth:1,count:1},{rebirth:2,count:2},
  {rebirth:3,count:3},{rebirth:4,count:4},{rebirth:5,count:5},
  {rebirth:5,count:8},{rebirth:5,count:12}];
 function recordUnlockedDiff(diff){
- if(DIFFS.indexOf(diff)>DIFFS.indexOf(unlockedDiff))unlockedDiff=diff;
+ /* 저장된 해금 기록은 믿지 않는다: 현재 주민 환생 조건으로 재판정 */
 }
 function rebirthResidentCount(n){
  var list=(typeof RESIDENTS!=='undefined'&&RESIDENTS)||[];
@@ -2079,8 +2081,15 @@ function diffReqMet(idx){
  return !req||rebirthResidentCount(req.rebirth)>=req.count;
 }
 function diffUnlockedIdx(){
- var idx=Math.max(0,DIFFS.indexOf(unlockedDiff));
- for(var i=1;i<DIFFS.length;i++)if(diffReqMet(i))idx=Math.max(idx,i);
+ var idx=0;
+ while(idx+1<DIFFS.length&&diffReqMet(idx+1))idx++;
+ return idx;
+}
+/* 현재 선택 난이도가 잠겼으면 열려 있는 가장 높은 난이도로 내린다 */
+function clampGlobalDiff(){
+ var idx=diffUnlockedIdx();
+ if(DIFFS.indexOf(globalDiff)>idx)globalDiff=DIFFS[idx];
+ unlockedDiff=DIFFS[idx];
  return idx;
 }
 function isDiffUnlocked(diff){return DIFFS.indexOf(diff)<=diffUnlockedIdx()}
@@ -2097,9 +2106,8 @@ function nextDiffUnlockText(){
 }
 /* 조건을 새로 채운 난이도를 기록하고, 새로 열린 난이도명을 돌려준다 */
 function refreshDiffUnlock(){
- var before=DIFFS.indexOf(unlockedDiff),idx=diffUnlockedIdx();
- if(idx>before){unlockedDiff=DIFFS[idx];return DIFFS[idx]}
- return null;
+ var before=DIFFS.indexOf(unlockedDiff),idx=clampGlobalDiff();
+ return idx>before?DIFFS[idx]:null;
 }
 /* 새 주민 합류 환생: 연 난이도까지 반영한다(쉬움 0·보통 1·어려움 2·
    매우 어려움 3·극한 4·헬1~헬3 5회), 레벨은 Lv.1 */
@@ -13090,6 +13098,7 @@ function applySaveData(data){
  });
  pendingRaid=(data.raid&&typeof data.raid==='object')?data.raid:null;
  if(pendingRaid)raidCleared=!!pendingRaid.cleared;
+ clampGlobalDiff(); /* 저장 난이도가 현재 환생 조건으로 잠기면 내린다 */
  return true;
 }
 function loadGameState(){
@@ -14268,7 +14277,7 @@ window.__game={heroes:function(){return heroes},monsters:function(){return monst
  namedChance:namedChance,globalDiffStage:function(){return globalDiffStage},
  setGlobalDiff:setGlobalDiff,openDiffSelector:openDiffSelector,
  DIFF_UNLOCK_REQ:DIFF_UNLOCK_REQ,diffUnlockedIdx:diffUnlockedIdx,
- isDiffUnlocked:isDiffUnlocked,diffUnlockText:diffUnlockText,
+ isDiffUnlocked:isDiffUnlocked,diffUnlockText:diffUnlockText,clampGlobalDiff:clampGlobalDiff,
  buildingUpgradeLockText:buildingUpgradeLockText,
  REGION_LEVEL_RANGE:REGION_LEVEL_RANGE,monsterCurve:monsterCurve,
  monsterStatsFor:monsterStatsFor,regionLevelFor:regionLevelFor,
@@ -15962,6 +15971,7 @@ function init(){
     않는다. 저장본이 없으면 옛 저장 마이그레이션 값과 기본값으로
     시작한다 */
  loadGameState();
+ clampGlobalDiff();
  if(!restoredCam)cam.s=villageScale();
  applyCam();updateHud();updateGlobalDiffBtn();updateBuffHud();
  createStatues();createMapObjects();createFountain();
