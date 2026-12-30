@@ -1866,6 +1866,9 @@ function cellWalkable(r,c){
  for(var i=0;i<STATUES.length;i++)if(STATUES[i].r===r&&STATUES[i].c===c)return false;
  /* 배치된 건물은 받침 안에 중심이 들어온 칸만 통과 금지다 */
  for(var j=0;j<placed.length;j++)if(cellInPlacedFoot(r,c,placed[j]))return false;
+ if(typeof placedDecor!=='undefined')
+  for(var k=0;k<placedDecor.length;k++)
+   if(cellInPlacedFoot(r,c,placedDecor[k]))return false;
  return true;
 }
 /* 다리 통행 차선 (작업자: 그늘이 직접): 상판은 길 폭(2칸)에 맞춰
@@ -2646,6 +2649,33 @@ function buildingFoot(id,dir){
   half:half,halfR:halfR,halfC:halfC};
 }
 // 코덱스: 테스트 종료 시 false로 변경. 실제 보유량은 그대로 저장한다.
+/* 꾸미기 (작업자: 그늘이 직접): 픽셀랩으로 다시 만든 꾸미기 26종.
+   미리 배치하지 않는다 — 건설 탭 꾸미기에서 사용자가 직접 골라
+   마을 땅에 셋팅한다. 네 방향(se/sw/nw/ne) 전부 있고, 건물과 같은
+   footprint 충돌을 가져 주민이 통과하지 못한다. 같은 종류를 여러 개
+   놓을 수 있다. [id,이름,표시폭] */
+var DECOR_ITEMS=[['banner','배너',100],['barrel','통',52],['bench','벤치',96],
+ ['cart','수레',132],['crate','상자',56],['display_rack','진열대',100],
+ ['flag','깃발',80],['flower_planter','꽃 화분',104],['flowerbed','화단',112],
+ ['flowerbed_curb','연석 화단',104],['fountain','분수',150],
+ ['garden_tree','정원 나무',132],['gazebo','정자',176],['hedge','울타리 덤불',116],
+ ['hero_statue','영웅 동상',92],['iron_lamp','가로등',56],
+ ['magic_lamp','마법 등불',60],['market_stall','시장 가판대',140],
+ ['market_tent','시장 천막',160],['monument','기념비',88],
+ ['outdoor_table','야외 테이블',124],['plaza_tile','광장 타일',104],
+ ['stone_arch','돌 아치',152],['stone_bollard','돌 기둥',52],
+ ['torch','횃불',52],['well','우물',112]];
+var DECOR_W={};DECOR_ITEMS.forEach(function(d){DECOR_W[d[0]]=d[2]});
+var placedDecor=[];
+function decorFoot(id){
+ var w=DECOR_W[id]||96,footW=w*.62,half=footW/(256*MAP_SCALE);
+ return{w:w,footW:footW,footH:footW/2,rx:footW/2*.92,ry:footW/4*.92,
+  half:half,halfR:half,halfC:half};
+}
+function placingFoot(){
+ return placing&&placing.decor?decorFoot(placing.id)
+  :buildingFoot(placing?placing.id:'village-hall',placeDir);
+}
 const TEST_INFINITE_DIAMOND = true;
 function diamondBalanceText(){
  return TEST_INFINITE_DIAMOND?'∞':fmt(currency.diamond);
@@ -3945,7 +3975,7 @@ function drawBuildingSprite(src,w,x,y,alpha){
   var pad=26,bs=2,c=document.createElement('canvas');
   c.width=Math.round((w+pad*2)*bs);c.height=Math.round((w+pad*2)*bs);
   var b=c.getContext('2d');b.scale(bs,bs);
-  b.imageSmoothingEnabled=true;b.imageSmoothingQuality='high';
+  b.imageSmoothingEnabled=false; /* 픽셀랩 도트 nearest 유지 */
   paintGroundShadow(b,pad+w/2,pad+w*.9094,w*.8,w*.17,.8,mode==='low');
   /* 리마스터링: 햇빛 방향(왼쪽 위)에 맞춰 그림자를 오른쪽 아래로
      더 길고 따뜻하게 굽는다 */
@@ -4788,7 +4818,7 @@ function orbSprite(kind){
 function drawGhost(){
  if(!placing||!ghostState.visible){ghostState.wasVisible=false;return}
  var p=toWorld(ghostState.cx,ghostState.cy);
- var bf=buildingFoot(placing.id,placeDir);
+ var bf=placingFoot();
  var bad=!canPlaceAt(p,placing.id,placeDir);
  /* 유효/무효 전환은 색만 바꾸지 않고 scale·opacity가 스프링으로 따라간다.
     가능하면 살짝 커지며 또렷해지고, 불가능하면 작아지며 흐려진다 */
@@ -4935,6 +4965,11 @@ function renderWorld(now){
   var st=STATUES[i];
   if(st.x>left-200&&st.x<right+200&&st.y>top-240&&st.y<bottom+80)
    pushDyn(st.y,0,st);
+ }
+ for(i=0;i<placedDecor.length;i++){
+  var pd=placedDecor[i];
+  if(pd.x>left-260&&pd.x<right+260&&pd.y>top-280&&pd.y<bottom+100)
+   pushDyn(pd.y,1,pd);
  }
  for(i=0;i<placed.length;i++){
   var pb=placed[i];
@@ -5424,7 +5459,11 @@ function handleTap(cx,cy){
  if(placing){tryPlace(p);return} /* 배치 모드 중에는 건물·주민 창이 열리지 않는다 */
  if(buildEdit){var eb=buildingAt(p);
   if(eb&&!eb.fixed)startMoveBuilding(eb);
-  else toast('수정할 지어진 건물을 눌러주세요');
+  else{var di=decorAt(p);
+   if(di>=0){var rm=placedDecor.splice(di,1)[0];placedVersion++;
+    if(typeof saveGame==='function')saveGame();
+    toast(rm.name+' 꾸미기를 제거했어요 · 취소하면 되돌아갑니다')}
+   else toast('수정할 건물이나 제거할 꾸미기를 눌러주세요')}
   return}
  var waitHero=gearWaitAt(p);
  if(waitHero){openGearPick(waitHero);return}
@@ -5554,14 +5593,20 @@ function renderBuild(){
     (built?'<span class="builtTag">건설됨</span>'
      :locked?'<span class="builtTag">극한2 해금</span>':'')+
     '<img style="--bh:'+Math.round(buildingFoot(b[0]).w*.34)+'px" src="assets/buildings/'+b[0]+'-se.webp" alt=""><span>'+b[1]+'</span></button>'}).join('')+'</div>'+
+  '<p class="hint" style="margin-top:10px">꾸미기 — 골라서 마을 땅에 직접 셋팅하세요. 같은 종류를 여러 개 놓을 수 있고, 주민이 통과하지 못하는 충돌 아이템입니다. 수정 모드에서 꾸미기를 누르면 제거됩니다.</p>'+
+  '<div class="gridBuild">'+DECOR_ITEMS.map(function(d){
+   return '<button class="bcell" data-decor="'+d[0]+'" data-name="'+d[1]+'">'+
+    '<img style="--bh:'+Math.round(d[2]*.34)+'px" src="assets/decorations/'+d[0]+'-se.webp" alt=""><span>'+d[1]+'</span></button>'}).join('')+'</div>'+
   (placed.some(function(p){return !p.fixed})?'<button class="actBtn" id="undoBuild" style="width:100%;margin-top:8px;min-height:40px">마지막 건물 되돌리기</button>':''),'tall');
  sheet.querySelectorAll('[data-build]').forEach(function(b){b.onclick=function(){
   startPlacing(b.dataset.build,b.dataset.name)}});
+ sheet.querySelectorAll('[data-decor]').forEach(function(b){b.onclick=function(){
+  startPlacingDecor(b.dataset.decor,b.dataset.name)}});
  var u=$('#undoBuild');if(u)u.onclick=function(){undoPlace();renderBuild()};
  var eb=$('#buildEditBtn');if(eb)eb.onclick=function(){
   if(buildEdit){finishBuildEdit();renderBuild();return}
-  if(!placed.some(function(p){return !p.fixed})){
-   toast('아직 지어진 건물이 없어요');return}
+  if(!placed.some(function(p){return !p.fixed})&&!placedDecor.length){
+   toast('아직 지어진 건물·꾸미기가 없어요');return}
   buildEdit=true;snapshotBuildEdit();
   closeSheet();regionCard.classList.remove('open');
   flyTo(4032,2304,Math.max(cam.s,villageScale()));
@@ -5573,8 +5618,9 @@ function renderBuild(){
    (사용자 지시): 완료하면 바꾼 위치·방향이 확정·저장되고 수정 모드를
    나가며, 취소하면 이번 수정에서 바꾼 건물이 전부 수정 시작 전
    자리·방향으로 돌아간다. 건물 레벨·재고 등 상태는 건드리지 않는다 */
-var buildEdit=false,buildEditSnapshot=null;
+var buildEdit=false,buildEditSnapshot=null,buildEditDecorSnapshot=null;
 function snapshotBuildEdit(){
+ buildEditDecorSnapshot=placedDecor.slice();
  buildEditSnapshot=placed.map(function(b){return{ref:b,x:b.x,y:b.y,
   rx:b.rx,ry:b.ry,w:b.w,half:b.half,halfR:b.halfR,halfC:b.halfC,
   dir:b.dir,src:b.src,cell:b.cell?b.cell.slice():b.cell}});
@@ -5593,7 +5639,8 @@ function cancelBuildEdit(){
    b.cell=o.cell?o.cell.slice():o.cell});
   placedVersion++;
  }
- buildEdit=false;buildEditSnapshot=null;placing=null;wheelAcc=0;
+ if(buildEditDecorSnapshot){placedDecor=buildEditDecorSnapshot;placedVersion++}
+ buildEdit=false;buildEditSnapshot=null;buildEditDecorSnapshot=null;placing=null;wheelAcc=0;
  updatePlaceBar();
  if(typeof saveGame==='function')saveGame();
  toast('건물 수정을 모두 취소했어요');
@@ -5623,6 +5670,13 @@ function startPlacing(id,name){
  buildEdit=false;buildEditSnapshot=null;placing={id:id,name:name};placeDir=0;wheelAcc=0;closeSheet();regionCard.classList.remove('open');
  flyTo(4032,2304,Math.max(cam.s,villageScale()));
  updatePlaceBar();toast(name+' — 마을 땅을 눌러 배치하세요 · 휠/회전 버튼으로 방향 변경');
+}
+function startPlacingDecor(id,name){
+ buildEdit=false;buildEditSnapshot=null;buildEditDecorSnapshot=null;
+ placing={id:id,name:name,decor:true};placeDir=0;wheelAcc=0;
+ closeSheet();regionCard.classList.remove('open');
+ flyTo(4032,2304,Math.max(cam.s,villageScale()));
+ updatePlaceBar();toast(name+' — 마을 땅을 눌러 셋팅하세요 · 휠/회전 버튼으로 방향 변경 · 완료를 누르면 끝');
 }
 /* 건설 취소 (작업자: 그늘이 직접): 미리보기·footprint를 지우고 배치
    모드만 종료한다. 건물 생성·재화 차감·건설됨 처리·저장 변경은 없고,
@@ -5663,15 +5717,17 @@ function updatePlaceBar(){
  placeBar.innerHTML='<span class="pbName">'+esc(placing.name)+
   (placing.move?' 수정':'')+'</span>'+
   '<button id="pbRotate">회전</button>'+
-  (!placing.move&&placed.some(function(p){return !p.fixed})?'<button id="pbUndo">되돌리기</button>':'')+
+  (placing.decor&&placedDecor.length?'<button id="pbUndo">되돌리기</button>'
+   :!placing.move&&placed.some(function(p){return !p.fixed})?'<button id="pbUndo">되돌리기</button>':'')+
   '<button id="pbCancel">취소</button>'+
   '<button id="pbDone">완료</button>'+
   '<span class="pbReason" id="pbReason"></span>';
  placeBar.classList.add('open');
- ghostState.src='assets/buildings/'+placing.id+'-'+DIRS[placeDir]+'.webp';
- buildingSprite(ghostState.src,buildingFoot(placing.id,placeDir).w);
+ ghostState.src=placing.decor?'assets/decorations/'+placing.id+'-'+DIRS[placeDir]+'.webp'
+  :'assets/buildings/'+placing.id+'-'+DIRS[placeDir]+'.webp';
+ buildingSprite(ghostState.src,placingFoot().w);
  $('#pbRotate').onclick=function(){rotatePlacing(1)};
- var u=$('#pbUndo');if(u)u.onclick=function(){undoPlace();updatePlaceBar()};
+ var u=$('#pbUndo');if(u)u.onclick=function(){if(placing.decor)undoDecor();else undoPlace();updatePlaceBar()};
  $('#pbCancel').onclick=function(){cancelPlacing()};
  var pd=$('#pbDone');if(pd)pd.onclick=function(){
   if(!placing)return;
@@ -5705,7 +5761,8 @@ stage.addEventListener('contextmenu',function(e){
    반환값은 사유 코드다: ok/outside/moat/bridge/road/fence/object/overlap/approach */
 function placeCheck(p,id,dir){
  if(dir===undefined)dir=(placing&&(!id||placing.id===id))?placeDir:0;
- var bf=buildingFoot(id||(placing&&placing.id)||'village-hall',dir);
+ var bf=(placing&&placing.decor&&(!id||placing.id===id))?decorFoot(placing.id)
+  :buildingFoot(id||(placing&&placing.id)||'village-hall',dir);
  var rc=cellAt(p[0],p[1]),r=rc[0],c=rc[1];
  /* 받침 중심 칸이 먼저다: 중심이 선 땅이 곧 건물이 서는 자리다 */
  if(cellRegion(r,c)!==5)return 'outside';
@@ -5739,6 +5796,12 @@ function placeCheck(p,id,dir){
      Math.abs(f[1]-pf[1])<bf.halfC+phs[1]-1e-9)
    return 'overlap'; /* 받침끼리 실제로 겹칠 때만 금지(닿는 건 허용) */
  }
+ for(var q=0;q<placedDecor.length;q++){
+  var df=cellFloat(placedDecor[q].x,placedDecor[q].y),dhs=placedHalves(placedDecor[q]);
+  if(Math.abs(f[0]-df[0])<bf.halfR+dhs[0]-1e-9&&
+     Math.abs(f[1]-df[1])<bf.halfC+dhs[1]-1e-9)
+   return 'overlap';
+ }
  /* 다리·마법진 착지 칸: 받침이 그 칸 중심을 덮으면 주민 출입이
     끊기므로 막는다. 착지 칸 가장자리에 걸치는 정도는 허용한다 */
  var landings=BRIDGE_CELLS.concat(PAD_CELLS);
@@ -5759,6 +5822,19 @@ function updateGhost(cx,cy){
  refreshPlaceReason();
 }
 function tryPlace(p){
+ if(placing.decor){
+  var dcheck=placeCheck(p,placing.id,placeDir);
+  if(dcheck!=='ok'){toast('여기에는 꾸미기를 놓을 수 없습니다');return}
+  var dbf=decorFoot(placing.id);
+  placedDecor.push({id:placing.id,name:placing.name,x:p[0],y:p[1],
+   rx:dbf.rx,ry:dbf.ry,w:dbf.w,half:dbf.half,halfR:dbf.halfR,halfC:dbf.halfC,
+   dir:placeDir,src:'assets/decorations/'+placing.id+'-'+DIRS[placeDir]+'.webp',
+   cell:cellAt(p[0],p[1])});
+  placedVersion++;
+  if(typeof saveGame==='function')saveGame();
+  spawnBurst(p[0],p[1]-80,'#8ceb96',14);
+  toast(placing.name+' 셋팅 완료 · 계속 놓거나 완료를 누르세요');
+  updatePlaceBar();return}
  if(!placing.move&&placing.id==='class-change'&&
     !isDiffUnlocked('극한2')){
   toast('전직소는 극한2 난이도가 열리면 지을 수 있어요');
@@ -5798,6 +5874,9 @@ function tryPlace(p){
  spawnBurst(p[0],p[1]-150,'#8ceb96',22); /* 건물 완성 성공 순간 */
  toast(doneName+' 배치 완료');
 }
+function undoDecor(){var last=placedDecor.pop();if(!last)return;
+ placedVersion++;if(typeof saveGame==='function')saveGame();
+ toast(last.name+' 꾸미기를 되돌렸습니다')}
 function undoPlace(){for(var i=placed.length-1;i>=0;i--){if(placed[i].fixed)continue;
  if(placed[i].id==='village-hall')accrueTax();
  var last=placed.splice(i,1)[0];placedVersion++;
@@ -8383,6 +8462,11 @@ function openBuilding(id){
  if(id==='village-hall'){openHall();return}
  renderFacility(id);
 }
+function decorAt(p){
+ for(var i=placedDecor.length-1;i>=0;i--){var d=placedDecor[i],w=d.w||96;
+  if(Math.abs(p[0]-d.x)<=w*.46&&p[1]>=d.y-w*.84&&p[1]<=d.y+26)return i}
+ return -1;
+}
 function buildingAt(p){
  var best=null,bestScore=Infinity;
  placed.forEach(function(b){
@@ -10132,6 +10216,9 @@ function pointBlocked(x,y,pad){
   if(ellipseQ(x,y,o[0],o[1],o[2],o[3],pad)<1)return true}
  for(var j=0;j<placed.length;j++){var b=placed[j];
   if(ellipseQ(x,y,b.x,b.y-8,b.rx||46,b.ry||23,pad)<1)return true}
+ if(typeof placedDecor!=='undefined')
+  for(var q=0;q<placedDecor.length;q++){var dc=placedDecor[q];
+   if(ellipseQ(x,y,dc.x,dc.y-8,dc.rx||30,dc.ry||15,pad)<1)return true}
  for(var k=0;k<STATUES.length;k++){var st=STATUES[k];
   if(ellipseQ(x,y,st.x,st.y,44,22,pad)<1)return true}
  return false;
@@ -10155,6 +10242,8 @@ function resolveCollisions(h,dtMs){
   if(Math.abs(h.x-o[0])<o[2]+R+8*sc&&Math.abs(h.y-o[1])<o[3]+R)
    push(o[0],o[1],o[2],o[3])}
  for(var j=0;j<placed.length;j++)push(placed[j].x,placed[j].y-8,placed[j].rx||46,placed[j].ry||23);
+ if(typeof placedDecor!=='undefined')
+  for(var q=0;q<placedDecor.length;q++)push(placedDecor[q].x,placedDecor[q].y-8,placedDecor[q].rx||30,placedDecor[q].ry||15);
  for(var k=0;k<STATUES.length;k++)push(STATUES[k].x,STATUES[k].y,44,22);
  if(!pointWalkable(h.x,h.y)&&!inRaidArena(h.x,h.y)){
   /* 레이드 경계 밖이면 아레나 안쪽 지점으로, 그 외에는 같은 구역의
@@ -13567,7 +13656,7 @@ function drawBossBody(m){
 var SAVE_KEY='majimag-maeul-save'; /* 고정 키: 버전을 키에 넣지 않는다 */
 var SAVE_DISABLED=/[?&]autotest(=|&|$)/.test(location.search);
 var gameReady=false,savingGame=false,saveWarned=false;
-var pendingPlaced=null,pendingHeroes=null,pendingRaid=null,restoredCam=false;
+var pendingPlaced=null,pendingDecor=null,pendingHeroes=null,pendingRaid=null,restoredCam=false;
 /* 건물 배치 보존 (작업자: 그늘이 직접): 저장본이 깨져 읽지 못해도
    기본값으로 덮어써 지은 건물·레벨·재고를 초기화하지 않는다.
    원본은 백업 키에 남기고, 시작 시 자동 저장도 건너뛴다 */
@@ -13608,6 +13697,8 @@ function snapshotGame(minimal){
    bless:{gold:hall.bless.gold,atk:hall.bless.atk,hp:hall.bless.hp},
    taxAt:hall.taxAt,taxRate:hall.taxRate,taxCap:hall.taxCap},
   placed:placed.filter(function(p){return !p.fixed}).map(function(p){
+   return{id:p.id,x:Math.round(p.x),y:Math.round(p.y),dir:p.dir||0}}),
+  placedDecor:placedDecor.map(function(p){
    return{id:p.id,x:Math.round(p.x),y:Math.round(p.y),dir:p.dir||0}}),
   facilities:snapshotFacilities(),
   globalDiff:globalDiff,globalDiffStage:globalDiffStage,unlockedDiff:DIFFS[diffUnlockedIdx()],
@@ -13777,6 +13868,11 @@ function applySaveData(data){
    cam.s=Math.min(.92,cam.s*1.5);
  }
  pendingPlaced=Array.isArray(data.placed)?data.placed:null;
+ pendingDecor=Array.isArray(data.placedDecor)?data.placedDecor:null;
+ if(pendingDecor&&(migK!==1||needWarp))pendingDecor.forEach(function(pl){
+  if(pl&&isFinite(pl.x)&&isFinite(pl.y)){
+   var pp=migPt(+pl.x,+pl.y);pl.x=pp[0];pl.y=pp[1];}
+ });
  if(pendingPlaced&&(migK!==1||needWarp))pendingPlaced.forEach(function(pl){
   if(pl&&isFinite(pl.x)&&isFinite(pl.y)){
    var pp=migPt(+pl.x,+pl.y);pl.x=pp[0];pl.y=pp[1];}
@@ -13877,6 +13973,21 @@ function restorePlacedBuildings(){
   placedVersion++;
  });
  pendingPlaced=null;
+}
+/* 꾸미기 복원 (작업자: 그늘이 직접): 사용자가 셋팅한 꾸미기만
+   저장에서 되살린다. 미리 배치된 꾸미기는 없다 */
+function restorePlacedDecor(){
+ if(!pendingDecor)return;
+ pendingDecor.forEach(function(p){
+  if(!p||!DECOR_W[p.id]||!isFinite(p.x)||!isFinite(p.y))return;
+  var def=null;DECOR_ITEMS.forEach(function(d){if(d[0]===p.id)def=d});
+  var dir=saveClamp(Math.round(p.dir)||0,0,0,3),bf=decorFoot(p.id);
+  placedDecor.push({id:p.id,name:def[1],x:+p.x,y:+p.y,rx:bf.rx,ry:bf.ry,
+   w:bf.w,half:bf.half,halfR:bf.halfR,halfC:bf.halfC,dir:dir,
+   src:'assets/decorations/'+p.id+'-'+DIRS[dir]+'.webp',cell:cellAt(+p.x,+p.y)});
+  placedVersion++;
+ });
+ pendingDecor=null;
 }
 /* 레이드 보스 수동 소환 전용 (작업자: 그늘이 직접): 저장에 소환된
    보스가 남아 있어도 게임 시작·새로고침·빌드 반영 시에는 복원하지
@@ -16740,6 +16851,7 @@ function init(){
  applyCam();updateHud();updateGlobalDiffBtn();updateBuffHud();
  createStatues();createMapObjects();createFountain();
  restorePlacedBuildings();
+ restorePlacedDecor();
  createHeroes();createMonsters();
  restoreRaidBoss(); /* 저장된 보스는 복원하지 않는다: 수동 소환 전용 */
  restoreHeroesState();
