@@ -996,6 +996,9 @@ select{min-height:44px;border-radius:10px;border:2px solid #c9a86f;background:#3
 .facBottom .facUpBtn{background:var(--grain),
  linear-gradient(180deg,#8fae3c,#6f8f2a 60%,#58741f);
  border-color:#b7d977;color:#f4ffd9}
+/* 난이도 조건 미달로 잠긴 업그레이드: 초록이 아니라 회색 잠김으로 보인다 */
+.facBottom .facUpBtn:disabled{background:linear-gradient(180deg,#4d453b,#3a332b);
+ border-color:#6b5f4f;color:#a99a83;opacity:1;filter:grayscale(.85)}
 .goodsCard .fee .ico.gold{display:inline-block;width:15px;height:15px;
  vertical-align:-2px;margin:0 2px}
 /* 생산 창 (작업자: 그늘이 직접): 수량 -10/-/아이콘/+/+10, 생산수량,
@@ -5650,7 +5653,8 @@ function renderHall(){
   (upLock?' · <span class="hallReason">'+upLock+'</span>':'')+
   '</div></div>'+
   '<button class="hallBtn" id="hallUpgrade"'+(hall.lv>=5||upLack||upLock?' disabled':'')+'>'+
-  (hall.lv>=5?'최고 레벨':'업그레이드<small>골드 '+fmt(upCost)+'</small>')+
+  (hall.lv>=5?'최고 레벨':upLock?'업그레이드 잠김<small>난이도 조건 미달</small>'
+   :'업그레이드<small>골드 '+fmt(upCost)+'</small>')+
   '</button></div></div>','hall','hall');
  $('#hallCollect').onclick=collectTax;
  sheet.querySelectorAll('[data-policy]').forEach(function(btn){
@@ -7440,7 +7444,8 @@ function facBottomHtml(id){
    '</div></div>';
  return note+'<div class="facBottom">'+
   '<button class="hallBtn facUpBtn" data-building-upgrade="'+id+'"'+
-  (lv>=5||lack||lock?' disabled':'')+'>업그레이드</button>'+
+  (lv>=5||lack||lock?' disabled':'')+'>'+
+  (lock?'업그레이드 잠김':'업그레이드')+'</button>'+
   '<button class="hallBtn facCloseBtn" data-fac-close="1">닫기</button></div>';
 }
 function facUsersHtml(id){
@@ -7476,7 +7481,8 @@ function levelCompactHtml(id,note){
   (lock?' · <span class="hallReason">'+lock+'</span>':'')+'</div></div>'+
   '<button class="hallBtn" data-building-upgrade="'+id+'"'+
   (lv>=5||lack||lock?' disabled':'')+'>'+
-  (lv>=5?'최고 레벨':'업그레이드<small>골드 '+fmt(cost)+'</small>')+
+  (lv>=5?'최고 레벨':lock?'업그레이드 잠김<small>난이도 조건 미달</small>'
+   :'업그레이드<small>골드 '+fmt(cost)+'</small>')+
   '</button></div></div>';
 }
 function gearStatLines(id,it,selR){
@@ -7701,7 +7707,8 @@ function levelRowHtml(id){
    (lock?' · <span class="hallReason">'+lock+'</span>':''))+'</div></div>'+
   '<button class="hallBtn'+(lv<5?' main':'')+
   '" data-building-upgrade="'+id+'"'+(lv>=5||lack||lock?' disabled':'')+'>'+
-  (lv>=5?'최고 레벨':'업그레이드<small>골드 '+fmt(cost)+'</small>')+
+  (lv>=5?'최고 레벨':lock?'업그레이드 잠김<small>난이도 조건 미달</small>'
+   :'업그레이드<small>골드 '+fmt(cost)+'</small>')+
   '</button></div></div>';
 }
 /* 상품생산 목록 (작업자: 그늘이 직접): 품목마다 아이콘(재고 수 배지)·
@@ -7733,25 +7740,28 @@ function goodsRowsHtml(id){
  }).join('');
 }
 /* 생산 창 (작업자: 그늘이 직접): 건물 품목을 수량 조절해 생산한다.
-   재료는 우리 게임 공용 재료(천·목재·가죽·정수·보석·광석·뼈)를
-   건물·단계에 맞춰 선택해 창고에서 소모한다 */
-var PRODUCE_MAT_CATS={
- 'hospital':['cloth','essence','gem'],
- 'restaurant':['wood','essence','gem'],
- 'inn':['wood','cloth','leather'],
- 'tavern':['wood','essence','gem'],
- 'training-ground':['wood','ore','bone'],
- 'notice-board':['cloth','wood','essence'],
- 'class-change':['cloth','essence','gem'],
- 'arena':['ore','bone','essence'],
- 'resurrection-fountain':['gem','essence','bone'],
- 'forge':['ore','essence','gem']};
+   재료는 건물 성격에 맞게 전부 다르게 정한다(식당 고기·뼈·약초,
+   병원 천·약초·정수 등). 정수 같은 공용 재료는 공통으로 써도 된다 */
+/* '@종류'는 품목 단계에 맞춰 난이도 재료로 바뀌고(예: @cloth 3단계=비단),
+   그냥 이름은 그 재료 그대로 쓴다. 정수(@essence) 같은 공용 재료는
+   여러 건물이 공통으로 써도 된다 (사용자 지시) */
+var PRODUCE_MATS={
+ 'hospital':['@cloth','herb','@essence'], /* 붕대: 천·약초·정수 */
+ 'restaurant':['boar_meat','@bone','herb'], /* 음식: 고기·뼈 육수·약초 */
+ 'tavern':['ancient_sap','@wood','@essence'], /* 술: 수액 발효·술통 목재·정수 */
+ 'inn':['@wood','@cloth','@leather'], /* 침대: 목재·천·가죽 */
+ 'training-ground':['@wood','@cloth','@ore'], /* 허수아비: 목재·천·광석 */
+ 'notice-board':['@cloth','bandit_pouch','ancient_bark'], /* 의뢰서: 천·산적 주머니·고목 껍질 */
+ 'class-change':['@cloth','@gem','@essence'], /* 전직서: 천·보석·정수 */
+ 'arena':['wolf_fang','@bone','@ore'], /* 도전권: 송곳니·뼈·광석 */
+ 'resurrection-fountain':['@gem','wraith_soul_shard','@essence'], /* 부활석: 보석·영혼 조각·정수 */
+ 'forge':['@reinforcement_stone','@ore','@gem']}; /* 강화석: 강화석·광석·보석 */
 var PRODUCE_DIFF_PRE=['easy','normal','hard','very_hard','extreme'];
 function produceMats(id,tier){
- var cats=PRODUCE_MAT_CATS[id]||['wood','essence','gem'];
+ var spec=PRODUCE_MATS[id]||['@wood','@essence','@gem'];
  var pre=PRODUCE_DIFF_PRE[Math.min(4,tier)];
- return cats.map(function(cat,i){
-  return{id:pre+'_'+cat,per:i===0?1:i===1?1:1};
+ return spec.map(function(m){
+  return{id:m.charAt(0)==='@'?pre+'_'+m.slice(1):m,per:1};
  });
 }
 var produceSel=null;
@@ -7822,7 +7832,8 @@ function renderProduce(){
 }
 var classSelId=null;
 function facilityBodyHtml(id){
- if(id==='potion-shop')return gearBodyHtml(id,'craft');
+ if(id==='potion-shop')return levelCompactHtml(id,
+  '건물 레벨이 오르면 수용인원이 늘어요')+gearBodyHtml(id,'craft');
  if(GEAR_SLOT[id])return gearBodyHtml(id,'display');
  if(facTab[id]==='users')return facUsersHtml(id)+facilityExtraHtml(id);
  if(id==='forge'){
@@ -7835,7 +7846,8 @@ function facilityBodyHtml(id){
      (forgeGearSlot===sid?' selected':'')+'>'+
      GEAR_SLOT_NAME[sid]+' 제작</option>';
    }).join('')+'</select></label>';
-  return slotChips+gearBodyHtml(forgeGearSlot,'craft')+
+  return levelCompactHtml(id,'건물 레벨이 오르면 수용인원과 강화석 단계가 늘어요')+
+   slotChips+gearBodyHtml(forgeGearSlot,'craft')+
    '<div class="facSecTitle" style="margin-top:12px">강화석 생산</div>'+
    goodsRowsHtml(id);
  }
@@ -9904,7 +9916,11 @@ Object.keys(ADV_CLASS_DEFS).forEach(function(id){ADVANCE_SHEET_IDS[id]=1});
 function heroSheetKey(h,name){
  if(name==='soul')return h.job+'-soul'; /* 혼은 전직해도 공용 혼 */
  var b=h&&h.resident?currentClassDef(h.resident):null;
- return (b?b.id:h.job)+'-'+name;
+ if(b)return b.id+'-'+name;
+ /* 상세 초상이 기준: 변형 주민은 맵도 변형 모습(머리색·피부톤) 시트 */
+ if(h&&h.resident&&h.resident.variant)
+  return h.job+'-v'+h.resident.variant+'-'+name;
+ return h.job+'-'+name;
 }
 /* 2·3차 팩 걷기는 42프레임×20ms(840ms)로 1차 24프레임×35ms와 주기가 같다.
    나머지 모션 시간표(idle 32·attack 16·hit 10·death 20)는 기존과 같다 */
@@ -9986,6 +10002,12 @@ function preloadHeroSheets(){
    loadHeroSheet(j.job+'-'+name,
     (name==='walk'||name==='idle')?'high':'auto');
   });
+ });
+ /* 현재 주민 변형 시트 미리 받기 (맵 모습=상세 초상) */
+ RESIDENTS.forEach(function(r){
+  if(r.variant&&!currentClassDef(r))
+   ['walk','idle','attack','hit','death'].forEach(function(name){
+    loadHeroSheet(r.jobKey+'-v'+r.variant+'-'+name,'high');});
  });
  /* 전직 12종 시트·초상도 미리 받아 전직하는 순간 바로 바뀐다 */
  Object.keys(ADVANCE_BRANCHES).forEach(function(job){
@@ -11046,7 +11068,8 @@ function applySpeedUI(){
  btn.classList.toggle('on',fast);
  btn.setAttribute('aria-pressed',fast?'true':'false');
 }
-/* 변형은 초상 전용이다. 맵은 직업 기본 모션 시트, 전직 후에는 전직 시트를 쓴다 (작업자: 코덱스) */
+/* 상세 초상이 기준이다. 변형 주민은 맵도 변형 시트(상세 머리색·피부톤),
+   전직 후에는 상세·맵 모두 전직 모습으로 바뀐다 (작업자: 그늘이 직접) */
 function makeHero(res,idx){
   var j=HERO_CFG[res.jobKey||RESIDENT_JOB[res.id]];
   var sc=RESIDENT_SCALE; /* 몸 배율: 셀 실높이 63px를 약 108px로 (6명 공통) */
