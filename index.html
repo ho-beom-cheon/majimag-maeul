@@ -4126,6 +4126,7 @@ function drawHeroTag(h){
  else /* 이름+레벨·체력바 합본 한 번으로 그린다 */
   drawEntityTag(h.x,hy,h.y+5*tsc,headScale,h.resident.name,h.nameColor,
    String(h.resident.lv),h.hp,h.opacity);
+ drawShopNotice(h,hy,headScale);
  /* 레벨업·환생·스킬 발동 짧은 표시: 이름 위에서 살짝 떠오르며 사라진다 */
  if(h.fxT>0&&!soulOn&&h.state!=='death'){
   /* 머리 위 표시도 같은 팝: 아래에서 튀어 올라 떠오르며 사라진다.
@@ -5584,7 +5585,7 @@ function goodsDefaults(){
  return g;
 }
 function residentGoodsDefaults(){
- return{weapon:-1,armor:-1,accessory:-1,forge:-1,revive:-1,
+ return{gold:0,weapon:-1,armor:-1,accessory:-1,forge:-1,revive:-1,
   potions:[0,0,0,0,0,0,0,0], /* 난이도별 보유 포션 */
   foodTier:-1,foodUntil:0,drinkTier:-1,drinkUntil:0,
   innTier:-1,innUntil:0,trainTier:-1,trainUntil:0,
@@ -5697,10 +5698,11 @@ function makeGoods(id,tier,n){
 }
 /* 살 수 있는 가장 좋은 단계: 재고가 있고 골드가 닿는 품목 중 최고 단계.
    재고가 없으면 -1이라 주민은 사러 가지도, 사지도 못한다 */
-function bestStockTier(id,minTier){
+function bestStockTier(id,minTier,wallet){
+ wallet=wallet||currency;
  ensureGoods();
  for(var t=SHOP_ITEMS[id].length-1;t>=(minTier||0);t--){
-  if(fac.goods.stock[id][t]>0&&currency.gold>=SHOP_ITEMS[id][t].price)
+  if(fac.goods.stock[id][t]>0&&wallet.gold>=SHOP_ITEMS[id][t].price)
    return t;
  }
  return -1;
@@ -5844,7 +5846,7 @@ function buyMaterial(id,n){
    :'골드가 부족합니다 · 개당 골드 '+fmt(price));
   return false}
  currency.gold-=price*n;
- consumeMaterial(id,n);
+ consumeMaterial(id,n,price);
  addWarehouseMat(id,n);
  fac.material.trades++;
  updateHud();saveFacilities();
@@ -5865,7 +5867,7 @@ function buyAllMaterials(){
   return false}
  var kinds=agg.length,count=0;
  agg.forEach(function(e){
-  count+=e.count;consumeMaterial(e.id,e.count);addWarehouseMat(e.id,e.count)});
+  count+=e.count;consumeMaterial(e.id,e.count,materialSellPrice(e.id));addWarehouseMat(e.id,e.count)});
  currency.gold-=total;
  fac.material.trades++;
  updateHud();saveFacilities();
@@ -5977,6 +5979,7 @@ function applyFacilities(data){
     var sr=src.residents[r.id];
     if(!sr||typeof sr!=='object')return;
     var gr=g.residents[r.id];
+    gr.gold=facNum(sr.gold,Number.MAX_SAFE_INTEGER);
     ['weapon','armor','accessory','forge','revive',
      'foodTier','drinkTier','innTier','trainTier','scrollTier']
      .forEach(function(k){
@@ -6214,7 +6217,7 @@ function countMaterial(id){
   ensureInventory(r).forEach(function(e){if(e.id===id)n+=e.count})});
  return n;
 }
-function consumeMaterial(id,n){
+function consumeMaterial(id,n,salePrice){
  if(countMaterial(id)<n)return false;
  var left=n;
  RESIDENTS.forEach(function(r){
@@ -6224,6 +6227,7 @@ function consumeMaterial(id,n){
    if(inv[i].id!==id)continue;
    var take=Math.min(left,inv[i].count);
    inv[i].count-=take;left-=take;
+   if(salePrice)residentGoods(r).gold+=take*salePrice;
    if(inv[i].count<=0)inv.splice(i,1);
   }
  });
@@ -6423,33 +6427,73 @@ function applyGoodsEffect(h,id,tier){
  return true;
 }
 /* 주민 구매: 재고와 골드가 있어야만 성립하고, 가격만큼 골드가 차감된다 */
-function buyGoods(h,id,tier){
+function buyGoods(h,id,tier,manual){
  if(!h||!heroAlive(h))return false;
  var it=itemDef(id,tier);
- if(!it||itemStock(id,tier)<=0)return false; /* 재고 없으면 못 산다 */
- if(currency.gold<it.price)return false;
+ var wallet=manual?currency:residentGoods(h.resident);
+ if(!it)return false;
+ if(itemStock(id,tier)<=0||wallet.gold<it.price){
+  if(!manual)shopComplaint(h,id,tier);
+  return false;
+ }
  if(id==='arena'&&fac.arena.active)return false;
- currency.gold-=it.price;
+ wallet.gold-=it.price;
  fac.goods.stock[id][tier]--;
  if(id==='hospital')
   fac.hospital.bandage=totalStock('hospital');
  if(!applyGoodsEffect(h,id,tier)){
-  currency.gold+=it.price;
+  wallet.gold+=it.price;
   fac.goods.stock[id][tier]++;
   return false;
  }
+ h.shopNotice=null;
  heroFx(h,it.name+' -'+fmt(it.price),'#ffeec4',it);
  updateHud();saveFacilities();
  if(sheetView==='facility:'+id)renderFacility(id);
  else if(sheetView==='storage')renderStorage();
  return true;
 }
+/* 구매 후보를 확인할 때와 도착할 때 같은 기준으로 재고와 잔액을 구분한다. */
+function shopComplaint(h,id,min){
+ var items=SHOP_ITEMS[id];
+ if(min>=items.length)return;
+ h.shopNotice={id:id,min:min};
+}
+function shopNoticeText(id,min){
+ var stocked=fac.goods.stock[id].slice(min).some(function(n){return n>0});
+ var name=BUILDINGS.find(function(b){return b[0]===id})[1];
+ return name+(stocked?' · 골드가 부족해요':' · 재고가 없어요');
+}
+function drawShopNotice(h,hy,scale){
+ var n=h.shopNotice,now=Date.now();
+ if(!n||h.phase!=='village'||!heroAlive(h)||h.fxT>0)return;
+ if(now>=(h.noticeNext||0)){
+  h.noticeUntil=now+2800;
+  h.noticeNext=now+12000+Math.random()*4000;
+ }
+ if(now>=h.noticeUntil)return;
+ if(!placedBuilding(n.id)||bestStockTier(n.id,n.min,residentGoods(h.resident))>=0){
+  h.shopNotice=null;return;
+ }
+ gtx.save();
+ gtx.translate(h.x,hy-26*scale);gtx.scale(scale,scale);
+ gtx.font='bold 14px "Noto Sans KR",sans-serif';
+ var message=shopNoticeText(n.id,n.min);
+ var w=Math.ceil(gtx.measureText(message).width)+20;
+ gtx.fillStyle='#fff2cf';gtx.strokeStyle='#513522';gtx.lineWidth=2;
+ gtx.beginPath();gtx.roundRect(-w/2,-32,w,28,8);gtx.stroke();gtx.fill();
+ gtx.beginPath();gtx.moveTo(-6,-5);gtx.lineTo(0,2);gtx.lineTo(6,-5);gtx.stroke();gtx.fill();
+ gtx.fillStyle='#492811';gtx.textAlign='center';gtx.textBaseline='middle';
+ gtx.fillText(message,0,-18);gtx.restore();
+}
 function heroNeedShop(h){
  if(!h||!heroAlive(h)||h.phase!=='village'||h.shopTrip)return null;
  var r=h.resident,g=residentGoods(r),now=Date.now();
+ h.shopNotice=null;
  function need(id){
   if(!placedBuilding(id))return null;
-  var t=bestStockTier(id,shopMinTier(h,id));
+  var min=shopMinTier(h,id),t=bestStockTier(id,min,g);
+  if(t<0&&!h.shopNotice)shopComplaint(h,id,min);
   return t>=0?{id:id,tier:t}:null;
  }
  function cooled(id){return !(g.cd[id]&&g.cd[id]>now)}
@@ -6514,8 +6558,10 @@ function heroBuyShop(h){
  if(!trip||!heroAlive(h))return false;
  if(trip.id==='hospital'&&h.hp>.95)return false;
  if(trip.id==='restaurant'&&h.resident.energy>=98)return false;
- var tier=bestStockTier(trip.id,shopMinTier(h,trip.id));
+ var min=shopMinTier(h,trip.id);
+ var tier=bestStockTier(trip.id,min,residentGoods(h.resident));
  if(tier<0){
+  shopComplaint(h,trip.id,min);
   residentGoods(h.resident).cd[trip.id]=Date.now()+5000;
   return false;
  }
@@ -6524,11 +6570,11 @@ function heroBuyShop(h){
 function heroWantsBandage(h){
  return h&&heroAlive(h)&&h.phase==='village'&&!h.shopTrip&&
   !h.bandageHeal&&h.hp<=BANDAGE_BUY_HP&&
-  bestStockTier('hospital',0)>=0&&!!placedBuilding('hospital')&&
+  bestStockTier('hospital',0,residentGoods(h.resident))>=0&&!!placedBuilding('hospital')&&
   !(h.bandageCd&&h.bandageCd>Date.now());
 }
 function heroGoHospital(h){
- var t=bestStockTier('hospital',0);
+ var t=bestStockTier('hospital',0,residentGoods(h.resident));
  return t>=0&&heroGoShop(h,{id:'hospital',tier:t});
 }
 function heroBuyBandage(h){return heroBuyShop(h)}
@@ -7342,7 +7388,7 @@ function facilityAction(act,id){
   RESIDENTS.forEach(function(r){
    if(!leader&&r.hero&&heroAlive(r.hero))leader=r.hero});
   if(!leader){toast('도전할 주민이 없어요');return}
-  if(buyGoods(leader,'arena',tier))renderFacility(id);
+  if(buyGoods(leader,'arena',tier,true))renderFacility(id);
  }else if(act==='arena-abandon'){
   finishArena(false,true);
  }
@@ -8123,7 +8169,11 @@ function charPanelHtml(r){
   '<div class="t1" style="font-size:16px;font-weight:900;color:#fff3d6;margin-top:8px">기본</div>'+
   '<span class="tag" style="display:inline-block;margin-top:7px;padding:3px 12px;border-radius:999px;'+
   'border:1.5px solid #ffd968;background:#4a351c;color:#ffeec4;font-size:12.5px;font-weight:900">착용 중</span></div>';
- return '<h3>기본 정보</h3><div class="statGrid">'+statRows(r).map(function(row){
+ return '<h3>골드 기부</h3><div class="traitBox" id="donationBalance">'+donationBalance(r)+'</div>'+
+  '<div style="display:flex;gap:5px">'+[100,1000,10000].map(function(amount){
+   return '<button class="rebMini" style="flex:1;min-height:44px;padding:4px" data-donate="'+amount+'">'+
+    amount.toLocaleString('ko-KR')+' 기부</button>';
+  }).join('')+'</div><h3>기본 정보</h3><div class="statGrid">'+statRows(r).map(function(row){
    return '<div class="statRow"><span class="k">'+row[1]+'</span>'+
     '<span class="v" data-stat="'+row[0]+'">'+row[2]+'</span></div>'}).join('')+
   '</div><button class="rebMini" id="rebMini">환생 '+rebirthStarText(r)+
@@ -8132,6 +8182,9 @@ function charPanelHtml(r){
    ' ›</button>'+
   '<h3>특성</h3><div class="traitBox">'+esc(r.trait)+'</div>'+
   '<h3>장비</h3>'+equipGridHtml(r);
+}
+function donationBalance(r){
+ return '주민 '+fmt(residentGoods(r).gold)+' G · 내 골드 '+fmt(currency.gold)+' G';
 }
 function renderCharacter(){
  if(!displayResidents[charIdx])return renderResidents();
@@ -8165,6 +8218,18 @@ function renderCharacter(){
  if(charMove)charMove.onclick=function(){goToResident(r)};
  sheet.querySelectorAll('[data-ctab]').forEach(function(b){b.onclick=function(){
   rebirthConfirmId=null;charTab=b.dataset.ctab;renderCharacter()}});
+ sheet.querySelectorAll('[data-donate]').forEach(function(b){
+  b.onclick=function(){
+   var amount=Number(b.dataset.donate);
+   if([100,1000,10000].indexOf(amount)<0)return;
+   if(currency.gold<amount){toast('기부할 골드가 부족합니다');return}
+   currency.gold-=amount;
+   residentGoods(r).gold+=amount;
+   updateHud();saveFacilities();
+   setText($('#donationBalance'),donationBalance(r));
+   toast(r.name+'에게 '+fmt(amount)+' 골드를 기부했어요');
+  };
+ });
  var rebMini=$('#rebMini');
  if(rebMini)rebMini.onclick=function(){charTab='환생';renderCharacter()};
  var rebBtn=$('#rebBtn');
@@ -8247,6 +8312,7 @@ function refreshResidentSheet(){
   setBar(sheet.querySelector('.gHp .bar'),hp[0]/hp[1]*100,fmt(hp[0])+'/'+fmt(hp[1]));
   setBar(sheet.querySelector('.gEnergy .bar'),r.energy,Math.round(r.energy)+'/100');
   setBar(sheet.querySelector('.gExp .bar'),expPct(r),expText(r));
+  if(charTab==='정보')setText($('#donationBalance'),donationBalance(r));
   var rows={};
   statRows(r).forEach(function(row){rows[row[0]]=row[2]});
   sheet.querySelectorAll('[data-stat]').forEach(function(el){
@@ -14700,11 +14766,12 @@ function runAutotest(){
    sheet.querySelector('[data-make-goods="hospital:1:1"]'))){actions--;fails.push('F4');}
   clickSel('[data-make-goods="hospital:1:1"]');
   hero0.hp=.4;hero0.bandageCd=0;res0.energy=90;
-  var gold1=currency.gold;
-  var bandNeed=tripBuy();
+  var gold1=residentGoods(res0).gold=1000000;
+  var beforeBandage=currency.gold,bandNeed=tripBuy();
   if(!(bandNeed&&bandNeed.id==='hospital'&&bandNeed.tier===1&&
    itemStock('hospital',1)===0&&
-   currency.gold===gold1-SHOP_ITEMS.hospital[1].price&&
+   currency.gold===beforeBandage&&
+   residentGoods(res0).gold===gold1-SHOP_ITEMS.hospital[1].price&&
    hero0.bandageHeal)){actions--;fails.push('F5');}
   var hp0=hero0.hp;
   for(var bi=0;bi<40;bi++)stepBandageHeal(hero0,250);
