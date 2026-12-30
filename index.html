@@ -9094,15 +9094,14 @@ function charPanelHtml(r){
    return '<button class="rebMini" style="flex:1;min-height:44px;padding:4px" '+
     'data-send-gear-shop="'+pair[0]+'">'+pair[1]+'</button>';
   }).join('')+'</div>'+
-  '<h3>주민 방출</h3>'+
   (releaseConfirmId===r.id
-   ?'<div class="rebConfirm"><div class="t">'+esc(r.name)+'을(를) 방출할까요?<br>'+
+   ?'<div class="rebConfirm" style="margin-top:7px"><div class="t">'+esc(r.name)+'을(를) 방출할까요?<br>'+
     '착용 장비와 인벤토리 재료는 창고로, 주민 골드는 내 골드로 돌아와요.<br>'+
     '주민 수와 환생 인원이 줄어 주민 제한·난이도 해금이 다시 판정돼요.</div>'+
     '<div class="rebConfirmBtns"><button id="releaseCancel">취소</button>'+
     '<button class="go" id="releaseGo">방출 실행</button></div></div>'
-   :'<button class="rebMini" id="releaseBtn" style="width:100%;min-height:44px">'+
-    '이 주민 방출하기</button>');
+   :'<div style="margin-top:7px;text-align:right">'+
+    '<button class="rebMini" id="releaseBtn" style="min-height:36px;padding:4px 16px">방출</button></div>');
 }
 function donationBalance(r){
  return '주민 '+fmt(residentGoods(r).gold)+' G · 내 골드 '+fmt(currency.gold)+' G';
