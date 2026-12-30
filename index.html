@@ -8973,6 +8973,50 @@ function advancePanelHtml(r){
   '<div class="rebReason" id="advReason">'+esc(st.reason)+'</div>';
  return html;
 }
+/* 주민 방출 (작업자: 그늘이 직접): 주민 정보에서 확인 단계를 거쳐
+   내보낸다. 착용 장비·보유 포션은 각 상점 진열 재고로, 인벤토리
+   재료는 창고로, 주민 골드는 내 골드로 돌아온다. 주민 수·환생
+   인원이 줄므로 주민 제한과 난이도 해금은 현재 주민 기준으로
+   다시 판정되고, 잠긴 선택 난이도는 열린 최고 난이도로 내려간다 */
+var releaseConfirmId=null;
+function releaseResident(r){
+ var idx=RESIDENTS.indexOf(r);
+ if(idx<0)return false;
+ var g=residentGoods(r);
+ ['weapon-shop','armor-shop','accessory-shop'].forEach(function(id){
+  var slot=GEAR_SLOT[id],gearIdx=g[slot];
+  if(gearIdx>=0){
+   fac.goods.stock[id][gearIdx]=
+    Math.min(GOODS_STOCK_MAX,fac.goods.stock[id][gearIdx]+1);
+   putGearRand(id,gearIdx,g.gearRand?g.gearRand[slot]:null);
+  }
+ });
+ (g.potions||[]).forEach(function(n,tier){
+  if(n>0&&fac.goods.stock['potion-shop'][tier]!==undefined)
+   fac.goods.stock['potion-shop'][tier]=
+    Math.min(GOODS_STOCK_MAX,fac.goods.stock['potion-shop'][tier]+n);
+ });
+ ensureInventory(r).forEach(function(e){
+  if(e.count>0)addWarehouseMat(e.id,e.count);
+ });
+ if(g.gold>0)currency.gold+=g.gold;
+ delete fac.goods.residents[r.id];
+ RESIDENTS.splice(idx,1);
+ heroes=heroes.filter(function(h){return h.resident!==r});
+ if(typeof monsters!=='undefined')monsters.forEach(function(m){
+  if(m.target&&m.target.resident===r)m.target=null;
+ });
+ displayResidents=sortedResidents();
+ charIdx=Math.max(0,Math.min(charIdx,displayResidents.length-1));
+ releaseConfirmId=null;
+ var beforeDiff=globalDiff;
+ clampGlobalDiff(); /* 해금 재판정: 잠기면 열린 최고 난이도로 하향 */
+ updateHud();saveFacilities();saveGame();
+ toast(r.name+'을(를) 방출했어요 · 장비·재료는 창고로 돌아왔어요'+
+  (globalDiff!==beforeDiff?' · '+beforeDiff+' 난이도가 잠겨 '+
+   globalDiff+'로 내려갔어요':''));
+ return true;
+}
 function charPanelHtml(r){
  if(charTab==='환생')return rebirthPanelHtml(r);
  /* 스킬 탭: 직업 기본 스킬 3개 + 전직으로 습득한 스킬만. 전직 전에는
@@ -9049,7 +9093,16 @@ function charPanelHtml(r){
    ['accessory-shop','장신구상점으로 보내기']].map(function(pair){
    return '<button class="rebMini" style="flex:1;min-height:44px;padding:4px" '+
     'data-send-gear-shop="'+pair[0]+'">'+pair[1]+'</button>';
-  }).join('')+'</div>';
+  }).join('')+'</div>'+
+  '<h3>주민 방출</h3>'+
+  (releaseConfirmId===r.id
+   ?'<div class="rebConfirm"><div class="t">'+esc(r.name)+'을(를) 방출할까요?<br>'+
+    '착용 장비와 인벤토리 재료는 창고로, 주민 골드는 내 골드로 돌아와요.<br>'+
+    '주민 수와 환생 인원이 줄어 주민 제한·난이도 해금이 다시 판정돼요.</div>'+
+    '<div class="rebConfirmBtns"><button id="releaseCancel">취소</button>'+
+    '<button class="go" id="releaseGo">방출 실행</button></div></div>'
+   :'<button class="rebMini" id="releaseBtn" style="width:100%;min-height:44px">'+
+    '이 주민 방출하기</button>');
 }
 function donationBalance(r){
  return '주민 '+fmt(residentGoods(r).gold)+' G · 내 골드 '+fmt(currency.gold)+' G';
@@ -9082,12 +9135,12 @@ function renderCharacter(){
    '<button class="moveBtn" id="charMove">위치로 이동</button></div>'+
    '<div class="charPanel">'+charPanelHtml(r)+'</div></div>';
  showSheet(headHtml+bodyHtml,'full','character');
- $('#charPrev').onclick=function(){rebirthConfirmId=null;charIdx=(charIdx+displayResidents.length-1)%displayResidents.length;renderCharacter()};
- $('#charNext').onclick=function(){rebirthConfirmId=null;charIdx=(charIdx+1)%displayResidents.length;renderCharacter()};
+ $('#charPrev').onclick=function(){rebirthConfirmId=null;releaseConfirmId=null;charIdx=(charIdx+displayResidents.length-1)%displayResidents.length;renderCharacter()};
+ $('#charNext').onclick=function(){rebirthConfirmId=null;releaseConfirmId=null;charIdx=(charIdx+1)%displayResidents.length;renderCharacter()};
  var charMove=$('#charMove');
  if(charMove)charMove.onclick=function(){goToResident(r)};
  sheet.querySelectorAll('[data-ctab]').forEach(function(b){b.onclick=function(){
-  rebirthConfirmId=null;charTab=b.dataset.ctab;renderCharacter()}});
+  rebirthConfirmId=null;releaseConfirmId=null;charTab=b.dataset.ctab;renderCharacter()}});
  sheet.querySelectorAll('[data-donate]').forEach(function(b){
   b.onclick=function(){
    var amount=Number(b.dataset.donate);
@@ -9106,6 +9159,18 @@ function renderCharacter(){
   d.hidden=!d.hidden;
   traitHelp.setAttribute('aria-expanded',String(!d.hidden));
  };
+ var releaseBtn=$('#releaseBtn');
+ if(releaseBtn)releaseBtn.onclick=function(){
+  releaseConfirmId=r.id;renderCharacter()};
+ var releaseCancel=$('#releaseCancel');
+ if(releaseCancel)releaseCancel.onclick=function(){
+  releaseConfirmId=null;renderCharacter()};
+ var releaseGo=$('#releaseGo');
+ if(releaseGo)releaseGo.onclick=function(){
+  if(releaseResident(r)){
+   if(displayResidents.length)renderCharacter();
+   else renderResidents();
+  }};
  var rebMini=$('#rebMini');
  if(rebMini)rebMini.onclick=function(){charTab='환생';renderCharacter()};
  var rebBtn=$('#rebBtn');
