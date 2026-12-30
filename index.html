@@ -1254,6 +1254,8 @@ select{min-height:44px;border-radius:10px;border:2px solid #c9a86f;background:#3
  background:var(--grain),linear-gradient(180deg,#5a4226 0%,#46321c 60%,#382816 100%);
  box-shadow:var(--double),inset 0 1px 0 rgba(255,236,196,.35),0 5px 12px rgba(0,0,0,.45)}
 .shopStarter .ico{width:38px;height:38px;flex:0 0 38px}
+.buySummon{gap:8px;word-break:keep-all}
+.buySummon img{width:clamp(40px,13vw,64px);height:auto;flex:none}
 .shopStarter .grow{flex:1;min-width:0}
 .shopTag{display:inline-block;padding:2px 8px;border-radius:999px;border:1px solid #ffd968;
  background:#5c4429;color:#ffeec4;font-size:11px;font-weight:900}
@@ -1269,6 +1271,10 @@ select{min-height:44px;border-radius:10px;border:2px solid #c9a86f;background:#3
  .shopStarter{gap:8px;padding:9px 8px}
  .shopStarter .grow{white-space:normal;overflow-wrap:anywhere}
  .shopStarter .shopPrice,.shopPack .shopPrice{padding:0 7px}
+ .buySummon{padding:8px 6px;gap:6px}
+ .buySummon .shopPrice{padding:0 6px;font-size:13px}
+ .buySummon .shopName{font-size:14px}
+ .buySummon .shopDesc{font-size:11px}
 }
 @media(min-width:900px){
  #sheet.shop{min-width:550px}
@@ -1450,7 +1456,7 @@ button:not(:disabled):active{transform:scale(.955,.935);
   <div id="curBar">
     <button class="cur" data-plus="gold" aria-label="골드 획득처"><span class="ico gold"></span><span id="goldVal">1.3M</span></button>
     <button class="cur" data-plus="crystal" aria-label="크리스탈 획득처"><span class="ico crystal"></span><span id="crystalVal">4.6K</span></button>
-    <button class="cur" data-plus="diamond" aria-label="다이아 안내"><span class="ico diamond"></span><span id="diamondVal">400</span></button>
+    <button class="cur" data-plus="diamond" aria-label="다이아 안내"><span class="ico diamond"></span><span id="diamondVal"></span></button>
     <span id="residentCount" aria-label="주민 수"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7.5" r="4.2"/><path d="M3.5 21c.8-4.4 4.2-6.6 8.5-6.6s7.7 2.2 8.5 6.6z"/></svg><span id="residentCountVal">0/20</span></span>
   </div>
   <button id="globalDiffBtn" aria-label="전체 난이도 쉬움, 눌러서 변경"><span class="gDot" id="globalDiffDot"></span><span id="globalDiffLabel">전체 난이도 쉬움</span><span aria-hidden="true">›</span></button>
@@ -2329,6 +2335,17 @@ function buildingFoot(id,dir){
  return{w:w,footW:footW,footH:footW/2,rx:footW/2*.92,ry:footW/4*.92,
   half:half,halfR:halfR,halfC:halfC};
 }
+// 코덱스: 테스트 종료 시 false로 변경. 실제 보유량은 그대로 저장한다.
+const TEST_INFINITE_DIAMOND = true;
+function diamondBalanceText(){
+ return TEST_INFINITE_DIAMOND?'∞':fmt(currency.diamond);
+}
+function spendDiamonds(price){
+ if(TEST_INFINITE_DIAMOND)return true;
+ if(currency.diamond<price)return false;
+ currency.diamond-=price;
+ return true;
+}
 var currency={gold:1284500,crystal:4578,diamond:400};
 var placed=[],placing=null,placeDir=0,DIRS=['se','sw','nw','ne'];
 var placedVersion=0; /* 배치/되돌리기 때마다 올려 BFS 통과 격자 캐시를 다시 만든다 */
@@ -3106,6 +3123,10 @@ function updateHudNow(){
  if(!hudEls)hudEls={gold:$('#goldVal'),crystal:$('#crystalVal'),
   diamond:$('#diamondVal')};
  var keys=['gold','crystal','diamond'],targets={},changed=false;
+ if(TEST_INFINITE_DIAMOND){
+  keys=keys.filter(function(k){return k!=='diamond'}); // 다이아는 숫자 애니메이션에서 제외
+  hudEls.diamond.textContent=diamondBalanceText();
+ }
  keys.forEach(function(k){targets[k]=currency[k];
   if(hudShown[k]===null){hudShown[k]=targets[k];
    hudEls[k].textContent=fmt(targets[k])}
@@ -7700,8 +7721,7 @@ function decideVisit(v,accept){
  refreshVisit();saveGame();
 }
 function buySummon(t){
- if(currency.diamond<t.price)return toast('다이아가 부족합니다');
- currency.diamond-=t.price;
+ if(!spendDiamonds(t.price))return toast('다이아가 부족합니다');
  summonTickets[t.key]++;
  updateHud();saveGame();renderShop();
 }
@@ -7715,8 +7735,7 @@ function useSummon(t){
 }
 function buyTriple(){
  if(tripleUnlocked)return;
- if(currency.diamond<SPEED_PRICE)return toast('다이아가 부족합니다');
- currency.diamond-=SPEED_PRICE;
+ if(!spendDiamonds(SPEED_PRICE))return toast('다이아가 부족합니다');
  tripleUnlocked=true;
  updateHud();saveGame();renderShop();
 }
@@ -8449,7 +8468,7 @@ function renderStorage(){
   [['gold','골드',currency.gold],['crystal','크리스탈',currency.crystal],
    ['diamond','다이아',currency.diamond]].map(function(c){
    return '<span class="curPill"><span class="ico '+c[0]+'"></span>'+
-    c[1]+' '+fmt(c[2])+'</span>'}).join('')+'</div>'+
+    c[1]+' '+(c[0]==='diamond'?diamondBalanceText():fmt(c[2]))+'</span>'}).join('')+'</div>'+
   '<div class="storageTabs">'+
   [['all','전체 '+all.length],['mat','재료 '+mats.length],
    ['item','장비·품목 '+consum.length]].map(function(t){
@@ -8491,10 +8510,11 @@ function renderShop(){
  var packs=[['다이아 60','','₩1,100'],['다이아 330','인기 패키지','₩5,500'],
   ['다이아 700','보너스 50개 포함','₩11,000'],['다이아 1,500','보너스 200개 포함','₩22,000']];
  showSheet('<div class="sheetHead"><span class="sheetTitle">상점</span>'+
-  '<span class="shopBalance"><span class="ico diamond"></span>보유 다이아 '+fmt(currency.diamond)+'</span>'+
+  '<span class="shopBalance"><span class="ico diamond"></span>보유 다이아 '+diamondBalanceText()+'</span>'+
   '<button class="closeBtn" id="sheetClose" aria-label="닫기">✕</button></div>'+
   SUMMON_TICKETS.map(function(t){
    return '<button class="shopStarter buySummon" style="border-left:4px solid '+RARITY_STYLE[t.key].rc+'">'+
+    '<img src="assets/shop/ticket-'+t.key.toLowerCase()+'.webp" alt="">'+
     '<span class="grow"><span class="shopName">'+t.name+'</span>'+
     '<span class="shopDesc" style="display:block">보유 '+summonTickets[t.key]+'장 · 새 주민 창에서 사용</span></span>'+
     '<span class="shopPrice">다이아 '+t.price+'</span></button>';
