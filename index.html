@@ -1200,6 +1200,9 @@ select{min-height:44px;border-radius:10px;border:2px solid #c9a86f;background:#3
  font-size:11.5px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
  box-shadow:var(--double),inset 0 1px 0 rgba(255,236,196,.3);text-shadow:0 1.5px 2px rgba(0,0,0,.7)}
 .rebMini:active{transform:translateY(1px)}
+/* 상점 이동 버튼은 아이콘만 (작업자: 그늘이 직접): 글자가 …로 잘리지 않게 */
+.rebMini.shopMoveBtn{display:grid;place-items:center;margin-top:0}
+.shopMoveBtn svg{width:27px;height:27px;display:block}
 .rebBox{border:2px solid rgba(255,217,104,.6);border-radius:11px;padding:8px 10px;text-align:center;
  background:var(--grain),linear-gradient(180deg,#3a2a18,#2a1e13 65%,#231810);
  box-shadow:var(--double),inset 0 1px 0 rgba(255,236,196,.18)}
@@ -9569,10 +9572,11 @@ function charPanelHtml(r){
    esc((traitDefOf(r)||['','',''])[2])+'</div>'+
   '<h3>장비</h3>'+equipGridHtml(r)+
   '<div style="display:flex;gap:5px;margin-top:7px">'+
-  [['weapon-shop','무기상점으로 보내기'],['armor-shop','방어구상점으로 보내기'],
-   ['accessory-shop','장신구상점으로 보내기']].map(function(pair){
-   return '<button class="rebMini" style="flex:1;min-height:44px;padding:4px" '+
-    'data-send-gear-shop="'+pair[0]+'">'+pair[1]+'</button>';
+  [['weapon-shop','검','무기상점으로 보내기'],['armor-shop','갑옷','방어구상점으로 보내기'],
+   ['accessory-shop','반지','장신구상점으로 보내기']].map(function(pair){
+   return '<button class="rebMini shopMoveBtn" style="flex:1;min-height:44px;padding:4px" '+
+    'aria-label="'+pair[2]+'" title="'+pair[2]+'" '+
+    'data-send-gear-shop="'+pair[0]+'">'+equipIcon(pair[1],'#ffeec4')+'</button>';
   }).join('')+'</div>'+
   '<div style="display:flex;gap:5px;margin-top:7px">'+
    '<button class="rebMini" id="donateBtn" style="flex:1;margin-top:0;min-height:36px;padding:4px 16px">기부</button>'+
