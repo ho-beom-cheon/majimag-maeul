@@ -394,7 +394,7 @@ select{min-height:44px;border-radius:10px;border:2px solid #c9a86f;background:#3
 .invCell:active{transform:translateY(1px)}
 .invIcon{width:90%;aspect-ratio:1/1;pointer-events:none;
  background-image:url(assets/materials-atlas-128.webp);
- background-size:1000% 1100%;background-repeat:no-repeat;
+ background-size:1000% 1300%;background-repeat:no-repeat;
  filter:drop-shadow(0 2px 2px rgba(0,0,0,.5))}
 .invCount{position:absolute;right:2px;bottom:0;font-size:10.5px;font-weight:900;
  color:#ffeec4;line-height:1.25;pointer-events:none;
@@ -709,7 +709,7 @@ select{min-height:44px;border-radius:10px;border:2px solid #c9a86f;background:#3
 .facNote b{color:#ffeec4}
 .matIco{width:34px;height:34px;flex:0 0 34px;pointer-events:none;
  background-image:url(assets/materials-atlas-128.webp);
- background-size:1000% 1100%;background-repeat:no-repeat;
+ background-size:1000% 1300%;background-repeat:no-repeat;
  filter:drop-shadow(0 2px 2px rgba(0,0,0,.5))}
 .facPager{display:flex;align-items:center;justify-content:center;gap:10px;
  margin-top:4px}
@@ -823,7 +823,7 @@ select{min-height:44px;border-radius:10px;border:2px solid #c9a86f;background:#3
 .recipeChip.lack{border-color:rgba(255,150,120,.75)}
 .recipeIco{width:22px;height:22px;flex:0 0 22px;pointer-events:none;
  background-image:url(assets/materials-atlas-128.webp);
- background-size:1000% 1100%;background-repeat:no-repeat}
+ background-size:1000% 1300%;background-repeat:no-repeat}
 .gearBtns{display:flex;gap:7px;margin-top:6px}
 .gearBtns .hallBtn{flex:1;min-width:0;min-height:44px}
 .gearEquipBtn{width:100%;margin-top:7px;min-height:46px}
@@ -847,7 +847,7 @@ select{min-height:44px;border-radius:10px;border:2px solid #c9a86f;background:#3
  box-shadow:inset 0 0 0 1.5px rgba(255,217,104,.55)}
 .matCellIco{width:34px;height:34px;pointer-events:none;
  background-image:url(assets/materials-atlas-128.webp);
- background-size:1000% 1100%;background-repeat:no-repeat}
+ background-size:1000% 1300%;background-repeat:no-repeat}
 .matCellCnt{position:absolute;right:2px;bottom:1px;padding:0 5px;
  border-radius:99px;background:rgba(12,10,8,.88);color:#ffeec4;
  font-size:10.5px;font-weight:900;line-height:1.5}
@@ -2246,13 +2246,13 @@ var HUNT_CYCLE=['forest','deep_forest','frost','lava','demon']; /* 사냥터 목
    사용자 제공 Material_Icons_109 원본 그대로다: 공용 64종(강화석·광석·
    가죽·목재·뼈·천·정수·보석 8분류×난이도 8단계)+지역 29종(숲 질긴
    가죽은 normal_leather로 통합)+보스 16종. 아틀라스
-   assets/materials-atlas-128.webp(1280x1408, 10열x11행, 셀 128)의
+   assets/materials-atlas-128.webp(1280x1664, 10열x13행, 셀 128). 극한2~헬3 네임드·레이드 재료는 단계마다 색·글로우·반짝임·오라가 강해지는 전용 아이콘(110~120)을 쓴다의
    atlas_index 순서로 아이콘을 잘라 쓴다. 드랍 연결: 공용 재료는 현재
    전체난이도 단계의 8종, 지역 재료는 사냥터별 5종, 네임드는 지역
    희귀 재료 확정, 레이드 보스는 고유 재료 2종 확정이다. 연결 표는
    8단계 전부 있고 쉬움~헬3 몬스터·보스가 모두 등장한다. 재료는 막타를 친 주민의 6x6 인벤토리에 스택으로 쌓이고
    통합 저장에 포함돼 새로고침·빌드 반영 후에도 유지된다 */
-var MATERIALS={"easy_reinforcement_stone":["거친 강화석",0],"easy_ore":["구리",1],"easy_leather":["거친 가죽",2],"easy_wood":["일반 목재",3],"easy_bone":["작은 뼈",4],"easy_cloth":["거친 천",5],"easy_essence":["하급 마력 정수",6],"easy_gem":["석영",7],"normal_reinforcement_stone":["단단한 강화석",8],"normal_ore":["철",9],"normal_leather":["질긴 가죽",10],"normal_wood":["단단한 목재",11],"normal_bone":["단단한 뼈",12],"normal_cloth":["린넨 천",13],"normal_essence":["마력 정수",14],"normal_gem":["수정",15],"hard_reinforcement_stone":["정제된 강화석",16],"hard_ore":["강철",17],"hard_leather":["두꺼운 가죽",18],"hard_wood":["고목 목재",19],"hard_bone":["마수 뼈",20],"hard_cloth":["비단",21],"hard_essence":["상급 마력 정수",22],"hard_gem":["자수정",23],"very_hard_reinforcement_stone":["고대의 강화석",24],"very_hard_ore":["은",25],"very_hard_leather":["마수 가죽",26],"very_hard_wood":["정령목",27],"very_hard_bone":["고대 마수 뼈",28],"very_hard_cloth":["마법 비단",29],"very_hard_essence":["고대 정수",30],"very_hard_gem":["루비",31],"extreme_reinforcement_stone":["태고의 강화석",32],"extreme_ore":["미스릴",33],"extreme_leather":["고룡 가죽",34],"extreme_wood":["세계수 목재",35],"extreme_bone":["용뼈",36],"extreme_cloth":["정령 비단",37],"extreme_essence":["태고의 정수",38],"extreme_gem":["다이아몬드",39],"extreme2_reinforcement_stone":["원초의 강화석",32],"extreme2_ore":["심연 미스릴",33],"extreme2_leather":["원초 고룡 가죽",34],"extreme2_wood":["세계수 심재",35],"extreme2_bone":["원초 용뼈",36],"extreme2_cloth":["원초 정령 비단",37],"extreme2_essence":["원초의 정수",38],"extreme2_gem":["블랙 다이아몬드",39],"hell1_reinforcement_stone":["용암 강화석",40],"hell1_ore":["아다만타이트",41],"hell1_leather":["화염룡 가죽",42],"hell1_wood":["잿빛 화산목",43],"hell1_bone":["화염 마수 뼈",44],"hell1_cloth":["불꽃 비단",45],"hell1_essence":["용암 정수",46],"hell1_gem":["홍염석",47],"hell2_reinforcement_stone":["공허 강화석",48],"hell2_ore":["오리하르콘",49],"hell2_leather":["그림자 마수 가죽",50],"hell2_wood":["밤그늘목",51],"hell2_bone":["망령 뼈",52],"hell2_cloth":["그림자 비단",53],"hell2_essence":["공허 정수",54],"hell2_gem":["성운석",55],"hell3_reinforcement_stone":["창세 강화석",56],"hell3_ore":["별철",57],"hell3_leather":["태초룡 가죽",58],"hell3_wood":["별빛 고목",59],"hell3_bone":["고신 뼈",60],"hell3_cloth":["별빛 비단",61],"hell3_essence":["창세 정수",62],"hell3_gem":["별의 심장",63],"wolf_fang":["늑대 송곳니",64],"boar_meat":["멧돼지 고기",65],"herb":["약초",66],"bandit_pouch":["산적 주머니",67],"alpha_fang":["우두머리 송곳니",68],"ancient_bark":["고목 껍질",69],"saber_claw":["검치호 발톱",70],"forest_essence":["숲의 정수",71],"venom_sac":["독낭",72],"ancient_sap":["고대 수액",73],"world_tree_sap":["세계수 수액",74],"frost_crystal":["서리 결정",75],"yeti_fur":["설인 털",76],"skeleton_bone":["해골 뼈",77],"ice_ore":["얼음 광석",78],"cold_essence":["냉기 정수",79],"frost_heart":["서리 심장",80],"fire_essence":["화염 정수",81],"lava_scale":["용암 비늘",82],"obsidian":["흑요석",83],"demon_horn_fragment":["마족 뿔 조각",84],"ember_ore":["불씨 광석",85],"fire_heart":["화염 심장",86],"dark_crystal":["어둠 결정",87],"demon_blood":["마족의 피",88],"shadow_leather":["그림자 가죽",89],"wraith_soul_shard":["망령 영혼 조각",90],"black_metal_fragment":["검은 금속 조각",91],"abyss_crystal":["심연 결정",92],"seal_chain":["봉인 사슬",93],"warden_core":["파수꾼의 핵",94],"fallen_feather":["타락한 날개깃",95],"guard_sword_fragment":["근위 검 조각",96],"broken_shield_fragment":["무너진 방패 파편",97],"commander_signet":["기사단장 인장",98],"melted_crown":["녹은 왕관",99],"abyss_king_heart":["심연 왕의 심장",100],"elder_dragon_scale":["고룡 비늘",101],"dragon_heart":["용의 심장",102],"azhar_scale":["아자르 비늘",101],"azhar_heart":["아자르의 심장",102],"azhar_claw":["아자르 발톱",70],"hell_ember":["지옥 불씨",85],"abyss_wing_fragment":["심연 날개 조각",105],"hell_horn":["지옥 뿔",103],"lord_blood":["군주의 피",104],"black_wing":["검은 날개",105],"abyss_core":["심연의 핵",106],"broken_golden_halo":["깨진 황금 후광 조각",107],"apocalypse_core":["종말의 핵",108]};
+var MATERIALS={"easy_reinforcement_stone":["거친 강화석",0],"easy_ore":["구리",1],"easy_leather":["거친 가죽",2],"easy_wood":["일반 목재",3],"easy_bone":["작은 뼈",4],"easy_cloth":["거친 천",5],"easy_essence":["하급 마력 정수",6],"easy_gem":["석영",7],"normal_reinforcement_stone":["단단한 강화석",8],"normal_ore":["철",9],"normal_leather":["질긴 가죽",10],"normal_wood":["단단한 목재",11],"normal_bone":["단단한 뼈",12],"normal_cloth":["린넨 천",13],"normal_essence":["마력 정수",14],"normal_gem":["수정",15],"hard_reinforcement_stone":["정제된 강화석",16],"hard_ore":["강철",17],"hard_leather":["두꺼운 가죽",18],"hard_wood":["고목 목재",19],"hard_bone":["마수 뼈",20],"hard_cloth":["비단",21],"hard_essence":["상급 마력 정수",22],"hard_gem":["자수정",23],"very_hard_reinforcement_stone":["고대의 강화석",24],"very_hard_ore":["은",25],"very_hard_leather":["마수 가죽",26],"very_hard_wood":["정령목",27],"very_hard_bone":["고대 마수 뼈",28],"very_hard_cloth":["마법 비단",29],"very_hard_essence":["고대 정수",30],"very_hard_gem":["루비",31],"extreme_reinforcement_stone":["태고의 강화석",32],"extreme_ore":["미스릴",33],"extreme_leather":["고룡 가죽",34],"extreme_wood":["세계수 목재",35],"extreme_bone":["용뼈",36],"extreme_cloth":["정령 비단",37],"extreme_essence":["태고의 정수",38],"extreme_gem":["다이아몬드",39],"extreme2_reinforcement_stone":["원초의 강화석",32],"extreme2_ore":["심연 미스릴",33],"extreme2_leather":["원초 고룡 가죽",34],"extreme2_wood":["세계수 심재",35],"extreme2_bone":["원초 용뼈",36],"extreme2_cloth":["원초 정령 비단",37],"extreme2_essence":["원초의 정수",38],"extreme2_gem":["블랙 다이아몬드",39],"hell1_reinforcement_stone":["용암 강화석",40],"hell1_ore":["아다만타이트",41],"hell1_leather":["화염룡 가죽",42],"hell1_wood":["잿빛 화산목",43],"hell1_bone":["화염 마수 뼈",44],"hell1_cloth":["불꽃 비단",45],"hell1_essence":["용암 정수",46],"hell1_gem":["홍염석",47],"hell2_reinforcement_stone":["공허 강화석",48],"hell2_ore":["오리하르콘",49],"hell2_leather":["그림자 마수 가죽",50],"hell2_wood":["밤그늘목",51],"hell2_bone":["망령 뼈",52],"hell2_cloth":["그림자 비단",53],"hell2_essence":["공허 정수",54],"hell2_gem":["성운석",55],"hell3_reinforcement_stone":["창세 강화석",56],"hell3_ore":["별철",57],"hell3_leather":["태초룡 가죽",58],"hell3_wood":["별빛 고목",59],"hell3_bone":["고신 뼈",60],"hell3_cloth":["별빛 비단",61],"hell3_essence":["창세 정수",62],"hell3_gem":["별의 심장",63],"wolf_fang":["늑대 송곳니",64],"boar_meat":["멧돼지 고기",65],"herb":["약초",66],"bandit_pouch":["산적 주머니",67],"alpha_fang":["우두머리 송곳니",68],"ancient_bark":["고목 껍질",69],"saber_claw":["검치호 발톱",70],"forest_essence":["숲의 정수",71],"venom_sac":["독낭",72],"ancient_sap":["고대 수액",73],"world_tree_sap":["세계수 수액",74],"frost_crystal":["서리 결정",75],"yeti_fur":["설인 털",76],"skeleton_bone":["해골 뼈",77],"ice_ore":["얼음 광석",78],"cold_essence":["냉기 정수",79],"frost_heart":["서리 심장",80],"fire_essence":["화염 정수",81],"lava_scale":["용암 비늘",82],"obsidian":["흑요석",83],"demon_horn_fragment":["마족 뿔 조각",84],"ember_ore":["불씨 광석",85],"fire_heart":["화염 심장",86],"dark_crystal":["어둠 결정",87],"demon_blood":["마족의 피",88],"shadow_leather":["그림자 가죽",89],"wraith_soul_shard":["망령 영혼 조각",90],"black_metal_fragment":["검은 금속 조각",91],"abyss_crystal":["심연 결정",92],"seal_chain":["봉인 사슬",93],"warden_core":["파수꾼의 핵",94],"fallen_feather":["타락한 날개깃",95],"guard_sword_fragment":["근위 검 조각",96],"broken_shield_fragment":["무너진 방패 파편",97],"commander_signet":["기사단장 인장",98],"melted_crown":["녹은 왕관",99],"abyss_king_heart":["심연 왕의 심장",100],"elder_dragon_scale":["고룡 비늘",101],"dragon_heart":["용의 심장",102],"azhar_scale":["아자르 비늘",110],"azhar_heart":["아자르의 심장",111],"azhar_claw":["아자르 발톱",112],"hell_ember":["지옥 불씨",115],"abyss_wing_fragment":["심연 날개 조각",118],"hell_horn":["지옥 뿔",113],"lord_blood":["군주의 피",114],"black_wing":["검은 날개",116],"abyss_core":["심연의 핵",117],"broken_golden_halo":["깨진 황금 후광 조각",119],"apocalypse_core":["종말의 핵",120]};
 var MAT_DIFF_ID={'쉬움':'easy','보통':'normal','어려움':'hard','매우 어려움':'very_hard',
  '극한1':'extreme','극한2':'extreme2','헬1':'hell1','헬2':'hell2','헬3':'hell3'};
 var COMMON_MATS={"easy":["easy_reinforcement_stone","easy_ore","easy_leather","easy_wood","easy_bone","easy_cloth","easy_essence","easy_gem"],"normal":["normal_reinforcement_stone","normal_ore","normal_leather","normal_wood","normal_bone","normal_cloth","normal_essence","normal_gem"],"hard":["hard_reinforcement_stone","hard_ore","hard_leather","hard_wood","hard_bone","hard_cloth","hard_essence","hard_gem"],"very_hard":["very_hard_reinforcement_stone","very_hard_ore","very_hard_leather","very_hard_wood","very_hard_bone","very_hard_cloth","very_hard_essence","very_hard_gem"],"extreme":["extreme_reinforcement_stone","extreme_ore","extreme_leather","extreme_wood","extreme_bone","extreme_cloth","extreme_essence","extreme_gem"],"extreme2":["extreme2_reinforcement_stone","extreme2_ore","extreme2_leather","extreme2_wood","extreme2_bone","extreme2_cloth","extreme2_essence","extreme2_gem"],"hell1":["hell1_reinforcement_stone","hell1_ore","hell1_leather","hell1_wood","hell1_bone","hell1_cloth","hell1_essence","hell1_gem"],"hell2":["hell2_reinforcement_stone","hell2_ore","hell2_leather","hell2_wood","hell2_bone","hell2_cloth","hell2_essence","hell2_gem"],"hell3":["hell3_reinforcement_stone","hell3_ore","hell3_leather","hell3_wood","hell3_bone","hell3_cloth","hell3_essence","hell3_gem"]};
@@ -6906,6 +6906,7 @@ function materialDesc(id){
    [Math.floor(idx/8)];
   return tier+' 난이도 공용 재료 · '+kind+' · 재료상점에서 주민에게서 사서 장비·포션 제작에 써요';
  }
+ if(RARE_MATS[id]&&idx>=110)return '해당 난이도 네임드가 남기는 전직서 재료 · 재료상점에서 비싸게 사들여요';
  if(idx>=93)return '레이드 보스가 남긴 귀한 재료 · 재료상점에서 비싸게 사들여요';
  return (RARE_MATS[id]?'네임드가 남기는 희귀 재료':'사냥터에서 얻는 지역 재료')+
   ' · 재료상점에서 주민에게서 사서 창고로 옮겨요';
@@ -9108,7 +9109,7 @@ function equipGridHtml(r){
 function invIconStyle(id){
  var d=MATERIALS[id];if(!d)return'';
  return 'background-position:'+((d[1]%10)/9*100)+'% '+
-  (Math.floor(d[1]/10)/10*100)+'%';
+  (Math.floor(d[1]/10)/12*100)+'%';
 }
 function invSelectedIdx(r){
  var inv=ensureInventory(r),sel=invSelById[r.id];
