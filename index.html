@@ -328,7 +328,8 @@ select{min-height:44px;border-radius:10px;border:2px solid #c9a86f;background:#3
 .traitBox{border:2px solid #c4a470;border-radius:10px;background:#342a20;padding:10px 8px;text-align:center}
 .traitRow{display:flex;align-items:center;justify-content:center;gap:5px}
 .traitName{font-weight:900;word-break:keep-all}
-.traitHelp{flex:0 0 auto;width:20px;height:20px;min-width:20px;padding:0;border-radius:50%;
+.traitHead{display:flex;align-items:center;justify-content:center;gap:5px}
+.traitHelp{flex:0 0 auto;vertical-align:middle;width:20px;height:20px;min-width:20px;padding:0;border-radius:50%;
  border:1.5px solid #ffd968;background:#4a351c;color:#ffeec4;font-size:12px;line-height:1;font-weight:900;cursor:pointer}
 .traitDesc{margin-top:6px;padding:10px;border:1.5px solid #c4a470;border-radius:10px;
  background:#2a2118;color:#fff3d6;line-height:1.5;word-break:keep-all;overflow-wrap:anywhere}
@@ -9120,10 +9121,10 @@ function charPanelHtml(r){
    ' '+(r.rebirth||0)+'/5회 · '+
    ((r.rebirth||0)>=REBIRTH_MAX?'완료':r.lv>=LEVEL_MAX?'환생 가능':'Lv.100 필요')+
    ' ›</button>'+
-  '<h3>특성</h3><div class="traitBox traitRow"><span class="traitName">'+
-   esc((ensureTrait(r)||['','특성',''])[1])+'</span>'+
-   '<button type="button" class="traitHelp" id="traitHelp" aria-expanded="false" '+
-   'aria-label="특성 설명 보기">?</button></div>'+
+  '<h3 class="traitHead">특성<button type="button" class="traitHelp" id="traitHelp" '+
+   'aria-expanded="false" aria-label="특성 설명 보기">?</button></h3>'+
+  '<div class="traitBox traitRow"><span class="traitName">'+
+   esc((ensureTrait(r)||['','특성',''])[1])+'</span></div>'+
    '<div class="traitDesc" id="traitDesc" hidden>'+
    esc((traitDefOf(r)||['','',''])[2])+
    '<br><span class="traitDescSub">'+esc(r.job)+' 특성 6종 중 하나예요. '+
