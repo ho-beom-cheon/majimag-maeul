@@ -2205,12 +2205,17 @@ function residentCapText(){
  return text;
 }
 /* 건물 업그레이드 난이도 조건: Lv.2 보통·Lv.3 어려움·Lv.4 매우 어려움·
-   Lv.5 극한1 난이도가 열려 있어야 한다 (사용자 지시) */
-function buildingReqDiffIdx(nextLv){return nextLv-1}
+   Lv.5 극한1 난이도가 열려 있어야 한다 (사용자 지시).
+   전직소는 예외다: 1·2·3차 전직만 있어 업그레이드는 Lv.3까지만이고,
+   Lv.2는 헬1(2차 전직 개방)·Lv.3은 헬2(3차 전직 개방)가 열려야 한다 */
+function buildingMaxLevel(id){return id==='class-change'?3:5}
+function buildingReqDiffIdx(nextLv,id){
+ if(id==='class-change')return nextLv+4; /* Lv.2 헬1·Lv.3 헬2 */
+ return nextLv-1}
 function buildingUpgradeLockText(id){
  var lv=buildingLevel(id);
- if(lv>=5)return '';
- var reqIdx=buildingReqDiffIdx(lv+1);
+ if(lv>=buildingMaxLevel(id))return '';
+ var reqIdx=buildingReqDiffIdx(lv+1,id);
  if(diffUnlockedIdx()>=reqIdx)return '';
  return 'Lv.'+(lv+1)+' 업그레이드 조건: '+DIFFS[reqIdx]+
   ' 난이도 개방 · '+diffUnlockText(DIFFS[reqIdx]);
@@ -5521,9 +5526,14 @@ function renderBuild(){
   (buildEdit?'건물 수정 모드 끄기':'건물 위치·방향 수정')+'</button>'+
   '<div class="gridBuild">'+BUILDINGS.map(function(b){
    var built=isBuilt(b[0]);
+   /* 전직소 건설 해금 (사용자 지시): 1차 전직이 열리는 극한2부터
+      지을 수 있다. 이미 지어진 전직소는 그대로 둔다 */
+   var locked=b[0]==='class-change'&&!built&&!isDiffUnlocked('극한2');
    return '<button class="bcell" data-build="'+b[0]+'" data-name="'+b[1]+'"'+
-    (built?' disabled aria-label="'+b[1]+' (이미 건설됨)"':'')+'>'+
-    (built?'<span class="builtTag">건설됨</span>':'')+
+    (built?' disabled aria-label="'+b[1]+' (이미 건설됨)"'
+     :locked?' disabled aria-label="'+b[1]+' (극한2 난이도 개방 후 건설 가능)"':'')+'>'+
+    (built?'<span class="builtTag">건설됨</span>'
+     :locked?'<span class="builtTag">극한2 해금</span>':'')+
     '<img style="--bh:'+Math.round(buildingFoot(b[0]).w*.34)+'px" src="assets/buildings/'+b[0]+'-se.webp" alt=""><span>'+b[1]+'</span></button>'}).join('')+'</div>'+
   (placed.some(function(p){return !p.fixed})?'<button class="actBtn" id="undoBuild" style="width:100%;margin-top:8px;min-height:40px">마지막 건물 되돌리기</button>':''),'tall');
  sheet.querySelectorAll('[data-build]').forEach(function(b){b.onclick=function(){
@@ -5562,6 +5572,9 @@ function rotatePlacing(step){
 }
 function startPlacing(id,name){
  if(isBuilt(id)){toast(name+'은(는) 이미 지어져 있습니다');return}
+ if(id==='class-change'&&!isDiffUnlocked('극한2')){
+  toast('전직소는 극한2 난이도가 열리면 지을 수 있어요 · '+
+   diffUnlockText('극한2'));return}
  buildEdit=false;placing={id:id,name:name};placeDir=0;wheelAcc=0;closeSheet();regionCard.classList.remove('open');
  flyTo(4032,2304,Math.max(cam.s,villageScale()));
  updatePlaceBar();toast(name+' — 마을 땅을 눌러 배치하세요 · 휠/회전 버튼으로 방향 변경');
@@ -5704,6 +5717,10 @@ function updateGhost(cx,cy){
  refreshPlaceReason();
 }
 function tryPlace(p){
+ if(!placing.move&&placing.id==='class-change'&&
+    !isDiffUnlocked('극한2')){
+  toast('전직소는 극한2 난이도가 열리면 지을 수 있어요');
+  placing=null;updatePlaceBar();return}
  if(!placing.move&&isBuilt(placing.id)){toast(placing.name+'은(는) 이미 지어져 있습니다');placing=null;updatePlaceBar();return}
  var check=placeCheck(p,placing.id,placeDir);
  if(check!=='ok'){
@@ -6032,15 +6049,15 @@ var SHOP_ITEMS={
    '웨이브 3연전 도전 · 승리 보상 ×2.4','웨이브 3연전 도전 · 승리 보상 ×3.6',
    '웨이브 3연전 도전 · 승리 보상 ×5.2'],
   {rewardMult:[1,1.6,2.4,3.6,5.2]}),
+ /* 전직소는 1·2·3차 전직만 있어 품목도 3개뿐이다 (사용자 지시):
+    고급·전설 전직서는 뺐다 */
  'class-change':mkItems('📜',
-  ['1차 전직서','2차 전직서','3차 전직서','고급 전직서','전설 전직서'],
-  [800,1800,3600,6500,12000],[1800,4200,8500,15500,28000],
+  ['1차 전직서','2차 전직서','3차 전직서'],
+  [800,1800,3600],[1800,4200,8500],
   ['극한2 난이도 개방 후 1차 전직할 때 주민이 사서 사용',
    '헬1 난이도 개방 후 2차 전직할 때 주민이 사서 사용',
-   '헬2 난이도 개방 후 3차 전직할 때 주민이 사서 사용',
-   '경험치 +20% · 공격력 +8% · 10분',
-   '경험치 +35% · 공격력 +14% · 12분'],
-  {expPct:[0,0,0,.20,.35],atk:[0,0,0,.08,.14],min:[0,0,0,10,12]}),
+   '헬2 난이도 개방 후 3차 전직할 때 주민이 사서 사용'],
+  {expPct:[0,0,0],atk:[0,0,0],min:[0,0,0]}),
  'resurrection-fountain':mkItems('💎',
   ['작은 부활석','부활석','큰 부활석','성스러운 부활석','불멸의 부활석'],
   [350,700,1350,2500,4600],[800,1650,3200,5900,10800],
@@ -6097,8 +6114,11 @@ function ensureGoods(){
  if(!g.stock)g.stock={};
  if(!g.residents)g.residents={};
  SHOP_BUILDINGS.forEach(function(id){
-  g.levels[id]=Math.max(1,Math.min(5,Math.round(g.levels[id])||1));
+  g.levels[id]=Math.max(1,Math.min(buildingMaxLevel(id),
+   Math.round(g.levels[id])||1));
   if(!Array.isArray(g.stock[id]))g.stock[id]=[];
+  if(g.stock[id].length>SHOP_ITEMS[id].length)
+   g.stock[id].length=SHOP_ITEMS[id].length; /* 빠진 품목 재고 정리 */
   for(var i=0;i<SHOP_ITEMS[id].length;i++)
    g.stock[id][i]=Math.max(0,Math.min(GOODS_STOCK_MAX,
     Math.floor(+g.stock[id][i])||0));
@@ -6106,6 +6126,7 @@ function ensureGoods(){
  RESIDENTS.forEach(function(r){
   if(!g.residents[r.id])g.residents[r.id]=residentGoodsDefaults();
   var gr=g.residents[r.id];
+  if(gr.scrollTier>2){gr.scrollTier=-1;gr.scrollUntil=0}
   if(!gr.gearRand)gr.gearRand={weapon:null,armor:null,accessory:null};
  });
  /* 장비 개편 (작업자: 그늘이 직접): 진열 재고마다 랜덤 능력치 1개를
@@ -6136,7 +6157,7 @@ function buildingLevel(id){
 }
 function buildingUpCost(id){
  var lv=buildingLevel(id);
- if(lv>=5)return 0;
+ if(lv>=buildingMaxLevel(id))return 0;
  if(id==='village-hall')return HALL_UP_COST[lv];
  return buildingUpTable(id)[lv];
 }
@@ -6161,9 +6182,9 @@ function goodsIconHtml(id,tier){
   (it.atlas[1]/14*100)+'%"></span>';
  return '<span class="goodsIco" aria-hidden="true">'+it.icon+'</span>';
 }
-function lvPipsHtml(lv){
+function lvPipsHtml(lv,maxLv){
  var p='';
- for(var i=1;i<=5;i++)p+='<i'+(i<=lv?' class="on"':'')+'></i>';
+ for(var i=1;i<=(maxLv||5);i++)p+='<i'+(i<=lv?' class="on"':'')+'></i>';
  return '<span class="lvPips" aria-hidden="true">'+p+'</span>';
 }
 /* 건물 레벨업: 비용을 내면 레벨이 오르고 다음 단계 품목이 해금된다.
@@ -6171,7 +6192,7 @@ function lvPipsHtml(lv){
 function upgradeBuilding(id){
  if(id==='village-hall')return upgradeHall();
  var lv=buildingLevel(id);
- if(lv>=5)return false;
+ if(lv>=buildingMaxLevel(id))return false;
  var lock=buildingUpgradeLockText(id);
  if(lock){toast(lock);return false}
  var cost=buildingUpCost(id);
@@ -7648,9 +7669,11 @@ function placedBuilding(id){
 function facilityLevel(id){return buildingLevel(id)}
 function facStats(id){
  if(id==='material-shop')
-  return[['건물 레벨','Lv.'+buildingLevel(id)+'/5'],
+  return[['건물 레벨','Lv.'+buildingLevel(id)+'/'+
+   buildingMaxLevel(id)],
    ['보유 골드',fmt(currency.gold)]];
- return[['건물 레벨','Lv.'+buildingLevel(id)+'/5'],
+ return[['건물 레벨','Lv.'+buildingLevel(id)+'/'+
+   buildingMaxLevel(id)],
   ['보유 골드',fmt(currency.gold)]];
 }
 /* 난이도 장비·재료상점 창 (작업자: 그늘이 직접): 스크롤 없이 한 화면.
@@ -7698,12 +7721,12 @@ function facTabsHtml(id){
   '</span></div>';
 }
 function facBottomHtml(id){
- var lv=buildingLevel(id),cost=buildingUpCost(id);
- var lack=lv<5&&currency.gold<cost;
+ var lv=buildingLevel(id),cost=buildingUpCost(id),maxLv=buildingMaxLevel(id);
+ var lack=lv<maxLv&&currency.gold<cost;
  var lock=buildingUpgradeLockText(id);
- var next=lv<5&&GEAR_SHOPS.indexOf(id)<0&&id!=='material-shop'
+ var next=lv<maxLv&&GEAR_SHOPS.indexOf(id)<0&&id!=='material-shop'
   ?itemDef(id,lv):null;
- var note=lv>=5
+ var note=lv>=maxLv
   ?'<div class="facUpgradeNote">최대치까지 업그레이드하였습니다.</div>'
   :'<div class="facUpgradeNote"><b>Lv.'+(lv+1)+'로 업그레이드 시</b> '+
    (next?esc(next.name)+' 상품 생산 가능':'건물 성능 강화')+
@@ -7713,8 +7736,8 @@ function facBottomHtml(id){
    '</div></div>';
  return note+'<div class="facBottom">'+
   '<button class="hallBtn facUpBtn" data-building-upgrade="'+id+'"'+
-  (lv>=5||lack||lock?' disabled':'')+'>'+
-  (lock?'업그레이드 잠김':'업그레이드')+'</button>'+
+  (lv>=maxLv||lack||lock?' disabled':'')+'>'+
+  (lv>=maxLv?'최고 레벨':lock?'업그레이드 잠김':'업그레이드')+'</button>'+
   '<button class="hallBtn facCloseBtn" data-fac-close="1">닫기</button></div>';
 }
 function facUsersHtml(id){
@@ -7739,18 +7762,18 @@ function facUsersHtml(id){
  return html;
 }
 function levelCompactHtml(id,note){
- var lv=buildingLevel(id),cost=buildingUpCost(id);
- var lack=lv<5&&currency.gold<cost;
+ var lv=buildingLevel(id),cost=buildingUpCost(id),maxLv=buildingMaxLevel(id);
+ var lack=lv<maxLv&&currency.gold<cost;
  var lock=buildingUpgradeLockText(id);
  return '<div class="facSec"><div class="facRow"><div class="grow">'+
-  '<div class="t1">건물 레벨 Lv.'+lv+'/5'+lvPipsHtml(lv)+'</div>'+
+  '<div class="t1">건물 레벨 Lv.'+lv+'/'+maxLv+lvPipsHtml(lv,maxLv)+'</div>'+
   '<div class="t2">'+note+
   (lack?' · <span class="hallReason">골드 '+fmt(cost-currency.gold)+
    ' 부족</span>':'')+
   (lock?' · <span class="hallReason">'+lock+'</span>':'')+'</div></div>'+
   '<button class="hallBtn" data-building-upgrade="'+id+'"'+
-  (lv>=5||lack||lock?' disabled':'')+'>'+
-  (lv>=5?'최고 레벨':lock?'업그레이드 잠김<small>난이도 조건 미달</small>'
+  (lv>=maxLv||lack||lock?' disabled':'')+'>'+
+  (lv>=maxLv?'최고 레벨':lock?'업그레이드 잠김<small>난이도 조건 미달</small>'
    :'업그레이드<small>골드 '+fmt(cost)+'</small>')+
   '</button></div></div>';
 }
@@ -7964,20 +7987,20 @@ function materialBodyHtml(){
  return html+'</div>';
 }
 function levelRowHtml(id){
- var lv=buildingLevel(id),cost=buildingUpCost(id);
- var next=lv<5?itemDef(id,lv):null;
- var lack=lv<5&&currency.gold<cost;
+ var lv=buildingLevel(id),cost=buildingUpCost(id),maxLv=buildingMaxLevel(id);
+ var next=lv<maxLv?itemDef(id,lv):null;
+ var lack=lv<maxLv&&currency.gold<cost;
  var lock=buildingUpgradeLockText(id);
  return '<div class="facSec"><div class="facRow"><div class="grow">'+
-  '<div class="t1">건물 레벨 Lv.'+lv+'/5'+lvPipsHtml(lv)+'</div>'+
-  '<div class="t2">'+(lv>=5?'최고 레벨 · 모든 품목 해금':
+  '<div class="t1">건물 레벨 Lv.'+lv+'/'+maxLv+lvPipsHtml(lv,maxLv)+'</div>'+
+  '<div class="t2">'+(lv>=maxLv?'최고 레벨 · 모든 품목 해금':
    'Lv.'+(lv+1)+'에서 '+(next?next.name:'')+' 해금'+
    (lack?' · <span class="hallReason">골드 '+fmt(cost-currency.gold)+
     ' 부족</span>':'')+
    (lock?' · <span class="hallReason">'+lock+'</span>':''))+'</div></div>'+
-  '<button class="hallBtn'+(lv<5?' main':'')+
-  '" data-building-upgrade="'+id+'"'+(lv>=5||lack||lock?' disabled':'')+'>'+
-  (lv>=5?'최고 레벨':lock?'업그레이드 잠김<small>난이도 조건 미달</small>'
+  '<button class="hallBtn'+(lv<maxLv?' main':'')+
+  '" data-building-upgrade="'+id+'"'+(lv>=maxLv||lack||lock?' disabled':'')+'>'+
+  (lv>=maxLv?'최고 레벨':lock?'업그레이드 잠김<small>난이도 조건 미달</small>'
    :'업그레이드<small>골드 '+fmt(cost)+'</small>')+
   '</button></div></div>';
 }
@@ -8033,12 +8056,10 @@ var PRODUCE_DIFF_PRE=['easy','normal','hard','very_hard','extreme'];
 var CLASS_CHANGE_MATS=[
  ['azhar_scale','azhar_heart','azhar_claw'], /* 1차(극한2부터): 극한2 레이드 아자르 비늘·심장 + 극한2 네임드 발톱 */
  ['hell_horn','lord_blood','hell_ember'], /* 2차(헬1부터): 헬1 레이드 지옥 뿔·군주의 피 + 헬1 네임드 불씨 */
- ['black_wing','abyss_core','abyss_wing_fragment'], /* 3차(헬2부터): 헬2 레이드 검은 날개·심연의 핵 + 헬2 네임드 날개 조각 */
- ['broken_golden_halo','apocalypse_core','abyss_wing_fragment'], /* 고급: 헬3 레이드·네임드 + 헬2 네임드 */
- ['apocalypse_core','broken_golden_halo','abyss_core']]; /* 전설: 헬3 레이드·네임드 */
+ ['black_wing','abyss_core','abyss_wing_fragment']]; /* 3차(헬2부터): 헬2 레이드 검은 날개·심연의 핵 + 헬2 네임드 날개 조각 */
 function produceMats(id,tier){
  if(id==='class-change')
-  return CLASS_CHANGE_MATS[Math.min(4,tier)].map(function(mid){
+  return CLASS_CHANGE_MATS[Math.min(2,tier)].map(function(mid){
    return{id:mid,per:1,yield:1}});
  var spec=PRODUCE_MATS[id]||['@wood','@essence','@gem'];
  var pre=PRODUCE_DIFF_PRE[Math.min(4,tier)];
@@ -9939,7 +9960,7 @@ function renderSettings(){
   '<div class="gfxTitle">그래픽</div>'+
   '<div class="gfxRow">'+gfxBtns+'</div>'+
   '<p class="gfxDesc">최저는 해상도를 떨어뜨리지 않고 그림자·글로우·비네트·파티클만 줄여 가볍게 합니다. 보통·고품질은 해상도와 효과를 그대로 유지합니다. 테두리선·이름표·체력바는 어느 모드에서나 그대로 보입니다.</p>'+
-  '<p class="hint" style="margin-top:12px">지도를 끌어서 이동하고, 두 손가락이나 마우스 휠로 확대합니다. 지역이나 팻말을 누르면 정보가 열립니다. 해자는 다리로만 건널 수 있고, 주민은 다리(숲·혹한·용암·레이드)와 이동 패드(마계·깊은숲)를 따라 오가며 싸웁니다. 상단 난이도 버튼에서 전체 난이도(쉬움~헬3)와 내부 1~10단계를 고릅니다. 사냥터 권장 레벨은 숲 Lv.1~30 · 깊은숲 Lv.31~45 · 혹한 Lv.46~70 · 용암 Lv.71~90 · 마계 Lv.91~100이고, 난이도·단계가 오르면 몬스터 체력·공격·보상 배율이 오릅니다. 몬스터는 전 난이도·전 지역에 있습니다. 사냥터 입구 동상은 그 사냥터의 몬스터 수만 쉬움·보통·어려움 순으로 조절합니다. 레이드 보스는 하단 레이드 메뉴에서 직접 소환했을 때만 등장하고, 처치하면 다시 소환하기 전까지 나타나지 않습니다. 건물은 Lv.1~5까지 올릴 수 있고, 레벨이 오를 때마다 새 품목이 해금됩니다. 품목을 제작해 비치하면 주민이 건물로 와서 골드를 내고 사서 씁니다. 무기·방어구·장신구는 쉬움~극한2 난이도마다 페어 2종씩 대장간에서 제작하고, 헬은 기본무기만 헬1·헬2·헬3로 제작합니다. 제작 시 랜덤 능력치 1개가 붙고 각 상점에 진열됩니다. 주민을 클릭해 상점으로 보내면 주민이 상점 앞에서 대기하며 말풍선을 띄우고, 말풍선을 눌러 진열 목록에서 필요한 장비를 골라 셋팅하면 주민 골드로 구매해 착용합니다. 포션은 전체난이도 쉬움~헬3별로 만들 수 있습니다. 포션은 주민이 챙겼다가 전투 중 체력이 낮을 때 자동으로 씁니다. 진행 상태는 자동 저장돼 새로고침해도 이어집니다.</p>'+
+  '<p class="hint" style="margin-top:12px">지도를 끌어서 이동하고, 두 손가락이나 마우스 휠로 확대합니다. 지역이나 팻말을 누르면 정보가 열립니다. 해자는 다리로만 건널 수 있고, 주민은 다리(숲·혹한·용암·레이드)와 이동 패드(마계·깊은숲)를 따라 오가며 싸웁니다. 상단 난이도 버튼에서 전체 난이도(쉬움~헬3)와 내부 1~10단계를 고릅니다. 사냥터 권장 레벨은 숲 Lv.1~30 · 깊은숲 Lv.31~45 · 혹한 Lv.46~70 · 용암 Lv.71~90 · 마계 Lv.91~100이고, 난이도·단계가 오르면 몬스터 체력·공격·보상 배율이 오릅니다. 몬스터는 전 난이도·전 지역에 있습니다. 사냥터 입구 동상은 그 사냥터의 몬스터 수만 쉬움·보통·어려움 순으로 조절합니다. 레이드 보스는 하단 레이드 메뉴에서 직접 소환했을 때만 등장하고, 처치하면 다시 소환하기 전까지 나타나지 않습니다. 건물은 Lv.1~5까지(전직소는 극한2부터 건설할 수 있고 Lv.3까지, 1·2·3차 전직서만) 올릴 수 있고, 레벨이 오를 때마다 새 품목이 해금됩니다. 품목을 제작해 비치하면 주민이 건물로 와서 골드를 내고 사서 씁니다. 무기·방어구·장신구는 쉬움~극한2 난이도마다 페어 2종씩 대장간에서 제작하고, 헬은 기본무기만 헬1·헬2·헬3로 제작합니다. 제작 시 랜덤 능력치 1개가 붙고 각 상점에 진열됩니다. 주민을 클릭해 상점으로 보내면 주민이 상점 앞에서 대기하며 말풍선을 띄우고, 말풍선을 눌러 진열 목록에서 필요한 장비를 골라 셋팅하면 주민 골드로 구매해 착용합니다. 포션은 전체난이도 쉬움~헬3별로 만들 수 있습니다. 포션은 주민이 챙겼다가 전투 중 체력이 낮을 때 자동으로 씁니다. 진행 상태는 자동 저장돼 새로고침해도 이어집니다.</p>'+
   '<div style="display:flex;gap:8px;margin-top:16px"><button class="actBtn" id="helpFit" style="flex:1">넓게 보기</button>'+
   '<button class="actBtn" id="helpVillage" style="flex:1">마을로 이동</button></div>');
  sheet.querySelectorAll('[data-gfx]').forEach(function(b){
