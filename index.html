@@ -797,6 +797,11 @@ select{min-height:44px;border-radius:10px;border:2px solid #c9a86f;background:#3
 .gearResGrid .trainChip{min-height:38px;font-size:13px}
 .gearResGrid .trainChip small{white-space:nowrap;overflow:hidden;
  text-overflow:ellipsis}
+.matEntry{display:flex;align-items:center;gap:7px;text-align:left;
+ background:none;border:0;padding:3px 0;font:inherit;cursor:pointer}
+.facRow .matEntry .t1{white-space:normal;overflow-wrap:anywhere}
+.facRow .hallBtn.matToggle{min-width:62px}
+#matShopDiff{color:#fff3d6;background:#543821;font-size:16px}
 .matGrid{display:grid;grid-template-columns:repeat(8,1fr);gap:5px}
 .matCell{position:relative;min-height:46px;padding:2px;border-radius:9px;
  border:2px solid rgba(201,168,111,.45);background:rgba(20,14,9,.55);
@@ -5825,7 +5830,12 @@ function givePotion(r,diff){
  return true;
 }
 /* 재료상점 구매: 주민 인벤토리 재료를 골드로 사서 창고로 옮긴다 */
+function materialAllowed(id){return !fac.material.off[id]}
+function offeredMaterials(items){
+ return items.filter(function(e){return materialAllowed(e.id)});
+}
 function buyMaterial(id,n){
+ if(!materialAllowed(id)){toast('구매 설정이 OFF인 재료예요');return false}
  var price=materialSellPrice(id),have=countMaterial(id);
  n=Math.min(Math.max(0,Math.floor(n)||0),have,
   Math.floor(currency.gold/price));
@@ -5845,8 +5855,8 @@ function buyMaterial(id,n){
  return true;
 }
 function buyAllMaterials(){
- var agg=aggregateMaterials();
- if(!agg.length){toast('주민이 가진 재료가 없어요');return false}
+ var agg=offeredMaterials(aggregateMaterials());
+ if(!agg.length){toast('구매 가능한 ON 재료가 없어요');return false}
  var total=agg.reduce(function(sum,e){
   return sum+materialSellPrice(e.id)*e.count},0);
  if(currency.gold<total){
@@ -5867,7 +5877,7 @@ function buyAllMaterials(){
 }
 function facDefaults(){
  return{savedAt:0,goods:goodsDefaults(),warehouse:{materials:{}},
-  material:{trades:0},
+  material:{trades:0,off:{}},
   restaurant:{meals:0,buff:null},
   inn:{rest:0,rests:0},
   hospital:{bandage:0,tier:0,made:0,sold:0},
@@ -5889,6 +5899,9 @@ function applyFacilities(data){
  function sec(name){return src[name]&&typeof src[name]==='object'?src[name]:{}}
  var s;
  s=sec('material');d.material.trades=facNum(s.trades);
+ if(s.off)Object.keys(MATERIALS).forEach(function(id){
+  if(s.off[id]===true)d.material.off[id]=true;
+ });
  s=sec('restaurant');d.restaurant.meals=facNum(s.meals);
  if(s.buff&&+s.buff.until>Date.now())d.restaurant.buff={
   name:String(s.buff.name||'식사'),until:+s.buff.until,
@@ -6865,65 +6878,58 @@ function gearBottomHtml(id){
   (lack.length?lackText:qty+'개 · 창고 재료 소모')+'</small></button>'+
   '<button class="hallBtn facCloseBtn" data-fac-close="1">닫기</button></div>';
 }
+/* 코덱스: 지역 드롭은 난이도 구분 없이 같은 인벤토리 스택을 쓴다. */
+var matShopDiff=null;
 function materialBodyHtml(){
- var agg=aggregateMaterials().sort(function(a,b){
-  return materialSellPrice(b.id)*b.count-materialSellPrice(a.id)*a.count});
- var totalValue=agg.reduce(function(sum,e){
-  return sum+materialSellPrice(e.id)*e.count},0);
- var totalCount=agg.reduce(function(sum,e){return sum+e.count},0);
- var sel=null;
- agg.forEach(function(e){if(e.id===matShopSel)sel=e});
- if(!sel)sel=agg[0]||null;
- if(sel)matShopSel=sel.id;
- var html='';
- html+='<div class="facSec"><div class="facSecTitle">주민 보유 재료'+
-  (agg.length?' '+agg.length+'종 '+totalCount+'개 · 눌러서 선택':'')+
-  '</div>';
- if(!agg.length){
-  html+='<div class="facNote">주민이 가진 재료가 없어요 · '+
-   '사냥터에서 재료를 모아 오면 여기서 골드로 살 수 있어요</div>';
- }else{
-  html+='<div class="matGrid">'+agg.slice(0,40).map(function(e){
-   return '<button class="matCell'+(sel&&e.id===sel.id?' on':'')+
-    '" data-mat-sel="'+e.id+'" aria-pressed="'+
-    (sel&&e.id===sel.id)+'" aria-label="'+esc(matName(e.id))+' '+
-    e.count+'개 · 개당 골드 '+fmt(materialSellPrice(e.id))+'">'+
-    matIconHtml(e.id,'matCellIco')+
-    '<span class="matCellCnt">'+fmt(e.count)+'</span></button>';
-  }).join('')+'</div>';
-  if(agg.length>40)
-   html+='<div class="facNote">외 '+(agg.length-40)+
-    '종은 아래 전부 구매로 함께 살 수 있어요</div>';
-  var price=materialSellPrice(sel.id);
-  var owners=Object.keys(sel.owners).map(function(name){
-   return name+' '+sel.owners[name]+'개'}).join(' · ');
-  html+='<div class="facRow">'+matIconHtml(sel.id)+
-   '<div class="grow"><div class="t1">'+esc(matName(sel.id))+
-   ' × '+sel.count+'<span class="stage">창고 보유 '+
-   warehouseMatCount(sel.id)+'개</span></div>'+
-   '<div class="t2">개당 골드 '+fmt(price)+' · 보유 주민 '+
-   esc(owners)+'</div></div></div>'+
-   '<div class="gearBtns matBuyBtns">'+
-   (sel.count>10?[1,10,sel.count]:[1,sel.count]).map(function(n,i,arr){
-    var cost=price*n,lack=currency.gold<cost,last=i===arr.length-1;
-    return '<button class="hallBtn'+(last?' main':'')+
-     '" data-buy-mat="'+sel.id+':'+n+'"'+(lack?' disabled':'')+'>'+
-     (last&&sel.count>1?'전부':n+'개')+' 구매<small>'+
-     (lack?'골드 '+fmt(cost-currency.gold)+' 부족 · ':'')+
-     '골드 '+fmt(cost)+'</small></button>';
-   }).join('')+'</div>';
- }
- var allLack=agg.length&&currency.gold<totalValue;
- html+=facRowHtml('모든 재료 구매',
-  agg.length?'주민 재료 '+agg.length+'종 '+totalCount+'개 전부 · 창고로 이동'
-   :'살 재료가 없어요',
+ var diff=matShopDiff||globalDiff,key=MAT_DIFF_ID[diff];
+ var items=aggregateMaterials(),agg=offeredMaterials(items),totalValue=0,totalCount=0,stock={};
+ agg.forEach(function(e){
+  totalValue+=materialSellPrice(e.id)*e.count;totalCount+=e.count;
+ });
+ items.forEach(function(e){stock[e.id]=e});
+ var html='<div class="facSec">'+facRowHtml('전체 난이도 · ON 재료',
+  '주민 보유 재료 '+agg.length+'종 '+totalCount+'개 · 창고로 이동',
   '<button class="hallBtn main" data-buy-all-mat="1"'+
-  (!agg.length||allLack?' disabled':'')+'>전부 구매<small>'+
-  (allLack?'골드 '+fmt(totalValue-currency.gold)+' 부족 · ':'')+
-  '골드 '+fmt(totalValue)+'</small></button>');
- html+='<div class="facNote">산 재료는 마을 창고에 쌓이고, '+
-  '무기·방어구·장신구·포션을 난이도별로 제작할 때 소모돼요</div></div>';
- return html;
+  (!agg.length||currency.gold<totalValue?' disabled':'')+'>전부 구매<small>골드 '+
+  fmt(totalValue)+'</small></button>')+
+  '<label class="facRow"><span class="grow t1">구매 설정 · 난이도</span>'+
+  '<select class="hallBtn" id="matShopDiff">'+DIFFS.map(function(d){
+   return '<option'+(diff===d?' selected':'')+'>'+d+'</option>';
+  }).join('')+'</select></label>'+
+  '<div class="facNote">ON 재료만 구매할 수 있어요. 재료 이름을 누르면 수량을 선택해요.</div>';
+ function row(id){
+  var e=stock[id],count=e?e.count:0,on=materialAllowed(id),price=materialSellPrice(id);
+  var selected=matShopSel===id;
+  var out='<div class="facRow">'+
+   '<button class="grow matEntry" data-mat-sel="'+id+'" aria-expanded="'+selected+'">'+
+   matIconHtml(id)+'<span class="grow"><span class="t1">'+esc(matName(id))+
+   '</span><br><span class="t2">주민 '+fmt(count)+' · 창고 '+fmt(warehouseMatCount(id))+
+   ' · 골드 '+fmt(price)+'</span></span></button>'+
+   '<button class="hallBtn matToggle'+(on?' main':'')+'" data-mat-toggle="'+id+
+   '" role="switch" aria-label="'+esc(matName(id))+' 구매" aria-checked="'+on+'">'+
+   (on?'ON':'OFF')+'</button></div>';
+  if(selected){
+   out+='<div class="facNote">'+(e?Object.keys(e.owners).map(function(name){
+    return esc(name)+' '+e.owners[name]+'개'}).join(' · '):'보유 주민 없음')+'</div>';
+   if(count)out+='<div class="gearBtns matBuyBtns">'+
+    (count>10?[1,10,count]:count>1?[1,count]:[1]).map(function(n){
+     return '<button class="hallBtn" data-buy-mat="'+id+':'+n+'"'+
+      (!on||currency.gold<price*n?' disabled':'')+'>'+n+'개 구매<small>골드 '+
+      fmt(price*n)+'</small></button>';
+    }).join('')+'</div>';
+  }
+  return out;
+ }
+ var ids=COMMON_MATS[key].concat(BOSS_MATS[key]);
+ html+=ids.map(row).join('')+'<div class="facSecTitle">지역 재료 · 모든 난이도 설정 공유</div>';
+ var shared=new Set();
+ Object.keys(REGION_MATS).forEach(function(region){
+  REGION_MATS[region].concat(REGION_RARE_MAT[region]).forEach(function(id){
+   if(ids.indexOf(id)<0)shared.add(id);
+  });
+ });
+ shared.forEach(function(id){html+=row(id)});
+ return html+'</div>';
 }
 function levelRowHtml(id){
  var lv=buildingLevel(id),cost=buildingUpCost(id);
@@ -7225,9 +7231,31 @@ function bindFacility(id){
  sheet.querySelectorAll('[data-give-potion]').forEach(function(btn){
   btn.onclick=function(){
    givePotion(residentById(gearSelResident),+btn.dataset.givePotion)}});
- sheet.querySelectorAll('[data-mat-sel]').forEach(function(btn){
-  btn.onclick=function(){matShopSel=btn.dataset.matSel;
-   renderFacility(id)}});
+ var diffSelect=sheet.querySelector('#matShopDiff');
+ if(diffSelect){
+  function refreshMaterials(){
+   var top=sheet.querySelector('.facScroll').scrollTop;
+   renderFacility(id);
+   sheet.querySelector('.facScroll').scrollTop=top;
+  }
+  diffSelect.onchange=function(){
+   matShopDiff=this.value;matShopSel=null;renderFacility(id);
+  };
+  sheet.querySelectorAll('[data-mat-toggle]').forEach(function(btn){
+   btn.onclick=function(){
+    var mid=btn.dataset.matToggle;
+    if(materialAllowed(mid))fac.material.off[mid]=true;
+    else delete fac.material.off[mid];
+    saveFacilities(false);refreshMaterials();
+   };
+  });
+  sheet.querySelectorAll('[data-mat-sel]').forEach(function(btn){
+   btn.onclick=function(){
+    matShopSel=matShopSel===btn.dataset.matSel?null:btn.dataset.matSel;
+    refreshMaterials();
+   };
+  });
+ }
  sheet.querySelectorAll('[data-buy-mat]').forEach(function(btn){
   btn.onclick=function(){
    var parts=btn.dataset.buyMat.split(':');
