@@ -3983,16 +3983,175 @@ function thresholdAlpha(ctx,w,h){
  for(var i=3;i<d.length;i+=4)if(d[i]<96)d[i]=0;
  ctx.putImageData(id,0,0);
 }
-function outlinedCell(img,sx,sy,cellW,cellH,pad,glow){
+
+/* 주민 변형 동기화(작업자: 그늘이 직접): 상세 초상이 기준이다.
+   전직 전에는 상세 머리 모양·얼굴과 옷 색을 맵에 입히고,
+   전직 후에도 상세 머리 모양·얼굴을 유지한다(투구·모자 전직은 피부색만).
+   셀을 구울 때 한 번만 합성해 캐시하므로 매 프레임 비용은 없다 */
+var VARIANT_HAIR={knight:[[31,34,38],[226,168,84],[140,44,30]],
+ berserker:[[34,24,28],[240,190,125],[120,36,34]],
+ rogue:[[28,32,36],[224,164,92],[128,42,30]],
+ archer:[[36,35,34],[196,122,52],[140,44,32]],
+ mage:[[24,22,22],[190,118,52],[128,42,32]],
+ cleric:[[44,34,28],[232,168,78],[192,94,52]]};
+var VARIANT_SKIN={1:[252,218,172],2:[246,196,150],3:[168,78,42]};
+var VARIANT_HEAD_CX={"knight-v1": 29.3, "knight-v2": 32.8, "knight-v3": 32.8, "berserker-v1": 27.9, "berserker-v2": 33.2, "berserker-v3": 36.1, "rogue-v1": 33.4, "rogue-v2": 31.9, "rogue-v3": 32.4, "archer-v1": 34.6, "archer-v2": 34.6, "archer-v3": 35.0, "mage-v1": 42.0, "mage-v2": 42.0, "mage-v3": 42.0, "cleric-v1": 37.1, "cleric-v2": 37.5, "cleric-v3": 38.9};
+var HELMET_BRANCH={'absolute-zero':1,'abyss-knight':1,'abyss-watcher':1,
+ 'arcanist':1,'battlefield-architect':1,'beast-heart':1,'dark-knight':1,
+ 'death-knight':1,'dimension-ruler':1,'elementalist':1,'eternal-sage':1,
+ 'fire-mage':1,'giant-wrath':1,'ice-mage':1,'immortal-knight':1,
+ 'iron-saint':1,'last-shield':1,'magma-lord':1,'mechanist':1,
+ 'miracle-hands':1,'night-lord':1,'repeater-ace':1,'shadow-assassin':1,
+ 'space-mage':1,'sun-avatar':1,'time-mage':1,'timekeeper':1,'void-eye':1,
+ 'war-scourge':1,'winter-queen':1,'wraith-lord':1};
+var variantHeadImgs={};
+function variantHeadImg(job,v){
+ var k=job+'-v'+v,im=variantHeadImgs[k];
+ if(!im){im=new Image();im.src='assets/residents/'+k+'-head.webp';
+  variantHeadImgs[k]=im}
+ return im;
+}
+function heroVariantInfo(h,mode,branchId){
+ var r=h&&h.resident;
+ if(!r||!r.variant||!r.jobKey)return null;
+ return{job:r.jobKey,v:r.variant,mode:mode,
+  helmet:branchId?!!HELMET_BRANCH[branchId]:false};
+}
+function isSkinPx(r,g,b,a){
+ return a>128&&r>g&&g>b&&r>165&&r-b>35&&r-b<150&&g>r*.62&&b>r*.42;
+}
+function compositeVariantCell(img,sx,sy,cellW,cellH,vi){
+ var c=document.createElement('canvas');c.width=cellW;c.height=cellH;
+ var b=c.getContext('2d');
+ b.drawImage(img,sx,sy,cellW,cellH,0,0,cellW,cellH);
+ var sc=cellW/128;
+ var id=b.getImageData(0,0,cellW,cellH),d=id.data;
+ function px(x,y){var i=(y*cellW+x)*4;return[d[i],d[i+1],d[i+2],d[i+3]]}
+ if(vi.mode==='basic'||!vi.helmet){
+  var top=cellH,cxSum=0,cxN=0;
+  for(var y=0;y<cellH;y++)for(var x=Math.floor(48*sc);x<84*sc;x++)
+   if(px(x,y)[3]>128&&y<top)top=y;
+  if(top>=cellH)return c;
+  for(var y2=top;y2<top+26*sc&&y2<cellH;y2++)
+   for(var x2=Math.floor(48*sc);x2<84*sc;x2++)
+    if(px(x2,y2)[3]>128){cxSum+=x2;cxN++}
+  var cx=cxN?cxSum/cxN:64*sc;
+  /* 얼굴 위치로 앵커를 잡는다: 공격 때 검·이펙트가 머리보다 위에
+     있어도 머리가 뜨지 않는다. 어두운 피부 변형은 위쪽 검출로 폴백 */
+  var faceRows=[];
+  for(var fy=Math.floor(20*sc);fy<82*sc&&fy<cellH;fy++){
+   var fxs=[];
+   for(var fx=Math.floor(28*sc);fx<94*sc&&fx<cellW;fx++){
+    var fp=px(fx,fy);if(isSkinPx(fp[0],fp[1],fp[2],fp[3]))fxs.push(fx)}
+   if(fxs.length>=Math.max(3,5*sc))faceRows.push([fy,fxs]);
+  }
+  if(faceRows.length&&(vi.mode!=='basic'||cellW<128)){
+   /* 검기·이펙트 크림색 덩어리와 얼굴 덩어리를 나눠, 예상 얼굴
+      높이(65)에 가까운 덩어리를 고른다 */
+   var clusters=[],cur=[faceRows[0]];
+   for(var ci=1;ci<faceRows.length;ci++){
+    if(faceRows[ci][0]-faceRows[ci-1][0]>8*sc){clusters.push(cur);cur=[]}
+    cur.push(faceRows[ci]);
+   }
+   clusters.push(cur);
+   var bestCl=clusters[0],bestScore=-1e9;
+   clusters.forEach(function(cl){
+    var tot=0,ysum=0,xsum=0;
+    cl.forEach(function(row){tot+=row[1].length;ysum+=row[0]*row[1].length;
+     row[1].forEach(function(x){xsum+=x})});
+    var score=tot-Math.abs(ysum/tot-66*sc)*4-Math.abs(xsum/tot-62*sc)*2;
+    if(score>bestScore){bestScore=score;bestCl=cl}
+   });
+   var best=bestCl[0];
+   bestCl.forEach(function(row){if(row[1].length>best[1].length)best=row});
+   var ft0=best[0]-6*sc,fsum=0,fn=0;
+   bestCl.forEach(function(row){if(row[0]>=ft0&&row[0]<ft0+20*sc)
+    row[1].forEach(function(x){fsum+=x;fn++})});
+   if(fn){cx=fsum/fn;top=ft0-(vi.job==='mage'?26:15)*sc}
+  }
+  var fb=top+(vi.job==='mage'?42:32)*sc;
+  var cy=top+(vi.job==='mage'?28:16)*sc;
+  var rx=(vi.job==='mage'?19:vi.mode==='adv'?24:20)*sc,ry=(vi.job==='mage'?22:21)*sc;
+  var cloth=vi.mode==='basic'?{knight:[86,128,168],rogue:[96,138,160],archer:[52,168,66]}[vi.job]:null;
+  for(var yy=0;yy<cellH;yy++)for(var xx=0;xx<cellW;xx++){
+   var i=(yy*cellW+xx)*4,r=d[i],g=d[i+1],bl=d[i+2],a=d[i+3];
+   if(yy<fb+2*sc&&(((xx-cx)/rx)*((xx-cx)/rx)+((yy-cy)/ry)*((yy-cy)/ry)<=1||
+    (Math.abs(xx-cx)<rx&&yy>top-12*sc&&yy<fb-6*sc))){
+    d[i+3]=0;continue}
+   if(cloth&&a>128&&yy>fb&&yy<fb+34*sc){
+    var mx=Math.max(r,g,bl),mn=Math.min(r,g,bl);
+    var hue=mx===mn?0:mx===r?((g-bl)/(mx-mn)%6):mx===g?(bl-r)/(mx-mn)+2:(r-g)/(mx-mn)+4;
+    hue/=6;if(hue<0)hue+=1;
+    var sat=mx?(mx-mn)/mx:0;
+    if(hue>.03&&hue<.12&&sat>.3)continue; /* 벨트·부츠 갈색 유지 */
+    if(r>g&&g>bl&&r>165&&r-bl>35)continue; /* 피부 유지 */
+    var lum=(r*.5+g*.35+bl*.15)/120;
+    var f=Math.min(1.35,.45+.75*lum);
+    d[i]=Math.min(255,cloth[0]*f);d[i+1]=Math.min(255,cloth[1]*f);
+    d[i+2]=Math.min(255,cloth[2]*f);
+   }
+  }
+  b.putImageData(id,0,0);
+  var him=variantHeadImg(vi.job,vi.v);
+  var hs=(vi.job==='mage'?.5:.42)*sc;
+  var hcx=VARIANT_HEAD_CX[vi.job+'-v'+vi.v]||34;
+  b.imageSmoothingEnabled=true;b.imageSmoothingQuality='high';
+  b.drawImage(him,cx-hcx*hs,top-1*sc,him.naturalWidth*hs,him.naturalHeight*hs);
+  return c;
+ }
+ /* 전직: 머리색·피부색만 유지, 투구·모자는 피부색만 */
+ var rows=[];
+ for(var ry2=Math.floor(20*sc);ry2<95*sc&&ry2<cellH;ry2++){
+  var xs=[];
+  for(var rx2=Math.floor(30*sc);rx2<100*sc&&rx2<cellW;rx2++){
+   var p=px(rx2,ry2);if(isSkinPx(p[0],p[1],p[2],p[3]))xs.push(rx2)}
+  if(xs.length>=Math.max(3,6*sc))rows.push([ry2,xs]);
+ }
+ var ft=52*sc,fcx=64*sc;
+ if(rows.length){
+  ft=rows[0][0];var sum=0,n=0;
+  rows.forEach(function(row){if(row[0]<ft+26*sc)
+   row[1].forEach(function(x){sum+=x;n++})});
+  if(n)fcx=sum/n;
+ }
+ var hair=VARIANT_HAIR[vi.job][vi.v-1],skin=VARIANT_SKIN[vi.v];
+ for(var y3=0;y3<cellH;y3++)for(var x3=0;x3<cellW;x3++){
+  var i3=(y3*cellW+x3)*4,r3=d[i3],g3=d[i3+1],b3=d[i3+2],a3=d[i3+3];
+  if(a3<128)continue;
+  var inface=Math.pow((x3-fcx)/(15*sc),2)+
+   Math.pow((y3-(ft+12*sc))/(11*sc),2)<=1;
+  if(inface&&isSkinPx(r3,g3,b3,a3)){
+   var lum3=(r3*.5+g3*.35+b3*.15)/215,f3=.6+.5*lum3;
+   d[i3]=Math.min(255,skin[0]*f3);d[i3+1]=Math.min(255,skin[1]*f3);
+   d[i3+2]=Math.min(255,skin[2]*f3);
+  }else if(!vi.helmet&&y3<ft+17*sc&&Math.abs(x3-fcx)<20*sc&&y3>ft-38*sc){
+   if(r3>g3&&g3>b3&&r3>35&&r3<245&&r3-b3>22&&!inface){
+    var lum4=(r3*.5+g3*.35+b3*.15)/105;
+    var f4=Math.min(1.05,.35+.75*lum4);
+    d[i3]=Math.min(255,hair[0]*f4);d[i3+1]=Math.min(255,hair[1]*f4);
+    d[i3+2]=Math.min(255,hair[2]*f4);
+   }
+  }
+ }
+ b.putImageData(id,0,0);
+ return c;
+}
+function outlinedCell(img,sx,sy,cellW,cellH,pad,glow,vi){
  var byImg=outlineCache.get(img);
  if(!byImg){byImg={};outlineCache.set(img,byImg)}
- var key=sx+','+sy+','+cellW+'x'+cellH+','+pad+(glow?','+glow:'');
+ if(vi&&(vi.mode==='basic'||!vi.helmet)){
+  var him=variantHeadImg(vi.job,vi.v);
+  if(!him.complete||!him.naturalWidth)vi=null;
+ }
+ var key=sx+','+sy+','+cellW+'x'+cellH+','+pad+(glow?','+glow:'')+
+  (vi?','+vi.job+'v'+vi.v+vi.mode+(vi.helmet?'h':''):'');
  var baked=byImg[key];if(baked)return baked;
+ var srcImg=vi?compositeVariantCell(img,sx,sy,cellW,cellH,vi):null;
  var sil=outlineTmp;sil.width=cellW;sil.height=cellH;
  var sg=sil.getContext('2d');
  sg.globalCompositeOperation='source-over';
  sg.clearRect(0,0,cellW,cellH);
- sg.drawImage(img,sx,sy,cellW,cellH,0,0,cellW,cellH);
+ if(srcImg)sg.drawImage(srcImg,0,0);else sg.drawImage(img,sx,sy,cellW,cellH,0,0,cellW,cellH);
  thresholdAlpha(sg,cellW,cellH);
  sg.globalCompositeOperation='source-in';
  sg.fillStyle='rgba(26,16,10,.92)';sg.fillRect(0,0,cellW,cellH);
@@ -4012,9 +4171,11 @@ function outlinedCell(img,sx,sy,cellW,cellH,pad,glow){
  b.drawImage(sil,totalPad+diag,totalPad-diag);
  b.drawImage(sil,totalPad-diag,totalPad+diag);
  b.drawImage(sil,totalPad-diag,totalPad-diag);
- b.drawImage(img,sx,sy,cellW,cellH,totalPad,totalPad,cellW,cellH);
+ if(srcImg)b.drawImage(srcImg,totalPad,totalPad);
+ else b.drawImage(img,sx,sy,cellW,cellH,totalPad,totalPad,cellW,cellH);
  if(glow){b.shadowColor='transparent';b.shadowBlur=0;
-  b.drawImage(img,sx,sy,cellW,cellH,totalPad,totalPad,cellW,cellH)}
+  if(srcImg)b.drawImage(srcImg,totalPad,totalPad);
+  else b.drawImage(img,sx,sy,cellW,cellH,totalPad,totalPad,cellW,cellH)}
  c._pad=totalPad;
  byImg[key]=c;outlineCacheSize++;outlineQueue.push([img,key]);
  if(outlineCacheSize>896){
@@ -4047,7 +4208,7 @@ function flashCell(img,sx,sy,cellW,cellH){
  }
  return c;
 }
-function drawSpriteCell(img,sx,sy,cellW,cellH,dx,dy,dw,dh,flash,soft,outline,glow){
+function drawSpriteCell(img,sx,sy,cellW,cellH,dx,dy,dw,dh,flash,soft,outline,glow,vi){
  /* 전체 업스케일링: 캐릭터·몬스터·보스 몸체는 도트 선명도를 유지하게
     최근접 확대로 그리고(흐릿하게 뭉개지지 않음), 스킬 이펙트 같은
     부드러운 그림만 기존 스무딩으로 그린다. 맵·건물·오브젝트는
@@ -4058,7 +4219,7 @@ function drawSpriteCell(img,sx,sy,cellW,cellH,dx,dy,dw,dh,flash,soft,outline,glo
      단계(1/1.5/2/3px)로 나눠 캐시 변형을 제한한다 */
   var want=1.6/(cam.s*(dw/cellW));
   var pad=Math.max(1,Math.min(3,Math.round(want)));
-  var baked=outlinedCell(img,sx,sy,cellW,cellH,pad,glow);
+  var baked=outlinedCell(img,sx,sy,cellW,cellH,pad,glow,vi);
   var ex=baked._pad*dw/cellW,ey=baked._pad*dh/cellH;
   gtx.drawImage(baked,dx-ex,dy-ey,dw+ex*2,dh+ey*2);
   if(!flash){if(!soft)gtx.imageSmoothingEnabled=true;return}
@@ -4351,20 +4512,27 @@ function drawHeroBody(h){
  }
  if(advFxImg){
   drawSpriteCell(advFxImg,(advFxFrame%8)*128,Math.floor(advFxFrame/8)*128,
-   128,128,-64*sc,-108*sc,128*sc,128*sc,h.flashT>0,false,true);
+   128,128,-64*sc,-108*sc,128*sc,128*sc,h.flashT>0,false,true,null,
+   heroVariantInfo(h,'adv',h.advFx.key.replace(/-(passive|ultimate)$/,'')));
  }else if(ownBody){
   drawSpriteCell(ownBody,(ownFrame%8)*128,Math.floor(ownFrame/8)*128,
-   128,128,-64*sc,-108*sc,128*sc,128*sc,h.flashT>0,false,true);
+   128,128,-64*sc,-108*sc,128*sc,128*sc,h.flashT>0,false,true,null,
+   heroVariantInfo(h,'adv',cast.branch));
  }else if(bodyImg){
   drawSpriteCell(bodyImg,(cast.frame%8)*64,Math.floor(cast.frame/8)*64,
-   64,64,-64*sc,-108*sc,128*sc,128*sc,h.flashT>0,false,true);
+   64,64,-64*sc,-108*sc,128*sc,128*sc,h.flashT>0,false,true,null,
+   cast.branch?heroVariantInfo(h,'adv',cast.branch)
+    :heroVariantInfo(h,'basic'));
  }else if(h.sheetImg&&h.sheetImg.naturalWidth){
   var shownFrame=cast?Math.min((h.shownFrames||16)-1,Math.floor(cast.t/cast.def.ms*(h.shownFrames||16)))
    :h.frame%(h.shownFrames||1);
   var sx=shownFrame*h.cellW,sy=0;
   if(h.grid){sx=(shownFrame%8)*h.cellW;sy=Math.floor(shownFrame/8)*h.cellH}
+  var curCls=currentClassDef(h.resident);
   drawSpriteCell(h.sheetImg,sx,sy,h.cellW,h.cellH,
-   -h.anchorX*sc,-h.groundY*sc,h.cellW*sc,h.cellH*sc,h.flashT>0,false,true);
+   -h.anchorX*sc,-h.groundY*sc,h.cellW*sc,h.cellH*sc,h.flashT>0,false,true,null,
+   h.state==='soul'?null:curCls?heroVariantInfo(h,'adv',curCls.id)
+    :heroVariantInfo(h,'basic'));
  }
  /* 강화 10단위 무기 이펙트: +10마다 무기 주변 반짝임이 늘고 색이 바뀐다 */
  var enhT=enhTier(gearPlus(h.resident,'weapon-shop'));
@@ -4464,6 +4632,7 @@ function drawHeroTag(h){
  drawShopNotice(h,hy,headScale);
  if(soulOn&&h.soulStage==='wait')drawReviveWaitBubble(h,hy,headScale);
  drawGearWaitBubble(h,hy,headScale);
+ drawActivityBubble(h,hy,headScale);
  /* 레벨업·환생·스킬 발동 짧은 표시: 이름 위에서 살짝 떠오르며 사라진다 */
  if(h.fxT>0&&!soulOn&&h.state!=='death'){
   /* 머리 위 표시도 같은 팝: 아래에서 튀어 올라 떠오르며 사라진다.
@@ -7150,6 +7319,44 @@ function drawGearWaitBubble(h,hy,scale){
  }
  gtx.restore();
 }
+/* 마을 활동 말풍선 (작업자: 그늘이 직접): 마을에서 시설로 가거나
+   이용·대기 중이면 머리 위에 해당 품목 아이콘 말풍선을 띄운다.
+   병원 붕대 회복·회복 대기·마을 대기에도 아이콘을 보여준다.
+   장비 대기·요청 말풍선이 떠 있을 때는 겹치지 않게 양보한다 */
+function drawActivityBubble(h,hy,scale){
+ if(h.phase!=='village'||!heroAlive(h)||h.gearWait||h.fxT>0)return;
+ if(h.shopNotice&&Date.now()<(h.noticeUntil||0))return;
+ var item=null,mark='';
+ if(h.shopTrip&&SHOP_ITEMS[h.shopTrip.id]){
+  item=itemDef(h.shopTrip.id,h.shopTrip.tier||0);
+  if(h.shopTrip.queued)mark='⏳';
+ }else if(h.bandageHeal)item=itemDef('hospital',0);
+ else if(h.recovering||h.hp<.99)mark='❤️';
+ else if(h.state==='idle')mark='💤';
+ else return;
+ var bob=Math.sin(Date.now()/380)*3;
+ gtx.save();
+ gtx.translate(h.x,hy-26*scale+bob*scale);gtx.scale(scale,scale);
+ gtx.fillStyle='#fff2cf';gtx.strokeStyle='#513522';gtx.lineWidth=1.6;
+ gtx.beginPath();gtx.roundRect(-17,-26,34,24,7);gtx.stroke();gtx.fill();
+ gtx.beginPath();gtx.moveTo(-4,-2);gtx.lineTo(0,4);gtx.lineTo(4,-2);
+ gtx.closePath();gtx.fill();gtx.stroke();
+ if(item&&item.atlas&&townItemsAtlasImg.complete&&
+    townItemsAtlasImg.naturalWidth)
+  gtx.drawImage(townItemsAtlasImg,item.atlas[0]*128,item.atlas[1]*128,
+   128,128,-11,-25,22,22);
+ else{
+  gtx.font='15px "Noto Sans KR",sans-serif';
+  gtx.textAlign='center';gtx.textBaseline='middle';
+  gtx.fillText(item?item.icon:mark,0,-14);
+ }
+ if(mark&&item){
+  gtx.font='11px "Noto Sans KR",sans-serif';
+  gtx.textAlign='center';gtx.textBaseline='middle';
+  gtx.fillText(mark,13,-24);
+ }
+ gtx.restore();
+}
 function gearWaitAt(p){
  var best=null;
  heroes.forEach(function(h){
@@ -8309,7 +8516,7 @@ function residentById(id){
 var RESIDENT_JOB={leon:'knight',kar:'berserker',noa:'rogue',mira:'archer',serin:'mage',lua:'cleric'};
 function residentSprite(r){
  var b=currentClassDef(r); /* 전직 주민은 현재 직업 character_master 초상 */
- return b?'assets/advance/'+b.id+'-master.webp'
+ return b?'assets/advance/'+b.id+'-master'+(r.variant?'-v'+r.variant:'')+'.webp'
   :r.variant?'assets/residents/'+r.jobKey+'-variant-'+r.variant+'.webp'
   :'assets/residents/'+RESIDENT_JOB[r.id]+'-portrait-hq.webp'}
 function residentSpriteClass(r){return (r.variant||currentClassDef(r))?' class="advSprite"':''}
@@ -9009,7 +9216,7 @@ function branchPickHtml(r){
    return '<button type="button" class="branchCard'+(on?' on':'')+
     '" data-branch="'+b.id+'" aria-pressed="'+on+'"'+
     (stage>=3&&!missing?' disabled':'')+'>'+
-    '<img src="assets/advance/'+b.id+'-master.webp" alt="'+b.name+'">'+
+     '<img src="assets/advance/'+b.id+'-master'+(r.variant?'-v'+r.variant:'')+'.webp" alt="'+b.name+'">'+
     '<span class="bn">'+b.name+'</span>'+
     '<span class="bs">'+esc(line[0])+(on?' · 선택한 갈래':'')+'</span>'+
     '<span class="bs">'+esc(line[1])+'</span></button>';
@@ -10038,6 +10245,7 @@ function preloadHeroSheets(){
  });
  /* 현재 주민 변형 시트 미리 받기 (맵 모습=상세 초상) */
  RESIDENTS.forEach(function(r){
+  if(r.variant&&r.jobKey)variantHeadImg(r.jobKey,r.variant);
   if(r.variant&&!currentClassDef(r))
    ['walk','idle','attack','hit','death'].forEach(function(name){
     loadHeroSheet(r.jobKey+'-v'+r.variant+'-'+name,'high');});
@@ -14606,7 +14814,7 @@ function stepProjectiles(dtMs){
 
 
 /* ---------- 검증 훅 (?autotest=1, ?shot=full|village|bridge|forest) ---------- */
-window.__game={heroes:function(){return heroes},monsters:function(){return monsters},
+window.__game={compositeVariantCell:compositeVariantCell,variantHeadImg:variantHeadImg,heroes:function(){return heroes},monsters:function(){return monsters},
  bfsPath:bfsPath,cellWalkable:cellWalkable,cellBlocked:cellBlocked,cellXY:cellXY,
  pointWalkable:pointWalkable,BRIDGE_ZONES:BRIDGE_ZONES,bridgeLanePoint:bridgeLanePoint,
  bridgeLaneSteer:bridgeLaneSteer,
