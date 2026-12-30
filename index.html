@@ -4162,11 +4162,11 @@ function drawMonsterBody(m){
  if(m.boss){drawBossBody(m);return}
  var sp=m.sp;
  var pxShown=monsterPx(sp,m.shownMotion)?MON_PX[monsterSheetKey(m,m.shownMotion)]:null;
- var native=(pxShown&&sp.pxFace)?sp.pxFace
-  :(m.shownMotion==='attack'&&sp.attackFace)?sp.attackFace
+ var native=((m.shownMotion==='attack'||(sp.pxSame&&m.shownMotion==='special'))&&sp.attackFace)?sp.attackFace
+  :(pxShown&&sp.pxFace)?sp.pxFace
   :(m.shownMotion==='walk'&&sp.walkFace)?sp.walkFace:sp.face;
  var flip=m.face*native;
- drawGroundShadow(m.x,m.y-4.95,(m.dispH||sp.dispH)*.52,9.9);
+ drawGroundShadow(m.x,m.y-4.95*monsterGrowth(m),(m.dispH||sp.dispH)*.52,9.9*monsterGrowth(m));
  if(!m.sheetImg||!m.sheetImg.naturalWidth)return;
  var shownFrame=m.frame%(m.shownFrames||1);
  var ox=0,oy=0,alpha=1,tilt=0,sy=1;
@@ -8487,6 +8487,9 @@ var OBSTACLES=[
    발 기준선이 어긋나지 않고, 이름표·체력바 위치·그림자·충돌 반경은
    CHAR_SCALE을 따라 함께 줄며, 이동 속도는 기존 값을 유지한다 */
 var ENTITY_SCALE=.62;
+var MONSTER_GROWTH=.72/.62; // 주민·동상은 기존 배율 유지
+function monsterGrowth(m){return MONSTER_GROWTH*(m&&m.named?1.15:1)}
+function monsterReach(m,base){return base+58*(monsterGrowth(m)-1)}
 var CHAR_SCALE=.9*ENTITY_SCALE; /* 이름표·그림자·혼·충돌 배율 */
 var RESIDENT_SCALE=108*ENTITY_SCALE/63; /* 셀 실높이 약 63px를 약 67px로 (6명 공통) */
 var CLERIC_TAG_SCALE=100/120*ENTITY_SCALE;
@@ -9094,7 +9097,7 @@ function heroUnstick(h){
     h.target.state!=='respawn'){
   var isoD=isoDist(h.x,h.y,h.target.x,h.target.y);
   if(h.ranged&&isoD<=RANGED_RANGE+40){heroStartAttack(h);return}
-  if(!h.ranged&&isoD<=(h.target.boss?h.target.def.radius+38:96)){
+  if(!h.ranged&&isoD<=(h.target.boss?h.target.def.radius+38:monsterReach(h.target,96))){
    heroStartAttack(h);return}
  }
  /* 다리 난간·옆 해자에 끼였으면 차선 중앙으로 먼저 빠져나온다 */
@@ -9394,7 +9397,7 @@ function stepHero(h,dtMs){
      if(h.target.boss){var bsf=(h.target.def.radius||98)/58;
       slot=[slot[0]*bsf,slot[1]*bsf]} /* 보스별 반경만큼 떨어져 선다 */
      h.tx=h.target.x+slot[0];h.ty=h.target.y+slot[1];
-     if(isoD<=(h.target.boss?Math.max(104,h.target.def.radius+37):98)&&
+     if(isoD<=(h.target.boss?Math.max(104,h.target.def.radius+37):monsterReach(h.target,98))&&
         (Math.hypot(h.tx-h.x,h.ty-h.y)<46||pointBlocked(h.tx,h.ty,h.r))){
       heroStartAttack(h);
      }else stepCap=Math.max(4,(isoD-80)*.8);
@@ -9841,12 +9844,13 @@ var MONSTER_SPECIES=[
  {id:'boar-beast',name:'멧돼지 마물',face:-1,px:{idle:1,attack:1,death:1},pxFace:1,cellW:152,cellH:104,anchorX:88,groundY:95,bodyH:78,dispH:43,lv:4,hp:380,dmg:.05,count:3}
 ];
 /* 보통 모션 종: 표시 배율=목표 실높이(dispH)÷manifest 실높이(bodyH=h).
-   방향 수정판(Normal_Facing_Fix): 20종 모두 오른쪽 기본(face:1), 개별
-   leftFacing/attackFace 보정 없음. 쉬움 종 방향 설정은 그대로 둔다 */
+   걷기·피격·특수는 오른쪽. 새 대기·공격·사망 중 왼쪽 원본만 별도 지정 */
 function normalSpecies(region,id,name,sheetBase,namedName,h,dispH,extra){
  var sp={motion:true,px:{idle:1,attack:1,death:1},region:region,id:id,name:name,sheetBase:sheetBase,
   namedName:namedName,face:1,cellW:128,cellH:128,anchorX:64,groundY:108,
   bodyH:h,dispH:dispH*ENTITY_SCALE,ranged:false,projKind:null};
+ if(['deep-forest-mist-spirit','demon-demon-skeleton-mage','demon-hellhound',
+     'frost-frost-ice-golem','frost-frost-skeleton-archer','lava-lava-skeleton-archer'].includes(sheetBase))sp.pxFace=-1;
  if(extra)for(var k in extra)sp[k]=extra[k];
  return sp;
 }
@@ -9920,12 +9924,82 @@ var HARDPLUS_DATA={
   frost:[["frost-doom-frost-golem","종말 혹한 골렘",144,112],["frost-doom-frost-skeleton","종말 혹한 해골",144,104],["frost-doom-ice-spirit","종말 얼음 정령",144,100,{"ranged":true,"projKind":"frost"}],["frost-doom-yeti","종말 설인",144,112]],
   lava:[["lava-doom-demon","종말 마족",144,104],["lava-doom-fire-spirit","종말 화염 정령",144,100,{"ranged":true,"projKind":"fire"}],["lava-doom-lava-golem","종말 용암 골렘",144,112],["lava-doom-lava-lizard","종말 용암 도마뱀",122,84,{"face":-1}],["lava-doom-lava-skeleton","종말 용암 해골",144,104]],
   demon:[["demon-doom-dark-knight","종말 다크나이트",144,104],["demon-doom-demonkin","종말 마족 전사",144,104],["demon-doom-fiend","종말 마물",144,88],["demon-doom-undead","종말 언데드",144,104]]}]};
+/* 원본 걷기·대기·사망의 시선, 공격 타격점 순서. -1 왼쪽, 1 오른쪽.
+   정면 대칭은 기본값 유지. hit/special은 각각 idle/attack을 공유한다. */
+var HARDPLUS_FACING={
+ 'extreme-deep-forest-primordial-sabertooth':[-1,-1],
+ 'extreme-deep-forest-spirit-king':[-1,1],
+ 'extreme-demon-abyss-fiend':[-1,-1],
+ 'extreme-demon-demon-king-knight-commander':[-1,1],
+ 'extreme-demon-demon-king-officer':[-1,1],
+ 'extreme-demon-wraith-emperor':[-1,1],
+ 'extreme-frost-frost-wraith-lord':[1,-1],
+ 'extreme-lava-ancient-dragon-whelp':[-1,1],
+ 'extreme-lava-lava-demon-officer':[-1,1],
+ 'extreme-lava-lava-wraith-lord':[1,-1],
+ 'hard-deep-forest-venom-spirit':[-1,-1],
+ 'hard-demon-chimera':[-1,1],
+ 'hard-demon-lich':[-1,1],
+ 'hard-forest-giant-boar':[-1,-1],
+ 'hard-frost-crystal-golem':[-1,-1],
+ 'hard-frost-frost-skeleton-knight':[-1,1],
+ 'hard-lava-demon-knight':[-1,1],
+ 'hard-lava-giant-fire-lizard':[-1,1],
+ 'hard-lava-lava-skeleton-knight':[-1,1],
+ 'hell1-deep-forest-hell-sabertooth':[-1,-1],
+ 'hell1-deep-forest-hell-spirit':[-1,1],
+ 'hell1-demon-hell-dark-knight':[1,-1],
+ 'hell1-demon-hell-fiend':[-1,-1],
+ 'hell1-demon-hell-undead':[-1,1],
+ 'hell1-forest-hell-bandit':[1,-1],
+ 'hell1-forest-hell-deserter':[-1,-1],
+ 'hell1-frost-hell-frost-skeleton':[-1,1],
+ 'hell1-frost-hell-yeti':[-1,1],
+ 'hell1-lava-hell-lava-lizard':[-1,-1],
+ 'hell1-lava-hell-lava-skeleton':[-1,-1],
+ 'hell2-deep-forest-abyss-sabertooth':[-1,-1],
+ 'hell2-deep-forest-abyss-spirit':[-1,1],
+ 'hell2-demon-abyss-fiend':[-1,1],
+ 'hell2-demon-abyss-undead':[-1,-1],
+ 'hell2-forest-abyss-bandit':[-1,-1],
+ 'hell2-forest-abyss-deserter':[-1,-1],
+ 'hell2-frost-abyss-frost-golem':[-1,-1],
+ 'hell2-frost-abyss-frost-skeleton':[-1,-1],
+ 'hell2-frost-abyss-ice-spirit':[1,-1],
+ 'hell2-lava-abyss-fire-spirit':[1,-1],
+ 'hell2-lava-abyss-lava-golem':[-1,-1],
+ 'hell2-lava-abyss-lava-lizard':[-1,-1],
+ 'hell3-deep-forest-doom-sabertooth':[-1,-1],
+ 'hell3-deep-forest-doom-spirit':[-1,-1],
+ 'hell3-demon-doom-dark-knight':[1,-1],
+ 'hell3-demon-doom-demonkin':[1,-1],
+ 'hell3-demon-doom-fiend':[-1,-1],
+ 'hell3-demon-doom-undead':[-1,-1],
+ 'hell3-forest-doom-bandit':[-1,-1],
+ 'hell3-forest-doom-deserter':[-1,-1],
+ 'hell3-frost-doom-frost-golem':[-1,-1],
+ 'hell3-frost-doom-frost-skeleton':[-1,-1],
+ 'hell3-frost-doom-ice-spirit':[1,-1],
+ 'hell3-frost-doom-yeti':[-1,-1],
+ 'hell3-lava-doom-fire-spirit':[1,-1],
+ 'hell3-lava-doom-lava-lizard':[-1,-1],
+ 'hell3-lava-doom-lava-skeleton':[-1,-1],
+ 'veryhard-deep-forest-forest-calamity':[-1,-1],
+ 'veryhard-demon-archlich':[-1,1],
+ 'veryhard-demon-hell-fiend':[-1,-1],
+ 'veryhard-frost-frost-death-knight':[1,-1],
+ 'veryhard-lava-demon-noble':[-1,1],
+ 'veryhard-lava-lava-death-knight':[-1,1],
+ 'veryhard-lava-lava-dragon-whelp':[-1,1]
+};
 function hardplusSpecies(diffKey,region,row){
  var sp={motion:true,pxSame:true,walkFrames:8,walkDistCycle:WALK_SPEED*.84,
   px:{idle:1,attack:1,death:1,walk:1,hit:1,special:1},
   region:region,id:row[0],name:row[1],sheetBase:diffKey+'-'+row[0],face:1,
   cellW:192,cellH:192,anchorX:96,groundY:177,bodyH:row[2],
   dispH:row[3]*ENTITY_SCALE,ranged:false,projKind:null};
+ var facing=HARDPLUS_FACING[sp.sheetBase];
+ if(facing){sp.face=facing[0];sp.attackFace=facing[1]}
  var extra=row[4];
  if(extra)for(var k in extra)sp[k]=extra[k];
  return sp;
@@ -9943,7 +10017,7 @@ Object.keys(HARDPLUS_DATA).forEach(function(diff){
    cycleMs 주기와 baseFacing(face)을 manifest대로 지킨다 */
 function easySpecies(region,id,name,sheetBase,face,cycleMs,dispH){
  return{motion:true,walkOnly:true,px:{idle:1,attack:1,death:1},region:region,id:id,name:name,
-  sheetBase:sheetBase,face:face,cycleMs:cycleMs,cellW:128,cellH:128,
+  sheetBase:sheetBase,face:face,pxFace:id==='forest-spirit'?1:face,cycleMs:cycleMs,cellW:128,cellH:128,
   anchorX:64,groundY:108,bodyH:72,dispH:dispH*ENTITY_SCALE,ranged:false,projKind:null};
 }
 var EASY_SPECIES={
@@ -10022,7 +10096,7 @@ var STATUE_BY_REGION={};
 STATUES.forEach(function(st){STATUE_BY_REGION[st.id]=st});
 var FOREST_EASY_SLOTS=[0,0,1,1,2,2,2,3,3,3]; /* 산적2·탈영병2·늑대3·멧돼지3 */
 var SLOT_VAR=[.9,1,1.1,1.18,.96,1.06,1.14,1.02,.94,1.08];
-var MONSTER_R=11; /* 몬스터 발 반경 (크기 축소에 맞춰 주민과 동일하게 축소) */
+function monsterRadius(m){return 11*monsterGrowth(m)}
 var MOTION_MS={};
 Object.keys(MOTIONS).forEach(function(k){
  MOTION_MS[k]=MOTIONS[k].frames.reduce(function(a,b){return a+b},0)});
@@ -10073,7 +10147,7 @@ function regionRandomPoint(regionId,disperse,exclude){
   var rc=cellAt(x,y);
   if(cellRegion(rc[0],rc[1])!==REGION_NUM[regionId])continue;
   var mat2=cellMaterial(rc[0],rc[1]);if(mat2===10||mat2===12||mat2===17)continue;
-  if(pointBlocked(x,y,MONSTER_R+12))continue;
+  if(pointBlocked(x,y,monsterRadius(exclude)+12))continue;
   var sep=i<80?175:i<125?115:0;
   if(sep){
    if(isoDist(x,y,ec[0],ec[1])<sep+10)continue; /* 입구·패드 착지 비움 */
@@ -10770,7 +10844,7 @@ function assignMonster(m,respawn){
     아우라, 이름만 표시, 체력 2.5배·공격 2배·보상 3배) */
  m.named=Math.random()<namedChance(globalDiffStage);
  m.dispName=m.named?(m.sp.namedName||m.sp.name):m.sp.name;
- m.dispH=m.sp.dispH*(m.named?1.15:1);
+ m.dispH=m.sp.dispH*monsterGrowth(m);
  m.scale=m.dispH/m.sp.bodyH;
  m.atkCount=0;
  /* 레벨은 스폰·리스폰·동상 추가 때마다 자기 지역 범위 안에서만 뽑고,
@@ -11011,7 +11085,7 @@ function monsterStrike(m,mult){
 }
 function spawnMonsterProjectile(m,h,mult){
  projectiles.push({fromMonster:true,monster:m,targetHero:h,kind:m.sp.projKind,
-  x:m.x+m.face*40,y:m.y-m.dispH*.62,
+  x:m.x+m.face*40*monsterGrowth(m),y:m.y-m.dispH*.62,
   tx:h.x,ty:h.y-70*CHAR_SCALE,speed:520,dmg:m.dmg*mult,t:0});
 }
 function monsterOnMotionEnd(m){
@@ -11058,7 +11132,7 @@ function advanceMonsterFrames(m,ms){
 function resolveMonsterCollisions(m){
  var st=STATUE_BY_REGION[m.region];
  var ex=m.x-st.x,ey=2*(m.y-st.y);
- var qx=ex/(44+MONSTER_R),qy=ey/(44+MONSTER_R),d2=qx*qx+qy*qy;
+ var qx=ex/(44+monsterRadius(m)),qy=ey/(44+monsterRadius(m)),d2=qx*qx+qy*qy;
  if(d2<1&&d2>=1e-6){var d=Math.sqrt(d2);m.x=st.x+ex/d;m.y=st.y+ey/d/2}
  clampToRegion(m,m.region);
 }
@@ -11077,7 +11151,7 @@ function stepMonster(m,dtMs){
   if(chasing){
    m.tx=foe.x;m.ty=foe.y;
    var isoD=isoDist(m.x,m.y,foe.x,foe.y);
-   var atkRange=m.sp.ranged?300:56; /* 투사체형은 사거리에서 멈춰 쏜다 */
+   var atkRange=m.sp.ranged?300:monsterReach(m,56); /* 투사체형은 사거리에서 멈춰 쏜다 */
    if(isoD<=atkRange){monsterStartAttack(m,foe);return}
    stepCap=Math.max(4,(isoD-atkRange)*.75);
   }
@@ -11097,7 +11171,7 @@ function stepMonster(m,dtMs){
    var st=STATUE_BY_REGION[m.region];
    if(Math.abs(m.x-st.x)<264&&Math.abs(m.y-st.y)<162){
     var ex=m.x-st.x,ey=2*(m.y-st.y);
-    var q=Math.hypot(ex/(44+MONSTER_R),ey/(44+MONSTER_R));
+    var q=Math.hypot(ex/(44+monsterRadius(m)),ey/(44+monsterRadius(m)));
     if(q<=1.9&&q>0){
      var w=(1.9-q)/1.9;w=w*w*2.6;
      var el=Math.max(1,Math.hypot(ex,ey)),nx=ex/el,ny=ey/el;
@@ -11112,18 +11186,14 @@ function stepMonster(m,dtMs){
    var px=m.x,py=m.y;
    tryMove(m,vx*step,vy*step,function(x,y){return regionInside(x,y,m.region)});
    resolveMonsterCollisions(m);
-   if(m.sp.motion&&!m.sp.walkOnly){
-    /* 보통 방향 판정: 충돌 처리 후·카메라 적용 전 발 위치 X를 직전과 비교.
-       감소하면 왼쪽(flip), 증가하면 오른쪽, 같으면 마지막 방향 유지.
-       현재 셀만 앵커(64,108)에서 한 번 반전한다(drawMonsterBody의 scale) */
-    if(m.x<px)m.face=-1;else if(m.x>px)m.face=1;
-   }else if(Math.abs(vx)>.25)m.face=vx>0?1:-1; /* 쉬움: 기존 이동 방향 판정 유지 */
+   /* 우회·충돌까지 처리한 실제 발 이동량 기준. 수직 이동은 직전 방향 유지 */
+   if(m.x!==px)m.face=m.x>px?1:-1;
    if(m.sp.walkDistCycle){
     /* 탈영병 걷기 거리 기반 재생: 실제로 이동한 화면
        거리만큼만 프레임을 돌려 감속·정지·배속에서도 발이 미끄러지지
        않는다. 네임드는 1.15배 보폭만큼 주기 거리도 늘린다 */
     m.walkPhase=((m.walkPhase||0)+Math.hypot(m.x-px,m.y-py)/
-     (m.sp.walkDistCycle*(m.named?1.15:1)))%1;
+     (m.sp.walkDistCycle*monsterGrowth(m)))%1;
     m.frame=Math.floor(m.walkPhase*m.sp.walkFrames)%m.sp.walkFrames;
    }
    if(step>0&&Math.hypot(m.x-px,m.y-py)<step*.3){
@@ -11145,7 +11215,7 @@ function stepMonster(m,dtMs){
   m.idleLeft-=dtMs;
   if(chasing&&m.atkCdT<=0){
    /* 스폰·배회 대기를 기다리지 않고 바로 추격·공격한다 */
-   if(isoDist(m.x,m.y,foe.x,foe.y)<=(m.sp.ranged?320:64))monsterStartAttack(m,foe);
+   if(isoDist(m.x,m.y,foe.x,foe.y)<=(m.sp.ranged?320:monsterReach(m,64)))monsterStartAttack(m,foe);
    else{m.state='walk';setMonsterMotion(m,'walk')}
   }else if(!chasing&&m.idleLeft<=0)monsterGoWalk(m);
  }else{ /* attack·hit·death: 제자리에서 모션만 (설표 특수공격은 빙결 돌진) */
@@ -11296,6 +11366,17 @@ function hardplusBoss(b){
  return def;
 }
 HARDPLUS_BOSSES.forEach(function(b){BOSS_DEFS[b.id]=hardplusBoss(b)});
+/* 기사단장과 왕은 투구·발끝이 왼쪽. 정면 대군주·지배자는 타격만 왼쪽. */
+['idle','walk','hit','attack','death'].forEach(function(action){
+ BOSS_DEFS.commander.actions[action].artFace=-1;
+ BOSS_DEFS.king.actions[action].artFace=-1;
+});
+['overlord','ruler'].forEach(function(id){BOSS_DEFS[id].actions.attack.artFace=-1});
+Object.values(BOSS_DEFS).forEach(function(def){
+ def.dispH*=MONSTER_GROWTH;
+ def.radius*=MONSTER_GROWTH;
+ if(def.actions.walk.distCycle)def.actions.walk.distCycle*=MONSTER_GROWTH;
+});
 function raidBossDef(diff){
  for(var id in BOSS_DEFS)if(BOSS_DEFS[id].diff===diff)return BOSS_DEFS[id];
  return null;
@@ -11598,7 +11679,7 @@ function stepBoss(m,dtMs){
    m.motionT=(m.motionT+moved/walk.distCycle*walk.ms)%walk.ms;
    m.frame=Math.floor(m.motionT/walk.ms*walk.frames);
   }
-  if(!foe&&m.x!==px)m.face=m.x>px?1:-1;
+  if(m.x!==px)m.face=m.x>px?1:-1;
  }
 }
 
@@ -11642,7 +11723,7 @@ function drawBossTelegraph(m){
 }
 function drawBossBody(m){
  var def=m.def,act=def.actions[m.state];
- drawGroundShadow(m.x,m.y-4.95,m.dispH*.62,11);
+ drawGroundShadow(m.x,m.y-4.95*MONSTER_GROWTH,m.dispH*.62,11*MONSTER_GROWTH);
  var frame=m.frame;
  var ground=(act.fx&&!gfxLow())?bossSheetImg(def,m.state,'_ground'):null;
  var body=bossSheetImg(def,m.state,'');
@@ -12387,7 +12468,7 @@ function basicSkillEvent(h,cast,type){
   }
  }else if(type==='movement_start'){
   if(def.id==='charge'&&targetAlive){
-   var stand=m.boss?m.def.radius:58;
+   var stand=m.boss?m.def.radius:monsterReach(m,58);
    var dx=h.x-m.x,dy2=2*(h.y-m.y),len=Math.hypot(dx,dy2)||1;
    cast.dashX=m.x+dx/len*stand;cast.dashY=m.y+dy2/len*stand/2;
    var dist=Math.hypot(cast.dashX-h.x,cast.dashY-h.y);
@@ -12395,7 +12476,7 @@ function basicSkillEvent(h,cast,type){
   }
  }else if(type==='reposition'){
   if(targetAlive){
-   var stand2=m.boss?m.def.radius:62;
+   var stand2=m.boss?m.def.radius:monsterReach(m,62);
    var dx2=m.x-h.x,dy3=2*(m.y-h.y),len2=Math.hypot(dx2,dy3)||1;
    var cands=[[m.x+dx2/len2*stand2,m.y+dy3/len2*stand2/2],
     [m.x-dy3/len2*stand2,m.y+dx2/len2*stand2/2],
@@ -12680,7 +12761,8 @@ function attackSlot(h){
   if(o.index<h.index&&o.target===h.target&&heroAlive(o))slot++;
  });
  var ang=slot*2.2+h.index*.7;
- return[Math.cos(ang)*58,Math.sin(ang)*29];
+ var r=h.target.boss?58:58*monsterGrowth(h.target);
+ return[Math.cos(ang)*r,Math.sin(ang)*r/2];
 }
 function heroStartAttack(h){
  h.state='attack';h.fightPath=null;
@@ -12708,7 +12790,7 @@ function combatDecide(h){
   /* 사거리 안이면 그 자리에서 쏘고, 너무 붙었거나 멀면 걸어서 거리를 맞춘다 */
   if(isoD<=RANGED_RANGE&&isoD>=RANGED_MIN)heroStartAttack(h);
   else{h.state='walk';setHeroMotion(h,'walk')}
- }else if(isoD<=(h.target.boss?Math.max(104,h.target.def.radius+37):98))heroStartAttack(h);
+ }else if(isoD<=(h.target.boss?Math.max(104,h.target.def.radius+37):monsterReach(h.target,98)))heroStartAttack(h);
  else{h.state='walk';setHeroMotion(h,'walk')}
 }
 /* 주민 공격력은 레벨을 따라 오르고 환생 보너스(+35% 누적)가
@@ -12775,7 +12857,7 @@ function tryAdvanceSkill(h){
    s.selfAoe?h:target,{face:h.face,hue:s.hue||0});
   /* 돌진: 대상 곁으로 실제로 이동한다 */
   if(s.dash&&target.state!=='death'&&target.state!=='respawn'){
-   var stand=target.boss?target.def.radius:62;
+   var stand=target.boss?target.def.radius:monsterReach(target,62);
    var ddx=h.x-target.x,ddy=2*(h.y-target.y),
     dlen=Math.hypot(ddx,ddy)||1;
    var nx=target.x+ddx/dlen*stand,ny=target.y+ddy/dlen*stand/2;
@@ -13303,8 +13385,8 @@ function runAutotest(){
   deserterSp.walkFace+' sheet '+deserterSp.sheetBase+
   ' frames '+deserterSp.walkFrames+' distPerCycle '+
   deserterSp.walkDistCycle+' cycleMsAtWalkSpeed '+
-  Math.round(deserterSp.walkDistCycle/WALK_SPEED*1000)+
-  ' namedDistPerCycle '+(deserterSp.walkDistCycle*1.15).toFixed(1));
+  Math.round(deserterSp.walkDistCycle*MONSTER_GROWTH/WALK_SPEED*1000)+
+  ' namedDistPerCycle '+(deserterSp.walkDistCycle*MONSTER_GROWTH*1.15).toFixed(1));
  out.push('forest statue '+STATUES[0].r+','+STATUES[0].c+' entry open '+
   [28,29,30,31,32,33].filter(function(c){return cellWalkable(47,c)}).length+'/6');
  /* 건물 크기·받침 배치 검증 (작업자: 그늘이 직접): 표시폭 표, 분수
