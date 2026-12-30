@@ -4460,6 +4460,7 @@ function drawHeroTag(h){
   drawEntityTag(h.x,hy,h.y+5*tsc,headScale,h.resident.name,h.nameColor,
    String(h.resident.lv),h.hp,h.opacity);
  drawShopNotice(h,hy,headScale);
+ if(soulOn&&h.soulStage==='wait')drawReviveWaitBubble(h,hy,headScale);
  drawGearWaitBubble(h,hy,headScale);
  /* 레벨업·환생·스킬 발동 짧은 표시: 이름 위에서 살짝 떠오르며 사라진다 */
  if(h.fxT>0&&!soulOn&&h.state!=='death'){
@@ -6658,6 +6659,15 @@ function reviveHpBonus(h){
  if(!h||!h.reviveHpUntil||h.reviveHpUntil<=Date.now())return 1;
  return 1+tierBonus('resurrection-fountain',h.reviveStoneTier,'hpBonus');
 }
+/* 부활에 쓸 부활석 단계: 지닌 것 우선, 없으면 샘 재고 최고 단계, 둘 다 없으면 -1 */
+function reviveStoneTierFor(h){
+ var g=residentGoods(h.resident);
+ if(g.revive>=0)return g.revive;
+ ensureGoods();
+ var stock=fac.goods.stock['resurrection-fountain'];
+ for(var t=stock.length-1;t>=0;t--)if(stock[t]>0)return t;
+ return -1;
+}
 function reviveSpeedMult(h){
  if(!h)return 1;
  var g=residentGoods(h.resident);
@@ -6952,6 +6962,20 @@ function shopNoticeText(id,min){
  var stocked=fac.goods.stock[id].slice(min).some(function(n){return n>0});
  var name=BUILDINGS.find(function(b){return b[0]===id})[1];
  return name+(stocked?' · 골드가 부족해요':' · 재고가 없어요');
+}
+function drawReviveWaitBubble(h,hy,scale){
+ var now=Date.now();
+ if(now>=(h.noticeNext||0)){h.noticeUntil=now+2800;h.noticeNext=now+12000+Math.random()*4000}
+ if(now>=h.noticeUntil)return;
+ gtx.save();gtx.translate(h.soulX,hy-26*scale);gtx.scale(scale,scale);
+ gtx.font='bold 14px "Noto Sans KR",sans-serif';
+ var message='부활의 샘 · 부활석이 없어요';
+ var w=Math.ceil(gtx.measureText(message).width)+20;
+ gtx.fillStyle='#fff2cf';gtx.strokeStyle='#513522';gtx.lineWidth=2;
+ gtx.beginPath();gtx.roundRect(-w/2,-32,w,28,8);gtx.stroke();gtx.fill();
+ gtx.beginPath();gtx.moveTo(-6,-5);gtx.lineTo(0,2);gtx.lineTo(6,-5);gtx.stroke();gtx.fill();
+ gtx.fillStyle='#492811';gtx.textAlign='center';gtx.textBaseline='middle';
+ gtx.fillText(message,0,-18);gtx.restore();
 }
 function drawShopNotice(h,hy,scale){
  var n=h.shopNotice,now=Date.now();
@@ -7991,7 +8015,7 @@ function facilityExtraHtml(id){
     return esc(r.name)+' ('+esc(residentStatus(r))+')'}).join(' · ')+'</b>'
    :'지금 부활을 기다리는 주민은 없어요')+
    '<br>주민이 부활석을 사서 지니면 혼이 더 빨리 돌아오고, '+
-   '부활할 때 부활석 1개가 소모돼요</div>';
+   '부활할 때 부활석 1개가 소모되고, 부활석이 없으면 혼이 샘에서 기다려요</div>';
  }else{
   var notes={
    'restaurant':'배고픈 주민이 식당으로 와서 음식을 사 먹어요',
@@ -8243,7 +8267,7 @@ function facilityAction(act,id){
 function residentStatus(r){
  var h=r.hero;if(!h)return '마을 대기 중';
  if(h.state==='death')return '사망';
- if(h.state==='soul')return h.soulStage==='flash'?'부활 중':'혼 이동 중';
+ if(h.state==='soul')return h.soulStage==='flash'?'부활 중':h.soulStage==='wait'?'부활석 대기 중':'혼 이동 중';
  if(h.state==='revive')return '부활 중';
  var regionName=REGION_NAME[h.destRegion]||'숲';
  if(h.phase==='travel'){
@@ -8331,7 +8355,7 @@ var assignSel=null,assignDrag=null;
 function assignShortStatus(r){
  var h=r.hero;if(!h)return '대기 중';
  if(h.state==='death')return '사망';
- if(h.state==='soul')return h.soulStage==='flash'?'부활 중':'혼 이동 중';
+ if(h.state==='soul')return h.soulStage==='flash'?'부활 중':h.soulStage==='wait'?'부활석 대기 중':'혼 이동 중';
  if(h.state==='revive')return '부활 중';
  if(h.phase==='travel')return h.destRegion==='village'?'복귀 중'
   :h.destRegion==='raid'?'레이드 이동 중':'이동 중';
@@ -10970,18 +10994,34 @@ function stepHero(h,dtMs){
     var fmove=Math.min(fstep,fd);
     h.soulX+=fdx/fd*fmove;h.soulY+=fdy/fd*fmove;
    }
+  }else if(h.soulStage==='wait'){
+   /* 부활석이 없으면 혼이 샘에서 기다리며 요청한다 (작업자: 그늘이 직접).
+      지닌 부활석이나 샘 재고 부활석이 생기면 그때 부활한다 */
+   h.soulY=FOUNTAIN.reviveY-70+Math.sin(h.soulT/450)*6;
+   if(reviveStoneTierFor(h)>=0){
+    h.soulStage='flash';h.phaseT=0;
+    FOUNTAIN.flash={x:h.soulX,y:FOUNTAIN.reviveY-74,until:performance.now()+600};
+   }
   }else if(h.soulStage==='flash'){
    if(h.phaseT>=600/reviveSpeedMult(h)){
+    var stoneTier=reviveStoneTierFor(h);
+    if(stoneTier<0){
+     FOUNTAIN.flash=null;h.soulStage='wait';h.phaseT=0;
+    }else{
     FOUNTAIN.flash=null;
     /* 샘 앞에서 체력 가득 찬 상태로 부활 */
     h.x=FOUNTAIN.reviveX+heroOff(h)*1.3;h.y=FOUNTAIN.reviveY+26;
     h.hp=1;h.resident.energy=100;h.resident.hunger=100;h.hpRegenDelay=0;h.opacity=0;h.phase='village';
-    /* 지니고 있던 부활석 1개가 소모되고, 3분간 최대 체력 보너스가 붙는다 */
+    /* 부활석 1개가 소모되고, 3분간 최대 체력 보너스가 붙는다.
+       지닌 부활석을 먼저 쓰고, 없으면 샘 재고에서 쓴다 */
     var rg=residentGoods(h.resident);
-    h.reviveStoneTier=rg.revive;rg.revive=-1;
+    h.reviveStoneTier=stoneTier;
+    if(rg.revive>=0)rg.revive=-1;
+    else fac.goods.stock['resurrection-fountain'][stoneTier]--;
     h.reviveHpUntil=Date.now()+180000;
     fac.fountain.revives++;saveFacilities(false);
     h.state='revive';h.phaseT=0;setHeroMotion(h,'idle');
+    }
    }
   }
  }else if(h.state==='revive'){
