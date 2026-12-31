@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <!-- 배포할 때 version.txt와 이 game-build 값을 같은 새 값으로 함께 바꾼다 -->
-<meta name="game-build" content="20270101-0750-fun-quest">
+<meta name="game-build" content="20270101-0805-fun-growth">
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2b2014">
@@ -3641,6 +3641,7 @@ function heroFx(h,text,color,item,big){
 function gainExp(r,amount){
  if(!r||r.lv>=LEVEL_MAX||!(amount>0))return;
  r.exp+=amount;
+ var fromLv=r.lv;
  var leveled=false;
  while(r.lv<LEVEL_MAX&&r.exp>=needExp(r.lv,r.rebirth,r.stage)){
   r.exp-=needExp(r.lv,r.rebirth,r.stage);r.lv++;leveled=true;
@@ -3659,6 +3660,7 @@ function gainExp(r,amount){
   heroFx(r.hero,'Lv.UP!','#ffd968',null,true);
   if(r.hero)spawnBurst(r.hero.x,r.hero.y-130,'#ffd968',18);
  }
+ if(leveled)levelMilestone(r,fromLv);
  saveResidents();
 }
 /* 환생 실행: 확인 단계를 거친 뒤에만 부른다(자동 환생 없음).
@@ -3668,6 +3670,7 @@ function gainExp(r,amount){
 function doRebirth(r){
  if(!r||r.lv<LEVEL_MAX||(r.rebirth||0)>=REBIRTH_MAX)return false;
  var unlockBefore=diffUnlockedIdx();
+ var beforePower=residentStats(r).power;
  var h=r.hero;
  if(h&&!heroAlive(h))return false;
  r.rebirth=(r.rebirth||0)+1;
@@ -3691,6 +3694,7 @@ function doRebirth(r){
  toast(r.name+' 환생 '+r.rebirth+'회 · 능력치 +35%'+
   (newly&&diffUnlockedIdx()>unlockBefore?' · '+newly+' 난이도 개방! · 주민 제한 '+residentCap()+'명':''));
  refreshVisit();
+ if(FEATURES.funFx)rebirthCard(r,beforePower);
  return true;
 }
 /* 전직: 새 스킬은 여기서만 생긴다. 조건은 다음 단계 레벨
@@ -3746,6 +3750,7 @@ function chooseClass(r,id){
 function chooseBranch(r,id){return chooseClass(r,id)}
 function doAdvance(r,classId){
  if(!r)return false;
+ var beforePower=residentStats(r).power;
  var stage=Math.max(0,Math.min(ADVANCE_MAX,r.stage||0));
  var chosen=validNextClassId(r,classId||advBranchSel[r.id]);
  if(!chosen)return false; /* 갈래를 고르지 않으면 전직 실행 불가 */
@@ -3778,6 +3783,7 @@ function doAdvance(r,classId){
  toast(r.name+' '+r.stage+'차 전직 · '+currentClassDef(r).name+
   ' · '+(skill?skill.name+' 습득':'')+
   (newlyDiff?' · '+newlyDiff+' 난이도 개방! · 주민 제한 '+residentCap()+'명':''));
+ if(FEATURES.funFx)advanceCard(r,beforePower,stage);
  return true;
 }
 
@@ -6992,6 +6998,162 @@ function funQuestHtml(){
  }
  return html+'</div>';
 }
+/* 4단계: 성장 연출 · 주민 일지 */
+var fxBannerQueue=[],fxBannerBusy=false,fxLastVibe=0;
+function fxBannerNext(){
+ if(fxBannerBusy||!fxBannerQueue.length)return;
+ var item=fxBannerQueue.shift();fxBannerBusy=true;
+ var el=document.createElement('div');
+ el.textContent=item.text;
+ el.style.cssText='position:fixed;left:50%;top:30%;'+
+  'transform:translate(-50%,-50%);z-index:80;padding:16px 28px;'+
+  'border-radius:16px;background:linear-gradient(180deg,#315457,#1d3235);'+
+  'border:2px solid #e3c07a;color:#fff3d6;font-size:25px;'+
+  'font-weight:900;pointer-events:auto;cursor:pointer;max-width:92vw;'+
+  'text-align:center;box-shadow:0 10px 36px rgba(0,0,0,.55)';
+ document.body.appendChild(el);
+ var f=funState(),now=Date.now();
+ if(item.vibe&&f.vibeOn&&navigator.vibrate&&now-fxLastVibe>10000){
+  navigator.vibrate(50);fxLastVibe=now;
+ }
+ var done=false;
+ function finish(){
+  if(done)return;done=true;el.remove();fxBannerBusy=false;fxBannerNext();
+ }
+ el.onclick=finish; /* 탭하면 건너뛴다 */
+ setTimeout(finish,item.ms||1600);
+}
+function fxBanner(text,ms,vibe){
+ if(!FEATURES.fx||!funState().fxOn)return;
+ if(fxBannerQueue.length>=3)return; /* 큐 최대 3, 나머지는 요약 생략 */
+ fxBannerQueue.push({text:text,ms:ms||1600,vibe:!!vibe});
+ fxBannerNext();
+}
+function journalOf(r){
+ var f=funState();
+ if(!f.journal[r.id])
+  f.journal[r.id]={kills:0,bossLast:0,deaths:0,revives:0,
+   maxDmg:0,joinedAt:Date.now()};
+ return f.journal[r.id];
+}
+function journalTitles(j){
+ var t=[];
+ if(j.kills>=100000)t.push('십만 처치');
+ else if(j.kills>=10000)t.push('만 처치');
+ else if(j.kills>=1000)t.push('천 처치');
+ else if(j.kills>=100)t.push('백 처치');
+ if(j.bossLast>=50)t.push('보스 종결자');
+ else if(j.bossLast>=10)t.push('레이드 주역');
+ else if(j.bossLast>=1)t.push('보스 막타');
+ if(j.revives>=20)t.push('불사신');
+ else if(j.revives>=5)t.push('되살아난 자');
+ return t;
+}
+function journalHtml(r){
+ if(!FEATURES.funFx)return'';
+ var j=journalOf(r),titles=journalTitles(j);
+ var days=Math.max(0,Math.floor((Date.now()-j.joinedAt)/86400000));
+ return '<h3>주민 일지</h3><div class="statGrid">'+
+  [['누적 처치',fmt(j.kills)],['보스 막타',fmt(j.bossLast)],
+   ['사망 · 부활',j.deaths+' · '+j.revives],
+   ['최대 피해',fmt(Math.round(j.maxDmg))],
+   ['함께한 날',days+'일'],
+   ['칭호',titles.length?titles.join(' · '):'아직 없음']]
+  .map(function(p){
+   return '<div class="statRow"><span class="k">'+p[0]+
+    '</span><span class="v">'+p[1]+'</span></div>'}).join('')+
+  '</div>';
+}
+var LEVEL_LINES={10:'이제 좀 익숙해졌어요',30:'마을이 든든해요',
+ 50:'절반 왔어요',70:'멈추지 않아요',90:'끝이 보여요'};
+function levelMilestone(r,fromLv){
+ if(!FEATURES.funFx)return;
+ for(var lv=fromLv+1;lv<=r.lv;lv++){
+  if(LEVEL_LINES[lv]){
+   fxBanner(r.name+' Lv.'+lv+' · '+LEVEL_LINES[lv],1600,false);
+   if(r.hero)heroSay(r.hero,LEVEL_LINES[lv]);
+  }
+  if(lv===20||lv===40||lv===60){
+   var st=advanceState(r);
+   showNotice(r.name+' Lv.'+lv+' · 전직 레벨 도달'+
+    (st.disabled?' · '+st.reason:' · 전직할 수 있어요'),6000);
+  }
+ }
+}
+/* 환생·전직 전후 비교 카드 */
+function growthCardHtml(title,rows,extra){
+ return '<div class="sheetHead"><span class="sheetTitle">'+esc(title)+
+  '</span><button class="closeBtn" id="sheetClose" aria-label="닫기">✕</button></div>'+
+  '<div class="statGrid">'+rows.map(function(p){
+   return '<div class="statRow"><span class="k">'+p[0]+
+    '</span><span class="v">'+p[1]+'</span></div>'}).join('')+'</div>'+
+  (extra||'')+
+  '<div class="facBottom"><button class="hallBtn main" data-fac-close="1">확인</button></div>';
+}
+function showGrowthCard(title,rows,extra,bind){
+ showSheet(growthCardHtml(title,rows,extra),'hall','growth-card');
+ var c=sheet.querySelector('#sheetClose');
+ if(c)c.onclick=closeSheet;
+ sheet.querySelectorAll('[data-fac-close]').forEach(function(b){
+  b.onclick=closeSheet});
+ if(bind)bind();
+}
+function rebirthCard(r,beforePower){
+ var pct=[35,25.9,20.6,17.1,14.6][r.rebirth-1]||14.6;
+ var multBefore=Math.round(100*Math.pow(1.35,r.rebirth-1));
+ var multAfter=Math.round(100*Math.pow(1.35,r.rebirth));
+ var traits=[];
+ for(var i=0;i<3;i++)traits.push(rollTrait(r.job));
+ var extra='<div class="facSec"><div class="facSecTitle">특성 교체 기회</div>'+
+  '<div class="t2" style="margin-bottom:6px">지금 특성: '+
+  esc((ensureTrait(r)||['','특성',''])[1])+' · 고르지 않으면 그대로 둬요</div>'+
+  traits.map(function(t,i){
+   return '<button class="hallBtn" style="margin:2px" data-trait-pick="'+i+'">'+
+    esc(t[1])+'<small>'+esc(t[2])+'</small></button>'}).join('')+'</div>';
+ showGrowthCard(r.name+' 환생 '+r.rebirth+'회',
+  [['레벨','Lv.100 → Lv.1'],
+   ['능력 배율',multBefore+'% → '+multAfter+'% (+'+pct+'%)'],
+   ['종합 전투력',fmt(beforePower)+' → '+fmt(residentStats(r).power)],
+   ['유지','전직 · 스킬 · 배치 그대로']],
+  extra,function(){
+   sheet.querySelectorAll('[data-trait-pick]').forEach(function(btn){
+    btn.onclick=function(){
+     var t=traits[+btn.dataset.traitPick];
+     r.traitId=t[0];r.trait=t[1]+' · '+t[2];
+     toast(r.name+' 특성 교체 · '+t[1]);
+     saveResidents();closeSheet();
+    }});
+  });
+}
+function advanceCard(r,beforePower,beforeStage){
+ var skills=advanceSkills(r);
+ var sk=skills[beforeStage];
+ showGrowthCard(r.name+' '+(beforeStage+1)+'차 전직',
+  [['전직',beforeStage+'차 → '+(beforeStage+1)+'차'],
+   ['새 스킬',sk?sk.name||sk[0]||'새 스킬':'새 스킬'],
+   ['종합 전투력',fmt(beforePower)+' → '+fmt(residentStats(r).power)],
+   ['유지','환생 · 기존 스킬 · 배치 그대로']],'',null);
+ var others=RESIDENTS.filter(function(o){return o!==r}).slice(0,3);
+ others.forEach(function(o,i){
+  if(o.hero)setTimeout(function(){
+   heroSay(o.hero,'축하해요!')},600*(i+1));
+ });
+}
+function raidResultCard(m,killer){
+ var rows=[['처치',m.dispName+' Lv.'+m.lv]];
+ if(killer)rows.push(['막타',killer.name]);
+ var hitters=m.hitters||{},best=null,bestDmg=0;
+ Object.keys(hitters).forEach(function(k){
+  if(hitters[k]>bestDmg){bestDmg=hitters[k];best=heroes[+k]}});
+ if(best&&best.resident)
+  rows.push(['최다 피해',best.resident.name+' · '+fmt(Math.round(bestDmg))]);
+ if(m.raidDeadline){
+  var used=Math.max(0,RAID_TIME_LIMIT_MS-(m.raidDeadline-Date.now()));
+  rows.push(['소요 시간',Math.floor(used/60000)+'분 '+
+   Math.floor(used%60000/1000)+'초']);
+ }
+ showGrowthCard('레이드 승리',rows,'',null);
+}
 /* 품목 제작·비치: 해금된 품목만, 제작 골드를 내고 재고로 쌓는다.
    무기·방어구·장신구·포션은 난이도 장비라 골드가 아니라 창고 재료를
    소모해 제작하고 창고 재고로 쌓인다 (작업자: 그늘이 직접) */
@@ -7944,13 +8106,17 @@ function questProgress(q){
  if(q.type==='deliver')return Math.min(q.target,countMaterial(q.mat));
  return Math.min(q.target,q.progress||0);
 }
-function onQuestKill(m){
+function onQuestKill(m,killer){
  var changed=false;
  fac.board.quests.forEach(function(q){
   if(q.type==='kill'&&q.progress<q.target){q.progress++;changed=true}
   if(q.type==='named'&&m.named&&q.progress<q.target){q.progress++;changed=true}
  });
  if(changed)saveFacilities(false);
+ if(killer&&typeof journalOf==='function'){
+  var j=journalOf(killer);j.kills++;
+  if(m.boss)j.bossLast++;
+ }
  if(typeof funQuestProgress==='function'){
   funQuestProgress('kill',1);
   if(m.named)funQuestProgress('named',1);
@@ -10205,7 +10371,17 @@ function newVisitor(weights=AUTO_VISIT_WEIGHTS){
  return {name:visitPick(names),job:base.job,jobKey:key,traitId:tr[0],
   trait:tr[1]+' · '+tr[2],variant:visitPick(pool),rebirth:joinRebirthForUnlocked(),
   joinRebirth:joinRebirthForUnlocked(),
-  rarity:rollVisitorRarity(weights)};
+  rarity:(function(){
+   var f=typeof funState==='function'?funState():null;
+   if(f&&weights===AUTO_VISIT_WEIGHTS){
+    if(f.epicPity>=72){f.epicPity=0;return 'EPIC'}
+    var rr=rollVisitorRarity(weights);
+    if(rr==='EPIC'||rr==='LEGEND'||rr==='GOD')f.epicPity=0;
+    else f.epicPity=(f.epicPity||0)+1;
+    return rr;
+   }
+   return rollVisitorRarity(weights);
+  })()};
 }
 function validVisitor(d){
  return d&&visitNames.indexOf(d.name)>=0&&[1,2,3].indexOf(d.variant)>=0&&
@@ -10291,6 +10467,8 @@ function decideVisit(v,accept){
   residentGoods(r);heroes.push(makeHero(r,heroes.length));
   var newly=refreshDiffUnlock();
   if(newly)toast(newly+' 난이도 개방!');
+  if(['EPIC','LEGEND','GOD'].indexOf(r.rarity)>=0)
+   fxBanner('✦ '+r.rarity+' · '+r.name+' 합류!',2400,true);
  }else lastRefused=v;
  visitQueue.splice(i,1);
  if(!nextVisit)nextVisit=Date.now()+VISIT_INTERVAL_MS;
@@ -10781,7 +10959,7 @@ function charPanelHtml(r){
    esc((ensureTrait(r)||['','특성',''])[1])+'</span></div>'+
    '<div class="traitDesc" id="traitDesc" hidden>'+
    esc((traitDefOf(r)||['','',''])[2])+'</div>'+
-  '<h3>장비</h3>'+equipGridHtml(r)+
+  journalHtml(r)+'<h3>장비</h3>'+equipGridHtml(r)+
   '<div style="display:flex;gap:5px;margin-top:7px">'+
   [['weapon-shop','검','무기상점으로 보내기'],['armor-shop','갑옷','방어구상점으로 보내기'],
    ['accessory-shop','반지','장신구상점으로 보내기']].map(function(pair){
@@ -11361,8 +11539,15 @@ function renderSettings(){
   '<button class="gfxBtn'+(sfxOn?' on':'')+'" data-sfx="on" aria-pressed="'+sfxOn+'">켜기<small>클릭·건설·레벨업·부활·레이드 소환</small></button>'+
   '<button class="gfxBtn'+(!sfxOn?' on':'')+'" data-sfx="off" aria-pressed="'+(!sfxOn)+'">끄기<small>소리 없이 플레이</small></button>'+
   '</div>'+
+  '<div class="gfxTitle" style="margin-top:16px">성장 연출 · 진동</div>'+
+  '<div class="gfxRow">'+
+  '<button class="gfxBtn'+(funState().fxOn?' on':'')+'" data-fun-fx="on">연출 켜기<small>배너·성장 카드</small></button>'+
+  '<button class="gfxBtn'+(!funState().fxOn?' on':'')+'" data-fun-fx="off">연출 끄기<small>조용히 플레이</small></button>'+
+  '<button class="gfxBtn'+(funState().vibeOn?' on':'')+'" data-fun-vibe="on">진동 켜기<small>환생·전직·레이드</small></button>'+
+  '<button class="gfxBtn'+(!funState().vibeOn?' on':'')+'" data-fun-vibe="off">진동 끄기</button>'+
+  '</div>'+
   '<p class="gfxDesc">최저는 해상도를 떨어뜨리지 않고 그림자·글로우·비네트·파티클만 줄여 가볍게 합니다. 보통·고품질은 해상도와 효과를 그대로 유지합니다. 테두리선·이름표·체력바는 어느 모드에서나 그대로 보입니다.</p>'+
-  '<p class="hint" style="margin-top:12px">지도를 끌어서 이동하고, 두 손가락이나 마우스 휠로 확대합니다. 지역이나 팻말을 누르면 정보가 열립니다. 해자는 다리로만 건널 수 있고, 주민은 다리(숲·혹한·용암·레이드)와 이동 패드(마계·깊은숲)를 따라 오가며 싸웁니다. 상단 난이도 버튼에서 전체 난이도(쉬움~헬3)와 내부 1~10단계를 고릅니다. 사냥터 권장 레벨은 숲 Lv.1~30 · 깊은숲 Lv.31~45 · 혹한 Lv.46~70 · 용암 Lv.71~90 · 마계 Lv.91~100이고, 난이도·단계가 오르면 몬스터 체력·공격·보상 배율이 오릅니다. 몬스터는 전 난이도·전 지역에 있습니다. 사냥터 입구 동상은 그 사냥터의 몬스터 수만 쉬움·보통·어려움 순으로 조절합니다. 레이드 보스는 하단 레이드 메뉴에서 직접 소환했을 때만 등장하고, 처치하면 다시 소환하기 전까지 나타나지 않습니다. 건물은 Lv.1~5까지(전직소는 극한2부터 건설할 수 있고 Lv.3까지, 1·2·3차 전직서만) 올릴 수 있고, 레벨이 오를 때마다 새 품목이 해금됩니다. 품목을 제작해 비치하면 주민이 건물로 와서 골드를 내고 사서 씁니다. 무기·방어구·장신구는 쉬움~극한2 난이도마다 페어 2종씩 대장간에서 제작하고, 헬은 기본무기만 헬1·헬2·헬3로 제작합니다. 제작 시 랜덤 능력치 1개가 붙고 각 상점에 진열됩니다. 주민을 클릭해 상점으로 보내면 주민이 상점 앞에서 대기하며 말풍선을 띄우고, 말풍선을 눌러 진열 목록에서 필요한 장비를 골라 셋팅하면 주민 골드로 구매해 착용합니다. 포션은 전체난이도 쉬움~헬3별로 만들 수 있습니다. 포션은 주민이 챙겼다가 전투 중 체력이 낮을 때 자동으로 씁니다. 진행 상태는 자동 저장돼 새로고침해도 이어집니다.</p>'+
+  '<p class="hint" style="margin-top:12px">지도 끌기 이동 · 두 손가락/휠 확대 · 지역을 누르면 정보가 열려요. 해자는 다리와 이동 패드로만 건너요. 레이드 보스는 직접 소환할 때만 나와요. 품목을 제작해 비치하면 주민이 골드를 내고 사서 써요. 진행은 자동 저장돼요.</p>'+
   '<div class="gfxTitle" style="margin-top:16px">세이브 보호</div>'+
   '<p class="gfxDesc">자동 백업 3개(직전·1시간·1일)를 남기고, 본 세이브가 깨지면 백업으로 복구해 알려요.'+
   (saveFailed?' <b style="color:#ff9a8a">지금 저장이 실패하고 있어요 · 브라우저 저장 공간을 확인해 주세요.</b>':'')+
@@ -11388,6 +11573,12 @@ function renderSettings(){
    renderSettings();
    toast('효과음 '+(sfxOn?'켰어요':'껐어요'));
   }});
+ sheet.querySelectorAll('[data-fun-fx]').forEach(function(b){
+  b.onclick=function(){funState().fxOn=b.dataset.funFx==='on';
+   saveFacilities();renderSettings()}});
+ sheet.querySelectorAll('[data-fun-vibe]').forEach(function(b){
+  b.onclick=function(){funState().vibeOn=b.dataset.funVibe==='on';
+   saveFacilities();renderSettings()}});
  $('#saveExport').onclick=exportSave;
  $('#saveImport').onclick=function(){$('#saveImportFile').click()};
  $('#saveImportFile').onchange=function(){
@@ -14566,6 +14757,10 @@ function monsterTakeDamage(m,dmg,h){
  if(h){ /* 함께 때린 주민 기록: 처치 시 경험치를 나눠 갖는다 */
   if(!m.hitters)m.hitters={};
   m.hitters[h.index]=(m.hitters[h.index]||0)+dmg;
+  if(typeof journalOf==='function'){
+   var jj=journalOf(h.resident);
+   if(dmg>jj.maxDmg)jj.maxDmg=dmg;
+  }
  }
  m.hp-=dmg;m.flashT=120;
  if(m.hp<=0){
@@ -14582,7 +14777,7 @@ function monsterTakeDamage(m,dmg,h){
      gainExp(o.resident,m.expReward*.4*m.hitters[o.index]/totalOther*facExpMult(o.resident)*regionExpMult(o.resident,m.region))});
    }else gainExp(h.resident,m.expReward*facExpMult(h.resident)*regionExpMult(h.resident,m.region));
    currency.gold+=Math.round(m.goldReward*hallGoldMult()*facGoldMult(h.resident));updateHud();
-   onQuestKill(m); /* 게시판 의뢰 진행 */
+   onQuestKill(m,h.resident); /* 게시판 의뢰 진행 */
    grantDrops(m,h.resident,rollMonsterDrops(m)); /* 재료 드랍: 막타 주민 인벤토리로 */
    if(typeof saveGame==='function')saveGame(); /* 처치 보상·경험치·인벤토리 저장 */
   }
@@ -15105,7 +15300,8 @@ function bossGrantRewards(m){
   others.forEach(function(o){
    gainExp(o.resident,m.expReward*.4*m.hitters[o.index]/totalOther*facExpMult(o.resident))});
  }else gainExp(h.resident,m.expReward*facExpMult(h.resident));
- onQuestKill(m);
+ onQuestKill(m,h.resident);
+ if(FEATURES.funFx)raidResultCard(m,h.resident);
  var gold=Math.round(m.goldReward*hallGoldMult()*facGoldMult(h.resident));
  currency.gold+=gold;updateHud();
  grantDrops(m,h.resident,rollBossDrops(m)); /* 보스 고유 재료 확정 드랍 */
@@ -16188,19 +16384,7 @@ function renderBulkSell(){
    기존 세이브는 온보딩 면제, 연출은 전직·환생·보스 처치만,
    일일은 미션 없이 접속 자동 지급·리셋 없음·최대 3일 누적 */
 var dailyState={last:'',day:0},hadSaveAtLoad=false;
-function showFxBanner(text){
- if(!FEATURES.fx)return;
- var el=document.createElement('div');
- el.textContent=text;
- el.style.cssText='position:fixed;left:50%;top:32%;transform:translate(-50%,-50%);'+
-  'z-index:80;padding:16px 28px;border-radius:16px;'+
-  'background:rgba(43,32,20,.94);border:2px solid #ffd968;'+
-  'color:#ffeec4;font-size:26px;font-weight:900;pointer-events:none;'+
-  'box-shadow:0 8px 32px rgba(0,0,0,.5)';
- document.body.appendChild(el);
- if(navigator.vibrate)navigator.vibrate(40);
- setTimeout(function(){el.remove()},1600);
-}
+function showFxBanner(text){fxBanner(text,2200,true)}
 function settleDaily(){
  if(!FEATURES.daily||SAVE_DISABLED)return;
  var today=new Date().toLocaleDateString('en-CA',
