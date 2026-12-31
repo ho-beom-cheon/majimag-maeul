@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <!-- 배포할 때 version.txt와 이 game-build 값을 같은 새 값으로 함께 바꾼다 -->
-<meta name="game-build" content="20261231-2110-fountain-assign-raid-timer">
+<meta name="game-build" content="20261231-2145-restaurant-tavern-diff-mats">
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2b2014">
@@ -2337,11 +2337,11 @@ var HUNT_CYCLE=['forest','deep_forest','frost','lava','demon']; /* 사냥터 목
    빈 칸 121~129에 넣어 약초·싱싱한·향긋한·달빛·태고·원초·
    불꽃·그림자·별빛 약초 순서로 각각 다른 아이콘을 쓴다. 재료는 막타를 친 주민의 6x6 인벤토리에 스택으로 쌓이고
    통합 저장에 포함돼 새로고침·빌드 반영 후에도 유지된다 */
-var MATERIALS={"easy_reinforcement_stone":["거친 강화석",0],"easy_ore":["구리",1],"easy_leather":["거친 가죽",2],"easy_wood":["일반 목재",3],"easy_bone":["작은 뼈",4],"easy_cloth":["거친 천",5],"easy_essence":["하급 마력 정수",6],"easy_gem":["석영",7],"normal_reinforcement_stone":["단단한 강화석",8],"normal_ore":["철",9],"normal_leather":["질긴 가죽",10],"normal_wood":["단단한 목재",11],"normal_bone":["단단한 뼈",12],"normal_cloth":["린넨 천",13],"normal_essence":["마력 정수",14],"normal_gem":["수정",15],"hard_reinforcement_stone":["정제된 강화석",16],"hard_ore":["강철",17],"hard_leather":["두꺼운 가죽",18],"hard_wood":["고목 목재",19],"hard_bone":["마수 뼈",20],"hard_cloth":["비단",21],"hard_essence":["상급 마력 정수",22],"hard_gem":["자수정",23],"very_hard_reinforcement_stone":["고대의 강화석",24],"very_hard_ore":["은",25],"very_hard_leather":["마수 가죽",26],"very_hard_wood":["정령목",27],"very_hard_bone":["고대 마수 뼈",28],"very_hard_cloth":["마법 비단",29],"very_hard_essence":["고대 정수",30],"very_hard_gem":["루비",31],"extreme_reinforcement_stone":["태고의 강화석",32],"extreme_ore":["미스릴",33],"extreme_leather":["고룡 가죽",34],"extreme_wood":["세계수 목재",35],"extreme_bone":["용뼈",36],"extreme_cloth":["정령 비단",37],"extreme_essence":["태고의 정수",38],"extreme_gem":["다이아몬드",39],"extreme2_reinforcement_stone":["원초의 강화석",32],"extreme2_ore":["심연 미스릴",33],"extreme2_leather":["원초 고룡 가죽",34],"extreme2_wood":["세계수 심재",35],"extreme2_bone":["원초 용뼈",36],"extreme2_cloth":["원초 정령 비단",37],"extreme2_essence":["원초의 정수",38],"extreme2_gem":["블랙 다이아몬드",39],"hell1_reinforcement_stone":["용암 강화석",40],"hell1_ore":["아다만타이트",41],"hell1_leather":["화염룡 가죽",42],"hell1_wood":["잿빛 화산목",43],"hell1_bone":["화염 마수 뼈",44],"hell1_cloth":["불꽃 비단",45],"hell1_essence":["용암 정수",46],"hell1_gem":["홍염석",47],"hell2_reinforcement_stone":["공허 강화석",48],"hell2_ore":["오리하르콘",49],"hell2_leather":["그림자 마수 가죽",50],"hell2_wood":["밤그늘목",51],"hell2_bone":["망령 뼈",52],"hell2_cloth":["그림자 비단",53],"hell2_essence":["공허 정수",54],"hell2_gem":["성운석",55],"hell3_reinforcement_stone":["창세 강화석",56],"hell3_ore":["별철",57],"hell3_leather":["태초룡 가죽",58],"hell3_wood":["별빛 고목",59],"hell3_bone":["고신 뼈",60],"hell3_cloth":["별빛 비단",61],"hell3_essence":["창세 정수",62],"hell3_gem":["별의 심장",63],"wolf_fang":["늑대 송곳니",64],"boar_meat":["멧돼지 고기",65],"easy_herb":["약초",121],"normal_herb":["싱싱한 약초",122],"hard_herb":["향긋한 약초",123],"very_hard_herb":["달빛 약초",124],"extreme_herb":["태고 약초",125],"extreme2_herb":["원초 약초",126],"hell1_herb":["불꽃 약초",127],"hell2_herb":["그림자 약초",128],"hell3_herb":["별빛 약초",129],"bandit_pouch":["산적 주머니",67],"alpha_fang":["우두머리 송곳니",68],"ancient_bark":["고목 껍질",69],"saber_claw":["검치호 발톱",70],"forest_essence":["숲의 정수",71],"venom_sac":["독낭",72],"ancient_sap":["고대 수액",73],"world_tree_sap":["세계수 수액",74],"frost_crystal":["서리 결정",75],"yeti_fur":["설인 털",76],"skeleton_bone":["해골 뼈",77],"ice_ore":["얼음 광석",78],"cold_essence":["냉기 정수",79],"frost_heart":["서리 심장",80],"fire_essence":["화염 정수",81],"lava_scale":["용암 비늘",82],"obsidian":["흑요석",83],"demon_horn_fragment":["마족 뿔 조각",84],"ember_ore":["불씨 광석",85],"fire_heart":["화염 심장",86],"dark_crystal":["어둠 결정",87],"demon_blood":["마족의 피",88],"shadow_leather":["그림자 가죽",89],"wraith_soul_shard":["망령 영혼 조각",90],"black_metal_fragment":["검은 금속 조각",91],"abyss_crystal":["심연 결정",92],"seal_chain":["봉인 사슬",93],"warden_core":["파수꾼의 핵",94],"fallen_feather":["타락한 날개깃",95],"guard_sword_fragment":["근위 검 조각",96],"broken_shield_fragment":["무너진 방패 파편",97],"commander_signet":["기사단장 인장",98],"melted_crown":["녹은 왕관",99],"abyss_king_heart":["심연 왕의 심장",100],"elder_dragon_scale":["고룡 비늘",101],"dragon_heart":["용의 심장",102],"azhar_scale":["아자르 비늘",110],"azhar_heart":["아자르의 심장",111],"azhar_claw":["아자르 발톱",112],"hell_ember":["지옥 불씨",115],"abyss_wing_fragment":["심연 날개 조각",118],"hell_horn":["지옥 뿔",113],"lord_blood":["군주의 피",114],"black_wing":["검은 날개",116],"abyss_core":["심연의 핵",117],"broken_golden_halo":["깨진 황금 후광 조각",119],"apocalypse_core":["종말의 핵",120]};
+var MATERIALS={"easy_reinforcement_stone":["거친 강화석",0],"easy_ore":["구리",1],"easy_leather":["거친 가죽",2],"easy_wood":["일반 목재",3],"easy_bone":["작은 뼈",4],"easy_cloth":["거친 천",5],"easy_essence":["하급 마력 정수",6],"easy_gem":["석영",7],"normal_reinforcement_stone":["단단한 강화석",8],"normal_ore":["철",9],"normal_leather":["질긴 가죽",10],"normal_wood":["단단한 목재",11],"normal_bone":["단단한 뼈",12],"normal_cloth":["린넨 천",13],"normal_essence":["마력 정수",14],"normal_gem":["수정",15],"hard_reinforcement_stone":["정제된 강화석",16],"hard_ore":["강철",17],"hard_leather":["두꺼운 가죽",18],"hard_wood":["고목 목재",19],"hard_bone":["마수 뼈",20],"hard_cloth":["비단",21],"hard_essence":["상급 마력 정수",22],"hard_gem":["자수정",23],"very_hard_reinforcement_stone":["고대의 강화석",24],"very_hard_ore":["은",25],"very_hard_leather":["마수 가죽",26],"very_hard_wood":["정령목",27],"very_hard_bone":["고대 마수 뼈",28],"very_hard_cloth":["마법 비단",29],"very_hard_essence":["고대 정수",30],"very_hard_gem":["루비",31],"extreme_reinforcement_stone":["태고의 강화석",32],"extreme_ore":["미스릴",33],"extreme_leather":["고룡 가죽",34],"extreme_wood":["세계수 목재",35],"extreme_bone":["용뼈",36],"extreme_cloth":["정령 비단",37],"extreme_essence":["태고의 정수",38],"extreme_gem":["다이아몬드",39],"extreme2_reinforcement_stone":["원초의 강화석",32],"extreme2_ore":["심연 미스릴",33],"extreme2_leather":["원초 고룡 가죽",34],"extreme2_wood":["세계수 심재",35],"extreme2_bone":["원초 용뼈",36],"extreme2_cloth":["원초 정령 비단",37],"extreme2_essence":["원초의 정수",38],"extreme2_gem":["블랙 다이아몬드",39],"hell1_reinforcement_stone":["용암 강화석",40],"hell1_ore":["아다만타이트",41],"hell1_leather":["화염룡 가죽",42],"hell1_wood":["잿빛 화산목",43],"hell1_bone":["화염 마수 뼈",44],"hell1_cloth":["불꽃 비단",45],"hell1_essence":["용암 정수",46],"hell1_gem":["홍염석",47],"hell2_reinforcement_stone":["공허 강화석",48],"hell2_ore":["오리하르콘",49],"hell2_leather":["그림자 마수 가죽",50],"hell2_wood":["밤그늘목",51],"hell2_bone":["망령 뼈",52],"hell2_cloth":["그림자 비단",53],"hell2_essence":["공허 정수",54],"hell2_gem":["성운석",55],"hell3_reinforcement_stone":["창세 강화석",56],"hell3_ore":["별철",57],"hell3_leather":["태초룡 가죽",58],"hell3_wood":["별빛 고목",59],"hell3_bone":["고신 뼈",60],"hell3_cloth":["별빛 비단",61],"hell3_essence":["창세 정수",62],"hell3_gem":["별의 심장",63],"wolf_fang":["늑대 송곳니",64],"boar_meat":["멧돼지 고기",65],"easy_herb":["약초",121],"normal_herb":["싱싱한 약초",122],"hard_herb":["향긋한 약초",123],"very_hard_herb":["달빛 약초",124],"extreme_herb":["태고 약초",125],"extreme2_herb":["원초 약초",126],"hell1_herb":["불꽃 약초",127],"hell2_herb":["그림자 약초",128],"hell3_herb":["별빛 약초",129],"easy_meat":["멧돼지 고기",65],"normal_meat":["싱싱한 고기",65],"hard_meat":["마수 고기",65],"very_hard_meat":["고대 마수 고기",65],"extreme_meat":["고룡 고기",65],"extreme2_meat":["원초 고룡 고기",65],"hell1_meat":["화염 마수 고기",65],"hell2_meat":["그림자 마수 고기",65],"hell3_meat":["태초룡 고기",65],"easy_sap":["맑은 수액",73],"normal_sap":["단 수액",73],"hard_sap":["향긋한 수액",73],"very_hard_sap":["달빛 수액",73],"extreme_sap":["태고 수액",73],"extreme2_sap":["원초 수액",73],"hell1_sap":["불꽃 수액",73],"hell2_sap":["그림자 수액",73],"hell3_sap":["별빛 수액",73],"bandit_pouch":["산적 주머니",67],"alpha_fang":["우두머리 송곳니",68],"ancient_bark":["고목 껍질",69],"saber_claw":["검치호 발톱",70],"forest_essence":["숲의 정수",71],"venom_sac":["독낭",72],"ancient_sap":["고대 수액",73],"world_tree_sap":["세계수 수액",74],"frost_crystal":["서리 결정",75],"yeti_fur":["설인 털",76],"skeleton_bone":["해골 뼈",77],"ice_ore":["얼음 광석",78],"cold_essence":["냉기 정수",79],"frost_heart":["서리 심장",80],"fire_essence":["화염 정수",81],"lava_scale":["용암 비늘",82],"obsidian":["흑요석",83],"demon_horn_fragment":["마족 뿔 조각",84],"ember_ore":["불씨 광석",85],"fire_heart":["화염 심장",86],"dark_crystal":["어둠 결정",87],"demon_blood":["마족의 피",88],"shadow_leather":["그림자 가죽",89],"wraith_soul_shard":["망령 영혼 조각",90],"black_metal_fragment":["검은 금속 조각",91],"abyss_crystal":["심연 결정",92],"seal_chain":["봉인 사슬",93],"warden_core":["파수꾼의 핵",94],"fallen_feather":["타락한 날개깃",95],"guard_sword_fragment":["근위 검 조각",96],"broken_shield_fragment":["무너진 방패 파편",97],"commander_signet":["기사단장 인장",98],"melted_crown":["녹은 왕관",99],"abyss_king_heart":["심연 왕의 심장",100],"elder_dragon_scale":["고룡 비늘",101],"dragon_heart":["용의 심장",102],"azhar_scale":["아자르 비늘",110],"azhar_heart":["아자르의 심장",111],"azhar_claw":["아자르 발톱",112],"hell_ember":["지옥 불씨",115],"abyss_wing_fragment":["심연 날개 조각",118],"hell_horn":["지옥 뿔",113],"lord_blood":["군주의 피",114],"black_wing":["검은 날개",116],"abyss_core":["심연의 핵",117],"broken_golden_halo":["깨진 황금 후광 조각",119],"apocalypse_core":["종말의 핵",120]};
 var MAT_DIFF_ID={'쉬움':'easy','보통':'normal','어려움':'hard','매우 어려움':'very_hard',
  '극한1':'extreme','극한2':'extreme2','헬1':'hell1','헬2':'hell2','헬3':'hell3'};
 var COMMON_MATS={"easy":["easy_reinforcement_stone","easy_ore","easy_leather","easy_wood","easy_bone","easy_cloth","easy_essence","easy_gem"],"normal":["normal_reinforcement_stone","normal_ore","normal_leather","normal_wood","normal_bone","normal_cloth","normal_essence","normal_gem"],"hard":["hard_reinforcement_stone","hard_ore","hard_leather","hard_wood","hard_bone","hard_cloth","hard_essence","hard_gem"],"very_hard":["very_hard_reinforcement_stone","very_hard_ore","very_hard_leather","very_hard_wood","very_hard_bone","very_hard_cloth","very_hard_essence","very_hard_gem"],"extreme":["extreme_reinforcement_stone","extreme_ore","extreme_leather","extreme_wood","extreme_bone","extreme_cloth","extreme_essence","extreme_gem"],"extreme2":["extreme2_reinforcement_stone","extreme2_ore","extreme2_leather","extreme2_wood","extreme2_bone","extreme2_cloth","extreme2_essence","extreme2_gem"],"hell1":["hell1_reinforcement_stone","hell1_ore","hell1_leather","hell1_wood","hell1_bone","hell1_cloth","hell1_essence","hell1_gem"],"hell2":["hell2_reinforcement_stone","hell2_ore","hell2_leather","hell2_wood","hell2_bone","hell2_cloth","hell2_essence","hell2_gem"],"hell3":["hell3_reinforcement_stone","hell3_ore","hell3_leather","hell3_wood","hell3_bone","hell3_cloth","hell3_essence","hell3_gem"]};
-var REGION_MATS={"forest":["normal_leather","wolf_fang","boar_meat","bandit_pouch"],"deep_forest":["ancient_bark","saber_claw","forest_essence","venom_sac","ancient_sap"],"frost":["frost_crystal","yeti_fur","skeleton_bone","ice_ore","cold_essence"],"lava":["fire_essence","lava_scale","obsidian","demon_horn_fragment","ember_ore"],"demon":["dark_crystal","demon_blood","shadow_leather","wraith_soul_shard","black_metal_fragment"]};
+var REGION_MATS={"forest":["normal_leather","wolf_fang","bandit_pouch"],"deep_forest":["ancient_bark","saber_claw","forest_essence","venom_sac"],"frost":["frost_crystal","yeti_fur","skeleton_bone","ice_ore","cold_essence"],"lava":["fire_essence","lava_scale","obsidian","demon_horn_fragment","ember_ore"],"demon":["dark_crystal","demon_blood","shadow_leather","wraith_soul_shard","black_metal_fragment"]};
 var REGION_RARE_MAT={"forest":"alpha_fang","deep_forest":"world_tree_sap","frost":"frost_heart","lava":"fire_heart","demon":"abyss_crystal"};
 /* 전직서 네임드 재료 (작업자: 그늘이 직접): 1차 전직서 재료는 극한2,
    2차는 헬1, 3차는 헬2 난이도 네임드에게서 확정으로 나온다.
@@ -2358,6 +2358,8 @@ function sanitizeInventory(raw){
   if(!e)return;
   var id=e.id||e[0],n=Math.floor(+(e.count!==undefined?e.count:e[1]));
   if(id==='herb')id='easy_herb'; /* 옛 약초는 쉬움 약초로 이어진다 */
+  if(id==='easy_meat')id='easy_meat'; /* 옛 멧돼지 고기는 쉬움 고기로 */
+  if(id==='ancient_sap')id='easy_sap'; /* 옛 고대 수액은 쉬움 수액으로 */
   if(!MATERIALS[id]||!(n>0))return;
   if(seen[id]){seen[id].count+=n;return}
   if(out.length>=INV_MAX_KINDS)return;
@@ -2537,12 +2539,16 @@ function rollMonsterDrops(m){
   if(region.length&&Math.random()<.8+bonus)
    drops.push({id:pickMat(region),count:cnt()});
   if(Math.random()<.8+bonus)drops.push({id:diffId+'_herb',count:cnt()});
+  if(Math.random()<.8+bonus)drops.push({id:diffId+'_meat',count:cnt()});
+  if(Math.random()<.8+bonus)drops.push({id:diffId+'_sap',count:cnt()});
  }else{
   if(Math.random()<.6+bonus)drops.push({id:pickMat(common),count:cnt()});
   if(region.length&&Math.random()<.5+bonus)
    drops.push({id:pickMat(region),count:cnt()});
-  /* 난이도별 약초는 모든 몬스터에게서 나온다 (붕대 재료) */
+  /* 난이도별 약초·고기·수액은 모든 몬스터에게서 나온다 (붕대·음식·술 재료) */
   if(Math.random()<.4+bonus)drops.push({id:diffId+'_herb',count:cnt()});
+  if(Math.random()<.4+bonus)drops.push({id:diffId+'_meat',count:cnt()});
+  if(Math.random()<.4+bonus)drops.push({id:diffId+'_sap',count:cnt()});
  }
  return drops;
 }
@@ -2554,6 +2560,8 @@ function rollBossDrops(m){
  var common=COMMON_MATS[diffId];
  drops.push({id:pickMat(common),count:2});
  drops.push({id:diffId+'_herb',count:2}); /* 보스도 난이도 약초를 남긴다 */
+ drops.push({id:diffId+'_meat',count:2});
+ drops.push({id:diffId+'_sap',count:2});
  if(Math.random()<.5+(clampStage(globalDiffStage)-1)*.02)
   drops.push({id:pickMat(common),count:1});
  return drops;
@@ -6286,7 +6294,7 @@ function upgradeHall(){
    같은 배율로 반영되고, 단계당 수치는 작게, 비용은 단계마다 오른다 */
 var FAC_KEY='majimag-maeul-buildings-v1';
 var facCorruptRaw=null; /* 깨진 건물 저장 원본 보존용 (그늘이 직접) */
-var QUEST_MATS=['easy_herb','wolf_fang','easy_ore','easy_leather','boar_meat',
+var QUEST_MATS=['easy_herb','wolf_fang','easy_ore','easy_leather','easy_meat',
  'easy_wood','bandit_pouch','easy_reinforcement_stone','easy_cloth','easy_gem'];
 var RARE_MATS={alpha_fang:1,world_tree_sap:1,frost_heart:1,fire_heart:1,
  abyss_crystal:1,azhar_claw:1,hell_ember:1,abyss_wing_fragment:1};
@@ -6373,18 +6381,29 @@ var SHOP_ITEMS={
    '체력 100%를 1초에 회복'],
   {heal:[.25,.35,.45,.55,.85,.95,1,1,1],
    sec:[10,8,7,6,4,3,3,2,1]}),
- 'restaurant':mkItems(['🍞','🍲','🍲','🍖','🍽️'],
-  ['보리빵','야채 스튜','고기 스튜','구운 고기','연회 음식'],
-  [120,260,480,850,1500],[280,600,1100,1900,3400],
-  ['허기 +40','허기 +55','허기 +70','허기 +85','허기 +100'],
-  {hunger:[40,55,70,85,100]}),
- 'tavern':mkItems(['🍺','🍺','🍷','🍷','🍷'],
-  ['보리 맥주','진한 맥주','포도주','숙성 포도주','왕실 포도주'],
-  [140,280,520,900,1600],[320,640,1200,2050,3600],
+ /* 식당 음식·주점 술도 난이도별 9종이다 (작업자: 그늘이 직접):
+    쉬움~헬3 난이도 고기·수액으로 제작한다. 옛 건물 단계 5종 재고는
+    같은 인덱스 난이도 음식·술로 이어진다 */
+ 'restaurant':mkItems('🍖',
+  ['보리빵','야채 스튜','고기 스튜','구운 고기','연회 음식',
+   '원초 연회 음식','지옥 연회 음식','심연 연회 음식','창세 연회 음식'],
+  [280,600,1100,1900,3400,4600,6400,10000,16000],
+  [280,600,1100,1900,3400,4600,6400,10000,16000],
+  ['허기 +40','허기 +55','허기 +70','허기 +85','허기 +100',
+   '허기 +100','허기 +100','허기 +100','허기 +100'],
+  {hunger:[40,55,70,85,100,100,100,100,100]}),
+ 'tavern':mkItems('🍷',
+  ['보리 맥주','진한 맥주','포도주','숙성 포도주','왕실 포도주',
+   '원초 포도주','지옥 포도주','심연 포도주','창세 포도주'],
+  [320,640,1200,2050,3600,5000,7000,11000,18000],
+  [320,640,1200,2050,3600,5000,7000,11000,18000],
   ['용기 · 전체 능력치 +2% · 10분','용기 · 전체 능력치 +3% · 12분',
    '용기 · 전체 능력치 +4% · 14분','용기 · 전체 능력치 +5% · 16분',
-   '용기 · 전체 능력치 +7% · 20분'],
-  {courage:[.02,.03,.04,.05,.07],min:[10,12,14,16,20]}),
+   '용기 · 전체 능력치 +7% · 20분','용기 · 전체 능력치 +8% · 22분',
+   '용기 · 전체 능력치 +10% · 25분','용기 · 전체 능력치 +12% · 28분',
+   '용기 · 전체 능력치 +15% · 30분'],
+  {courage:[.02,.03,.04,.05,.07,.08,.10,.12,.15],
+   min:[10,12,14,16,20,22,25,28,30]}),
  /* 난이도 장비·포션 (작업자: 그늘이 직접): 무기·방어구·장신구·포션은
     건물 단계 품목이 아니라 전체난이도 쉬움~헬3 8종이다. 재료만 있으면
     창고 재료로 제작해 창고에 쌓고, 장비는 사용자가 골라 셋팅하며
@@ -6676,7 +6695,8 @@ function carriedPotionCount(r){
    공격·방어·체력·치명타·경험치·골드 배율에 실제로 반영되고,
    바꾼 옛 장비는 창고로 돌아온다 */
 var GEAR_SHOPS=['weapon-shop','armor-shop','accessory-shop','potion-shop',
- 'resurrection-fountain','hospital']; /* 부활석·붕대도 난이도별 제작 품목 */
+ 'resurrection-fountain','hospital','restaurant','tavern'];
+ /* 부활석·붕대·음식·술도 난이도별 제작 품목 */
 var GEAR_SLOT={'weapon-shop':'weapon','armor-shop':'armor',
  'accessory-shop':'accessory'};
 var GEAR_SLOT_NAME={'weapon-shop':'무기','armor-shop':'방어구',
@@ -6786,6 +6806,10 @@ function gearRecipe(id,diff){
   return[[pre+'_gem',1],[pre+'_essence',1]]; /* 부활석: 그 난이도 보석·정수 */
  if(id==='hospital')
   return[[pre+'_herb',1],[pre+'_cloth',1]]; /* 붕대: 그 난이도 약초·천 (작업자: 그늘이 직접) */
+ if(id==='restaurant')
+  return[[pre+'_meat',1],[pre+'_herb',1]]; /* 음식: 그 난이도 고기 베이스에 약초 */
+ if(id==='tavern')
+  return[[pre+'_sap',1],[pre+'_wood',1]]; /* 술: 그 난이도 수액 베이스에 술통 목재 */
  return[[pre+'_essence',1],[pre+'_bone',1]]; /* 포션 */
 }
 /* 제작 수량은 재료가 될 때만 올릴 수 있다 (작업자: 그늘이 직접):
@@ -6907,7 +6931,7 @@ function setMaterialWant(id,val){
    빼고, 재료별 개별 설정으로만 바꾼다 */
 function materialIdsForDiff(diff){
  var key=MAT_DIFF_ID[diff]||MAT_DIFF_ID[globalDiff];
- var ids=COMMON_MATS[key].concat([key+'_herb']).concat(BOSS_MATS[key])
+ var ids=COMMON_MATS[key].concat([key+'_herb',key+'_meat',key+'_sap']).concat(BOSS_MATS[key])
   .concat(NAMED_DIFF_MAT[key]?[NAMED_DIFF_MAT[key]]:[]);
  return ids.filter(function(id,i){return ids.indexOf(id)===i});
 }
@@ -6991,6 +7015,16 @@ function applyFacilities(data){
    else if(+s.want[id]>0)
     d.material.want[id]=Math.min(9999,Math.floor(+s.want[id]));
   });
+ if(s.want&&s.want.boar_meat!==undefined&&d.material.want.easy_meat===undefined)
+  d.material.want.easy_meat=s.want.boar_meat==='inf'?'inf':
+   Math.min(9999,Math.floor(+s.want.boar_meat)||0);
+ if(!(d.material.want.easy_meat==='inf'||d.material.want.easy_meat>0))
+  delete d.material.want.easy_meat;
+ if(s.want&&s.want.ancient_sap!==undefined&&d.material.want.easy_sap===undefined)
+  d.material.want.easy_sap=s.want.ancient_sap==='inf'?'inf':
+   Math.min(9999,Math.floor(+s.want.ancient_sap)||0);
+ if(!(d.material.want.easy_sap==='inf'||d.material.want.easy_sap>0))
+  delete d.material.want.easy_sap;
  if(s.want&&s.want.herb!==undefined&&d.material.want.easy_herb===undefined)
   d.material.want.easy_herb=s.want.herb==='inf'?'inf':
    Math.min(9999,Math.floor(+s.want.herb)||0);
@@ -7209,7 +7243,8 @@ function applyFacilities(data){
   if(data.warehouse&&typeof data.warehouse==='object'&&
      data.warehouse.materials&&typeof data.warehouse.materials==='object'){
    Object.keys(data.warehouse.materials).forEach(function(mid0){
-    var mid=mid0==='herb'?'easy_herb':mid0; /* 옛 약초는 쉬움 약초로 */
+    var mid=mid0==='herb'?'easy_herb':mid0==='boar_meat'?'easy_meat':
+     mid0==='ancient_sap'?'easy_sap':mid0; /* 옛 재료는 쉬움 난이도로 */
     if(MATERIALS[mid])
      wh.materials[mid]=(wh.materials[mid]||0)+
       facNum(data.warehouse.materials[mid0],99999);
@@ -7405,10 +7440,11 @@ function canReceiveMaterial(id){
 }
 function materialSellPrice(id){
  var d=MATERIALS[id];if(!d)return 10;
- if(/_herb$/.test(id)){ /* 난이도별 약초 가격은 난이도 따라 오른다 */
+ if(/_(herb|meat|sap)$/.test(id)){ /* 난이도별 약초·고기·수액 가격은 난이도 따라 오른다 */
   var hi=['easy','normal','hard','very_hard','extreme','extreme2',
-   'hell1','hell2','hell3'].indexOf(id.replace(/_herb$/,''));
-  return Math.round(40*Math.pow(2.2,Math.max(0,hi))*(id.indexOf('extreme2_')===0?1.6:1));
+   'hell1','hell2','hell3'].indexOf(id.replace(/_(herb|meat|sap)$/,''));
+  var base=/_meat$/.test(id)?45:40;
+  return Math.round(base*Math.pow(2.2,Math.max(0,hi))*(id.indexOf('extreme2_')===0?1.6:1));
  }
  var idx=d[1];
  if(idx<64){
@@ -7423,11 +7459,14 @@ function materialSellPrice(id){
 }
 function materialDesc(id){
  var d=MATERIALS[id];if(!d)return '';
- if(/_herb$/.test(id)){
+ if(/_(herb|meat|sap)$/.test(id)){
   var ht=['쉬움','보통','어려움','매우 어려움','극한1','극한2','헬1','헬2','헬3']
    [['easy','normal','hard','very_hard','extreme','extreme2','hell1','hell2','hell3']
-    .indexOf(id.replace(/_herb$/,''))]||'쉬움';
-  return ht+' 난이도 약초 · 몬스터에게서 드랍되고 병원 붕대 재료로 써요';
+    .indexOf(id.replace(/_(herb|meat|sap)$/,''))]||'쉬움';
+  var use=/_meat$/.test(id)?'고기 · 몬스터에게서 드랍되고 식당 음식 재료로 써요'
+   :/_sap$/.test(id)?'수액 · 몬스터에게서 드랍되고 주점 술 재료로 써요'
+   :'약초 · 몬스터에게서 드랍되고 병원 붕대 재료로 써요';
+  return ht+' 난이도 '+use;
  }
  var idx=d[1];
  if(idx<64){
@@ -8452,6 +8491,9 @@ function gearStatLines(id,it,selR){
  if(id==='hospital')
   return[['회복','체력 '+pct(it.heal).slice(1)],
    ['회복 시간',it.sec+'초']];
+ if(id==='restaurant')return[['허기','+'+it.hunger]];
+ if(id==='tavern')
+  return[['용기 · 전체 능력치',pct(it.courage)],['지속 시간',it.min+'분']];
  return[['회복','체력 '+pct(it.heal).slice(1)],
   ['에너지','+'+it.energy]];
 }
@@ -8613,7 +8655,7 @@ function gearBodyHtml(id,mode){
   '</div>';
  html+='<div class="facNote">건물 Lv.'+buildingLevel(slot?'forge':id)+
   '/5 · '+(slot?'장비는 대장간에서 제작해 각 상점에 진열해요 · 제작 시 '+
-   '랜덤 능력치 1개가 붙어요':'난이도 '+(id==='resurrection-fountain'?'부활석':id==='hospital'?'붕대':'포션')+'은 건물 레벨과 무관하게 '+
+   '랜덤 능력치 1개가 붙어요':'난이도 '+(id==='resurrection-fountain'?'부활석':id==='hospital'?'붕대':id==='restaurant'?'음식':id==='tavern'?'술':'포션')+'은 건물 레벨과 무관하게 '+
    '재료만 있으면 제작해요')+
   ' · 재료는 재료상점에서 주민 재료를 골드로 사서 창고로 옮겨요</div>';
  return html;
@@ -8746,8 +8788,6 @@ function goodsRowsHtml(id){
    여러 건물이 공통으로 써도 된다 (사용자 지시) */
 var PRODUCE_MATS={
  'hospital':['@herb','@cloth','@gem'], /* 붕대: 난이도별 약초·천·보석 */
- 'restaurant':['boar_meat','@bone','@herb'], /* 음식: 고기·뼈 육수·약초 */
- 'tavern':['ancient_sap','@wood','@essence'], /* 술: 수액 발효·술통 목재·정수 */
  'inn':['@wood','@cloth','@leather'], /* 침대: 목재·천·가죽 */
  'training-ground':['@cloth','@wood','@ore'], /* 허수아비: 천·목재·광석 */
  'notice-board':['bandit_pouch','@cloth','ancient_bark'], /* 의뢰서: 산적 주머니·천·고목 껍질 */
@@ -8895,7 +8935,8 @@ function trainingBodyHtml(){
  return html;
 }
 function facilityBodyHtml(id){
- if(id==='potion-shop'||id==='resurrection-fountain'||id==='hospital')
+ if(id==='potion-shop'||id==='resurrection-fountain'||id==='hospital'||
+    id==='restaurant'||id==='tavern')
   return levelCompactHtml(id,
   '건물 레벨이 오르면 수용인원이 늘어요')+gearBodyHtml(id,'craft');
  if(GEAR_SLOT[id])return gearBodyHtml(id,'display');
@@ -9122,10 +9163,13 @@ function renderFacility(id){
  if(!b||placing||!FAC_META[id])return;
  regionCard.classList.remove('open');currentMenu=null;syncMenu();
  var meta=FAC_META[id],gear=id==='potion-shop'||id==='forge'||
-  id==='resurrection-fountain'||id==='hospital';
+  id==='resurrection-fountain'||id==='hospital'||
+  id==='restaurant'||id==='tavern';
  var title=id==='potion-shop'?'포션 제작'
   :id==='resurrection-fountain'?'부활석 제작'
   :id==='hospital'?'붕대 제작'
+  :id==='restaurant'?'음식 제작'
+  :id==='tavern'?'술 제작'
   :id==='forge'?'대장간 · 장비 제작'
   :GEAR_SLOT[id]?GEAR_SLOT_NAME[id]+' 진열'
   :'<span class="facTitleLv">Lv.'+facilityLevel(id)+'</span>'+meta[0];
@@ -17787,7 +17831,7 @@ function runAutotest(){
   currency.gold=5000000;currency.crystal=5000;
   RESIDENTS.forEach(function(r){r.energy=50});
   [['easy_herb',5],['wolf_fang',3],['easy_reinforcement_stone',12],
-   ['easy_ore',4],['easy_leather',4],['boar_meat',2]].forEach(function(m){
+   ['easy_ore',4],['easy_leather',4],['easy_meat',2]].forEach(function(m){
    addMaterialTo(RESIDENTS[0],m[0],m[1])});
   BUILDINGS.forEach(function(b){
    if(isBuilt(b[0]))return;
@@ -17834,7 +17878,7 @@ function runAutotest(){
   /* 난이도 장비 제작용 창고 재료 (작업자: 그늘이 직접) */
   fac.warehouse={materials:{easy_ore:10,easy_wood:5,easy_leather:10,
    easy_cloth:10,easy_reinforcement_stone:10,easy_gem:5,easy_essence:10,
-   easy_bone:10,easy_herb:10,normal_cloth:5,normal_ore:4,normal_wood:2,
+   easy_bone:10,easy_herb:10,easy_meat:10,easy_sap:10,normal_cloth:5,normal_ore:4,normal_wood:2,
    normal_reinforcement_stone:2}};
   gearSelDiff={};gearSelResident=null;matShopSel=null;gearCraftQty={};
   fac.arena.stage=1;fac.arena.active=null;fac.arena.nextAt=0;
@@ -17858,7 +17902,7 @@ function runAutotest(){
    maxOverflow=Math.max(maxOverflow,overflowBy[id]);
    if(GEAR_SHOPS.indexOf(id)>=0){
     /* 장비 상점은 진열 목록, 포션은 제작 창이 보인다 */
-    var gearOk=(id==='potion-shop'||id==='resurrection-fountain'||id==='hospital')
+    var gearOk=(id==='potion-shop'||id==='resurrection-fountain'||id==='hospital'||id==='restaurant'||id==='tavern')
      ?sheet.textContent.indexOf('헬3')>=0&&
       sheet.textContent.indexOf('필요한 재료 목록')>=0&&
       sheet.textContent.indexOf('제작하기')>=0
@@ -17909,7 +17953,8 @@ function runAutotest(){
   fac.goods.stock.hospital[0]=3; /* 창고 표시 확인용 재고 */
   hero0.hp=1;
   /* 식당·여관·주점: 허기·에너지·용기 구매 */
-  openCheck('restaurant','식당');
+  gearCraftQty.restaurant=5;
+  openCheck('restaurant','음식 제작');
   clickSel('[data-make-goods="restaurant:0:5"]');
   res0.hunger=20;res0.energy=90;
   var foodNeed=tripBuy();
@@ -17920,7 +17965,8 @@ function runAutotest(){
   res0.energy=20;
   var innNeed=tripBuy();
   if(!(innNeed&&innNeed.id==='inn'&&res0.energy>=60)){actions--;fails.push('F9');}
-  openCheck('tavern','주점');
+  gearCraftQty.tavern=5;
+  openCheck('tavern','술 제작');
   clickSel('[data-make-goods="tavern:0:5"]');
   res0.energy=90;
   var drinkNeed=tripBuy();
