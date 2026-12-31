@@ -6264,15 +6264,26 @@ var SHOP_ITEMS={
    '헬1 난이도 개방 후 2차 전직할 때 주민이 사서 사용',
    '헬2 난이도 개방 후 3차 전직할 때 주민이 사서 사용'],
   {expPct:[0,0,0],atk:[0,0,0],min:[0,0,0]}),
+ /* 부활석도 포션처럼 난이도별 9종이다 (작업자: 그늘이 직접):
+    쉬움~헬3 난이도 재료로 제작하고, 난이도가 높을수록 부활 속도와
+    부활 후 체력 보너스가 크다. 옛 건물 단계 5종 재고·보유는 같은
+    인덱스의 난이도 부활석으로 이어진다 */
  'resurrection-fountain':mkItems('💎',
-  ['작은 부활석','부활석','큰 부활석','성스러운 부활석','불멸의 부활석'],
-  [350,700,1350,2500,4600],[800,1650,3200,5900,10800],
+  ['작은 부활석','부활석','큰 부활석','성스러운 부활석','불멸의 부활석',
+   '원초 부활석','지옥 부활석','심연 부활석','창세 부활석'],
+  [350,700,1350,2500,4600,6200,8500,14000,23000],
+  [350,700,1350,2500,4600,6200,8500,14000,23000],
   ['지니고 다니며 부활 속도 +15% · 부활 후 체력 +4%',
    '지니고 다니며 부활 속도 +30% · 부활 후 체력 +8%',
    '지니고 다니며 부활 속도 +50% · 부활 후 체력 +13%',
    '지니고 다니며 부활 속도 +75% · 부활 후 체력 +20%',
-   '지니고 다니며 부활 속도 +110% · 부활 후 체력 +30%'],
-  {speed:[.15,.3,.5,.75,1.1],hpBonus:[.04,.08,.13,.20,.30]}),
+   '지니고 다니며 부활 속도 +110% · 부활 후 체력 +30%',
+   '지니고 다니며 부활 속도 +140% · 부활 후 체력 +38%',
+   '지니고 다니며 부활 속도 +175% · 부활 후 체력 +47%',
+   '지니고 다니며 부활 속도 +220% · 부활 후 체력 +58%',
+   '지니고 다니며 부활 속도 +280% · 부활 후 체력 +72%'],
+  {speed:[.15,.3,.5,.75,1.1,1.4,1.75,2.2,2.8],
+   hpBonus:[.04,.08,.13,.20,.30,.38,.47,.58,.72]}),
  'notice-board':mkItems('📋',
   ['쉬운 의뢰서','일반 의뢰서','어려운 의뢰서','위험한 의뢰서','전설 의뢰서'],
   [150,350,700,1300,2400],[0,0,0,0,0],
@@ -6461,11 +6472,13 @@ function carriedPotionCount(r){
    장비는 사용자가 골라 셋팅하고, 포션은 주민이 알아서 사서 챙긴다. 착용 장비는 주민별 난이도(0~7)로 저장돼
    공격·방어·체력·치명타·경험치·골드 배율에 실제로 반영되고,
    바꾼 옛 장비는 창고로 돌아온다 */
-var GEAR_SHOPS=['weapon-shop','armor-shop','accessory-shop','potion-shop'];
+var GEAR_SHOPS=['weapon-shop','armor-shop','accessory-shop','potion-shop',
+ 'resurrection-fountain']; /* 부활석도 난이도별 제작 품목 */
 var GEAR_SLOT={'weapon-shop':'weapon','armor-shop':'armor',
  'accessory-shop':'accessory'};
 var GEAR_SLOT_NAME={'weapon-shop':'무기','armor-shop':'방어구',
- 'accessory-shop':'장신구','potion-shop':'포션'};
+ 'accessory-shop':'장신구','potion-shop':'포션',
+ 'resurrection-fountain':'부활석'};
 /* 장비 개편 (작업자: 그늘이 직접): 쉬움~극한2 6난이도 × 페어 2종 =
    슬롯별 12종, 헬은 분류 없이 기본무기만 헬1·헬2·헬3 단일로 둔다.
    인덱스 = 난이도*2+페어(0 공격/방어/치명형, 1 속도/생존/유지형),
@@ -6566,6 +6579,8 @@ function gearRecipe(id,diff){
   [pre+'_reinforcement_stone',1]];
  if(id==='accessory-shop')return[[pre+'_gem',1],[pre+'_essence',1],
   [pre+'_bone',1]];
+ if(id==='resurrection-fountain')
+  return[[pre+'_gem',1],[pre+'_essence',1]]; /* 부활석: 그 난이도 보석·정수 */
  return[[pre+'_essence',1],[pre+'_bone',1]]; /* 포션 */
 }
 /* 제작 수량은 재료가 될 때만 올릴 수 있다 (작업자: 그늘이 직접):
@@ -7874,7 +7889,7 @@ var FAC_META={
  'tavern':['주점','술을 비치하면 주민이 사 마시고 용기가 올라 전체 능력치가 조금 오른다.'],
  'training-ground':['훈련장','허수아비를 비치하면 주민이 돈을 내고 훈련한다.'],
  'potion-shop':['포션상점','창고 재료로 난이도별 회복약을 제작해 창고에 쌓는다.'],
- 'resurrection-fountain':['부활의 샘','부활석을 비치하면 주민이 사서 지니고 다닌다.'],
+ 'resurrection-fountain':['부활의 샘','창고 재료로 난이도별 부활석을 제작해 쌓으면 주민이 사서 지니고 다닌다.'],
  'class-change':['전직소','전직서를 비치하면 주민이 사서 전직한다.'],
  'arena':['아레나','도전권을 비치하면 주민이 사서 웨이브 전투에 도전한다.']};
 function placedBuilding(id){
@@ -8008,6 +8023,9 @@ function gearStatLines(id,it,selR){
   lines.push(['랜덤 능력치','제작 시 1개']);
   return lines;
  }
+ if(id==='resurrection-fountain')
+  return[['부활 속도',pct(it.speed)],
+   ['부활 후 체력',pct(it.hpBonus)]];
  return[['회복','체력 '+pct(it.heal).slice(1)],
   ['에너지','+'+it.energy]];
 }
@@ -8110,7 +8128,7 @@ function gearBodyHtml(id,mode){
    return '<div class="matRow">'+matIconHtml(pair[0])+
     '<div class="grow">'+esc(matName(pair[0]))+'</div>'+
     '<span class="matCnt'+(have<need?' lack':'')+'">'+
-    have+'/'+need+'</span></div>';
+    need+'/'+have+'</span></div>'; /* 개수 표시는 생산사용/전체 */
   }).join('');
  html+='<div class="craftQty"><span class="craftQtyLabel">제작 수량 : '+
   '<b>'+qty+'개</b></span>'+
@@ -8127,14 +8145,18 @@ function gearBodyHtml(id,mode){
      보내고 셋팅하는 방식이 아니라, 보유 포션이 2개 미만이면 주민이
      알아서 포션상점에 가서 자기 골드로 산다 */
   html+='<div class="facSec"><div class="facSecTitle">주민 자율구매</div>'+
-   '<div class="facNote">포션은 주민이 알아서 사요. 보유 포션이 '+
+   '<div class="facNote">'+(id==='resurrection-fountain'
+   ?'부활석은 주민이 알아서 사요. 더 좋은 난이도 부활석이 있으면 '+
+    '부활의 샘에 가서 자기 골드로 사서 지니고, 부활할 때 1개가 '+
+    '소모돼요. 재고나 골드가 부족하면 말풍선으로 알려요.'
+   :'포션은 주민이 알아서 사요. 보유 포션이 '+
    '2개 미만이면 포션상점에 가서 자기 골드로 구매하고, 재고나 '+
    '골드가 부족하면 말풍선으로 알려요. 전투 중 체력 30% 이하에서 '+
-   '자동으로 써요.</div></div>';
+   '자동으로 써요.')+'</div></div>';
  }
  html+='<div class="facNote">건물 Lv.'+buildingLevel(slot?'forge':id)+
   '/5 · '+(slot?'장비는 대장간에서 제작해 각 상점에 진열해요 · 제작 시 '+
-   '랜덤 능력치 1개가 붙어요':'난이도 포션은 건물 레벨과 무관하게 '+
+   '랜덤 능력치 1개가 붙어요':'난이도 '+(id==='resurrection-fountain'?'부활석':'포션')+'은 건물 레벨과 무관하게 '+
    '재료만 있으면 제작해요')+
   ' · 재료는 재료상점에서 주민 재료를 골드로 사서 창고로 옮겨요</div>';
  return html;
@@ -8316,8 +8338,8 @@ function renderProduce(){
   '<button class="qtyBtn" data-produce-qty="1"'+(qty>=maxQty?' disabled':'')+'>+</button>'+
   '<button class="qtyBtn" data-produce-qty="10"'+(qty>=maxQty?' disabled':'')+'>+10</button>'+
   '</div>'+
-  '<div class="produceInfo">'+esc(matName(mat.id))+' 보유 '+
-  warehouseMatCount(mat.id)+'/필요 '+(mat.per*qty)+'개 · '+
+  '<div class="produceInfo">'+esc(matName(mat.id))+' 생산사용 '+
+  (mat.per*qty)+'/전체 '+warehouseMatCount(mat.id)+'개 · '+
   esc(it.name)+' 1회당 '+mat.per+'개 소모'+
   ((mat.yield||1)>1?' · 석영 계열 재료라 생산량 '+(mat.yield)+'배':'')+
   '<div class="produceCount">생산수량 '+(qty*(mat.yield||1))+'개'+
@@ -8330,7 +8352,7 @@ function renderProduce(){
    var have=warehouseMatCount(m.id);
    return '<button class="produceMat'+(i===produceSel.matIdx?' on':'')+
     (have<m.per*qty?' lack':'')+'" data-produce-mat="'+i+'">'+
-    matIconHtml(m.id)+'<span class="matCnt">'+have+'/'+(m.per*qty)+'</span>'+
+    matIconHtml(m.id)+'<span class="matCnt">'+(m.per*qty)+'/'+have+'</span>'+
     '<div>'+esc(matName(m.id))+
     ((m.yield||1)>1?'<br>생산 '+(m.yield)+'배':'')+'</div></button>';
   }).join('')+'</div>'+
@@ -8362,7 +8384,8 @@ function renderProduce(){
 }
 var classSelId=null;
 function facilityBodyHtml(id){
- if(id==='potion-shop')return levelCompactHtml(id,
+ if(id==='potion-shop'||id==='resurrection-fountain')
+  return levelCompactHtml(id,
   '건물 레벨이 오르면 수용인원이 늘어요')+gearBodyHtml(id,'craft');
  if(GEAR_SLOT[id])return gearBodyHtml(id,'display');
  if(facTab[id]==='users')return facUsersHtml(id)+facilityExtraHtml(id);
@@ -8584,8 +8607,10 @@ function renderFacility(id){
  var b=placedBuilding(id);
  if(!b||placing||!FAC_META[id])return;
  regionCard.classList.remove('open');currentMenu=null;syncMenu();
- var meta=FAC_META[id],gear=id==='potion-shop'||id==='forge';
+ var meta=FAC_META[id],gear=id==='potion-shop'||id==='forge'||
+  id==='resurrection-fountain';
  var title=id==='potion-shop'?'포션 제작'
+  :id==='resurrection-fountain'?'부활석 제작'
   :id==='forge'?'대장간 · 장비 제작'
   :GEAR_SLOT[id]?GEAR_SLOT_NAME[id]+' 진열'
   :'<span class="facTitleLv">Lv.'+facilityLevel(id)+'</span>'+meta[0];
@@ -16497,7 +16522,7 @@ function runAutotest(){
    maxOverflow=Math.max(maxOverflow,overflowBy[id]);
    if(GEAR_SHOPS.indexOf(id)>=0){
     /* 장비 상점은 진열 목록, 포션은 제작 창이 보인다 */
-    var gearOk=id==='potion-shop'
+    var gearOk=(id==='potion-shop'||id==='resurrection-fountain')
      ?sheet.textContent.indexOf('헬3')>=0&&
       sheet.textContent.indexOf('필요한 재료 목록')>=0&&
       sheet.textContent.indexOf('제작하기')>=0
@@ -16660,7 +16685,7 @@ function runAutotest(){
   var trainNeed=tripBuy();
   if(!(trainNeed&&trainNeed.id==='training-ground'&&
    goodsBuff(res0,'trainTier','trainUntil'))){actions--;fails.push('F17');}
-  openCheck('resurrection-fountain','부활의 샘');
+  openCheck('resurrection-fountain','부활석 제작');
   clickSel('[data-make-goods="resurrection-fountain:0:1"]');
   var reviveNeed=tripBuy();
   if(!(reviveNeed&&reviveNeed.id==='resurrection-fountain'&&
