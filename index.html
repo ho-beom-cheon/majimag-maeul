@@ -4509,14 +4509,11 @@ function drawSkillFxCell(img,frame,sc){
   -112*sc,-132*sc,224*sc,192*sc,false,true);
 }
 function drawHeroBody(h){
- /* 모션별 원본 방향 (작업자: 그늘이 직접): 270모습 idle·walk·hit·death
-    시트는 기준 원본과 같은 SW(왼쪽 전방, 무기 든 손이 화면 왼쪽)이라
-    native=-1, attack·skill·ultimate 시트는 오른쪽으로 베고 쏘는
-    SE라 native=1이다. 한 값으로 통일하면 걷는 방향과 바라보는
-    방향이 어긋나 거꾸로 걷는 것처럼 보인다 */
- var shown=h.shownMotion;
- var native=((shown==='idle'||shown==='walk'||shown==='hit'||
-   shown==='death')&&!h.cast&&!h.advFx)?-1:1;
+ /* 시트별 원본 방향 (작업자: 그늘이 직접): 270모습은 기본 방향이
+    모습·모션마다 다르다. 대부분 오른쪽(SE) 전방이지만 왼쪽(SW)
+    전방인 시트도 있어, 한 값으로 통일하면 그 주민만 거꾸로 걷는다.
+    HERO_FACE_LEFT에 왼쪽 전방 시트만 적어 두고 시트 키로 판정한다 */
+ var native=heroNativeFace(h);
  var flip=h.face*native,tsc=h.tagScale;
  var sc=h.scale*(h.buffs&&h.buffs.giant&&h.buffs.giant.left>0?1.35:1);
  drawGroundShadow(h.x,h.y-5*tsc,52*tsc,11*tsc,h.opacity); /* 그림자는 발 위치 기준 */
@@ -4863,6 +4860,7 @@ function orbSprite(kind){
  else if(kind==='fire'){cols=['#fff3c4','#ffb347','#e85d1f','rgba(232,93,31,.8)'];r=12}
  else if(kind==='venom'){cols=['#f2ffd8','#b8e986','#4d9b2f','rgba(96,180,60,.8)'];r=10}
  else if(kind==='magic'){cols=['#ffe3e3','#ff9d9d','#d92b3a','rgba(217,43,58,.8)'];r=10}
+ else if(kind==='cleric'){cols=['#ffffff','#fff3c4','#f2c94c','rgba(242,201,76,.85)'];r=10} /* 성직자 성스러운 빛 구체 */
  else{cols=['#fff','#e3c8ff','#a55eea','rgba(165,94,234,.75)'];r=9.5;
   stops=[[0,'#fff'],[.26,'#e3c8ff'],[.58,'#a55eea'],[1,'#6c2bd9']]}
  var c=document.createElement('canvas');c.width=c.height=128;
@@ -10569,22 +10567,66 @@ var SOUL_FRAME_MS=50;   /* 혼 12프레임 × 50ms = 600ms 루프 */
    쓰고, dt에 실제 배율(표시 1배속=1.3·2배속=2.3)이 이미 들어 있어
    배속은 걷기와 마찬가지로 한 번만 적용된다 */
 var SOUL_SPEED=KNIGHT_WALK_SPEED;
-/* 배치된 주민 전원 6명: 270모습 idle·walk 시트 원본이 SW(왼쪽 전방)라 faceNative=-1 공통.
-   h.face=지금 바라봐야 할 방향(1 오른쪽·-1 왼쪽)이라 오른쪽으로 갈 때는
+/* 배치된 주민 전원 6명: 시트 원본 방향은 모습·모션마다 달라
+   HERO_FACE_LEFT 표로 판정한다(기본 오른쪽 전방).
+   h.face=지금 바라봐야 할 방향(1 오른쪽·-1 왼쪽)이고, 그릴 때
    발 앵커(64,108) 기준으로 좌우 반전만 한다. 셀 128x128·8열 격자 공통이라
    createHeroes가 일괄로 넣는다. tagScale=이름표·그림자·충돌 배율(기존 크기 유지,
    성직자만 100/120). ranged=원거리 직업(사거리에서 멈춰 쏘고 투사체가 닿을 때 피해) */
 var HERO_JOBS=[
- {job:'knight',residentId:'leon',faceNative:-1,x:3968,y:2528} /* (34,27): 광장 옆 빈 칸 */,
- {job:'berserker',residentId:'kar',faceNative:-1,x:3584,y:2400},
- {job:'rogue',residentId:'noa',faceNative:-1,x:4224,y:2080},
- {job:'cleric',residentId:'lua',faceNative:-1,x:4544,y:2368,tagScale:CLERIC_TAG_SCALE},
- {job:'mage',residentId:'serin',faceNative:-1,x:3776,y:2240,ranged:true},
- {job:'archer',residentId:'mira',faceNative:-1,x:4224,y:2144,ranged:true}
+ {job:'knight',residentId:'leon',faceNative:1,x:3968,y:2528} /* (34,27): 광장 옆 빈 칸 */,
+ {job:'berserker',residentId:'kar',faceNative:1,x:3584,y:2400},
+ {job:'rogue',residentId:'noa',faceNative:1,x:4224,y:2080},
+ {job:'cleric',residentId:'lua',faceNative:1,x:4544,y:2368,tagScale:CLERIC_TAG_SCALE,ranged:true},
+ {job:'mage',residentId:'serin',faceNative:1,x:3776,y:2240,ranged:true},
+ {job:'archer',residentId:'mira',faceNative:1,x:4224,y:2144,ranged:true}
 ];
 HERO_JOBS.forEach(function(j){var pt=mapPt([j.x,j.y]);j.x=pt[0];j.y=pt[1]});
 var HERO_CFG={};
 HERO_JOBS.forEach(function(j){HERO_CFG[j.job]=j});
+/* 원거리 판정 (작업자: 그늘이 직접): 궁수·마법사는 전 단계 원거리,
+   성직자는 기본형과 사제 계열만 원거리다. 수도사 계열(수도사·무술가·
+   퇴마사와 그 3차)은 근접이라 제외한다. 전직하면 refreshHeroAppearance가
+   h.ranged를 다시 계산한다 */
+var CLERIC_RANGED_IDS={priest:1,healer:1,blesser:1,'mother-of-life':1,
+ 'miracle-hands':1,'light-apostle':1,'battle-beacon':1};
+function heroRangedFor(h){
+ if(!h)return false;
+ if(h.job==='archer'||h.job==='mage')return true;
+ if(h.job!=='cleric')return false;
+ var b=h.resident?currentClassDef(h.resident):null;
+ return !b||!!CLERIC_RANGED_IDS[b.id];
+}
+/* 왼쪽(SW) 전방 시트 목록 (작업자: 그늘이 직접): 270모습 시트를
+   직업군별로 직접 대조해 왼쪽을 바라보는 시트만 적었다. 목록에
+   없으면 오른쪽(SE) 전방이다. hit·death는 walk와 같은 방향으로 본다.
+   키는 '<직업id>-v<변형>' */
+var HERO_FACE_LEFT={
+ walk:{'archer-v1':1,'sniper-v1':1,'ranger-v1':1,'crossbowman-v1':1,
+  'forest-guardian-v1':1,'beast-tamer-v1':1,'nature-avatar-v1':1},
+ idle:{'archer-v1':1,'sniper-v1':1,'ranger-v1':1,'crossbowman-v1':1,
+  'forest-guardian-v1':1,'beast-tamer-v1':1,'nature-avatar-v1':1},
+ attack:{'ranger-v1':1,'farsight-v1':1,'farsight-v2':1,'farsight-v3':1,
+  'one-shot-v1':1,'one-shot-v2':1,'armor-piercer-v1':1,
+  'elder-heart-v1':1,'beast-friend-v2':1,
+  'mother-of-life-v1':1,'miracle-hands-v2':1},
+ skill:{'marksman-v1':1,'forest-guardian-v2':1,'beast-tamer-v1':1,
+  'martial-artist-v3':1},
+ ultimate:{'elder-heart-v1':1,'beast-friend-v2':1}
+};
+function heroNativeFace(h){
+ var key=null,motion=null;
+ if(h.advFx&&h.advFx.key){key=h.advFx.key}
+ else if(h.cast&&h.cast.branch&&(h.resident.stage||0)<2){
+  key=h.cast.branch+'-v'+((h.resident.variant)||1)+'-skill';
+ }else key=h.shownKey;
+ if(!key)return 1;
+ motion=key.slice(key.lastIndexOf('-')+1);
+ var base=key.slice(0,key.length-motion.length-1);
+ if(motion==='hit'||motion==='death')motion='walk';
+ var table=HERO_FACE_LEFT[motion];
+ return table&&table[base]?-1:1;
+}
 /* 원거리 사거리(isoDist 단위): 이 안쪽이면 멈춰 쏘고, 너무 붙으면 거리부터 벌린다 */
 var RANGED_RANGE=360,RANGED_MIN=170,RANGED_STAND=300;
 /* 대열 오프셋: 인원수 기준 가운데를 0으로 잡아 입구·샘 앞에서 겹치지 않게 퍼진다 */
@@ -10616,8 +10658,8 @@ var HERO_GRID_COLS=8;
    8열 행 우선으로 기본형과 규격이 같아 표시 크기 108px·발 위치·
    이름표·체력바가 그대로다. idle 32/2400ms·walk 24/840ms·
    attack 16/700ms·hit 10/380ms·death 20/1300ms 시간표(HERO_FRAMES)도
-   팩 규격과 같다. 기본 방향 SW, SE 이동은 현재 셀만 flipX
-   (faceNative=-1 공통, attack·skill 시트만 SE라 drawHeroBody에서 모션별 적용), 수직 이동은 이전 방향 유지, 배속은 dt에
+   팩 규격과 같다. 원본 방향은 시트마다 달라 HERO_FACE_LEFT 표로
+   판정하고 현재 셀만 flipX, 수직 이동은 이전 방향 유지, 배속은 dt에
    한 번만 들어간다 — 전부 기존 주민 모션 규칙 그대로다 */
 var ADVANCE_SHEET_IDS={}; /* 1차 12+2차 24+3차 48 전직 직업 시트 */
 Object.keys(ADV_CLASS_DEFS).forEach(function(id){ADVANCE_SHEET_IDS[id]=1});
@@ -10728,6 +10770,7 @@ function setHeroMotion(h,name){
    갈래 시트로 바꾸고 프레임·타격 상태는 건드리지 않는다 */
 function refreshHeroAppearance(h){
  if(!h)return;
+ h.ranged=heroRangedFor(h); /* 전직 계열에 따라 원거리 여부 갱신 */
  var name=h.shownMotion||'idle';
  if(h.state==='skill')name='attack';
  else if(['idle','walk','attack','hit','death'].indexOf(h.state)>=0)
@@ -11811,6 +11854,7 @@ function makeHero(res,idx){
    teleportT:0,teleportStage:'out',teleportDest:null,
    shownMotion:null,shownKey:null,shownFrames:1,pendingMotion:null,pendingKey:null,sheetImg:null,
    ready:false};
+  h.ranged=heroRangedFor(h); /* 성직자 기본·사제 계열 원거리, 수도사 계열 근접 */
   if(res.variant){
    h.x=h.tx=h.stuckAnchorX=FOUNTAIN.reviveX+76;
    h.y=h.ty=h.stuckAnchorY=FOUNTAIN.reviveY;
@@ -15253,7 +15297,7 @@ function heroStrike(h){
  if(h.target&&h.target.state!=='death'&&h.target.state!=='respawn')
   heroDealDamage(h,h.target,heroDamage(h));
 }
-/* ---------- 원거리 투사체 (궁수 화살 · 마법사 보라 마법 구체) ---------- */
+/* ---------- 원거리 투사체 (궁수 화살 · 마법사 보라 구체 · 성직자 빛 구체) ---------- */
 var projectiles=[];
 function spawnProjectile(h){
  var m=h.target;
