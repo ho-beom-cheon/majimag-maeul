@@ -2731,7 +2731,7 @@ var BUILDINGS=[['village-hall','마을회관'],['material-shop','재료상점'],
    크기를 두 단계(약 1.32배) 키웠다. 출입문이 캐릭터 67px와 자연스럽게
    맞는 크기다. 마을회관은 팩에 없어 기존 외형 유지, 크기만 같이 키웠다.
    단일 시점 에셋이라 방향은 좌우 반전으로 구분한다 */
-var BUILDING_W={'village-hall':310,'inn':310,'arena':338,'training-ground':329,
+var BUILDING_W={'village-hall':310,'inn':310,'arena':338,'training-ground':284,
  'restaurant':293,'forge':293,'tavern':293,'class-change':293,
  'resurrection-fountain':257,'material-shop':284,'hospital':284,
  'weapon-shop':284,'armor-shop':284,'accessory-shop':267,'potion-shop':267,
@@ -2741,7 +2741,7 @@ var BUILDING_W={'village-hall':310,'inn':310,'arena':338,'training-ground':329,
    r축(북서-남동)이라 회전하면 halfR/halfC가 서로 교환된다. 두 기둥이
    실제로 차지하는 만큼 긴 축 0.46칸·짧은 축 0.18칸으로 잡는다.
    다른 건물은 정사각형이라 방향과 무관하다 (작업자: 그늘이 직접) */
-var BUILDING_BASE_RATIO={'arena':.86,'training-ground':.81,
+var BUILDING_BASE_RATIO={'arena':.86,'training-ground':.78,
  'resurrection-fountain':.77};
 function buildingFoot(id,dir){
  var w=BUILDING_W[id]||180,footW=w*(BUILDING_BASE_RATIO[id]||.62),
@@ -2932,7 +2932,7 @@ var TRAITS={
   ['blessed','축복받은','아군 전체 능력치 +3%'],
   ['holy','성스러운','언데드·악마 계열에게 피해 +20%'],
   ['patient','인내심','에너지·허기 감소 속도 -20%'],
-  ['savior','구원자','아군 부활 속도 +30%'],
+  ['savior','구원자','아군 부활 후 체력 +15%'],
   ['martyr','순교자','체력 30% 이하일 때 회복량 +40%']]};
 function traitDefOf(r){
  var list=TRAITS[r&&r.job]||[];
@@ -4798,9 +4798,9 @@ function drawSoul(h){
  var st=heroSheetState['knight-soul']||loadHeroSheet('knight-soul');
  if(!st||!st.img.complete||!st.img.naturalWidth)return;
  /* 혼 그림은 셀 안에서 18x28px뿐이라 주민 배율 그대로면 너무 작아
-    안 보인다 (작업자: 그늘이 직접, 사용자 지시). 2.4배로 키워
-    주민 키의 2/3쯤 되는 혼으로 보이게 한다 */
- var sc=h.scale*2.4,frame=Math.floor(h.soulT/50)%12; /* 혼: 6열 12프레임, 600ms 루프 */
+    안 보인다 (작업자: 그늘이 직접, 사용자 지시). 1.5배로 키워
+    주민 키의 약 60% 크기로, 캐릭터를 가리지 않게 보이게 한다 */
+ var sc=h.scale*1.5,frame=Math.floor(h.soulT/50)%12; /* 혼: 6열 12프레임, 600ms 루프 */
  gtx.save();
  gtx.globalAlpha=h.soulT<200?h.soulT/200:1;
  /* 셀 128x128, 혼 그림은 셀 안 y~42~70이라 그 아래끝을 soulY에 맞춘다.
@@ -6438,25 +6438,24 @@ var SHOP_ITEMS={
    '헬2 난이도 개방 후 3차 전직할 때 주민이 사서 사용'],
   {expPct:[0,0,0],atk:[0,0,0],min:[0,0,0]}),
  /* 부활석도 포션처럼 난이도별 9종이다 (작업자: 그늘이 직접):
-    쉬움~헬3 난이도 재료로 제작하고, 난이도가 높을수록 부활 속도와
-    부활 후 체력 보너스가 크다. 옛 건물 단계 5종 재고·보유는 같은
+    쉬움~헬3 난이도 재료로 제작하고, 난이도가 높을수록
+    부활 후 체력 보너스만 크다. 부활 속도는 없다. 옛 건물 단계 5종 재고·보유는 같은
     인덱스의 난이도 부활석으로 이어진다 */
  'resurrection-fountain':mkItems('💎',
   ['작은 부활석','부활석','큰 부활석','성스러운 부활석','불멸의 부활석',
    '원초 부활석','지옥 부활석','심연 부활석','창세 부활석'],
   [350,700,1350,2500,4600,6200,8500,14000,23000],
   [350,700,1350,2500,4600,6200,8500,14000,23000],
-  ['지니고 다니며 부활 속도 +15% · 부활 후 체력 +4%',
-   '지니고 다니며 부활 속도 +30% · 부활 후 체력 +8%',
-   '지니고 다니며 부활 속도 +50% · 부활 후 체력 +13%',
-   '지니고 다니며 부활 속도 +75% · 부활 후 체력 +20%',
-   '지니고 다니며 부활 속도 +110% · 부활 후 체력 +30%',
-   '지니고 다니며 부활 속도 +140% · 부활 후 체력 +38%',
-   '지니고 다니며 부활 속도 +175% · 부활 후 체력 +47%',
-   '지니고 다니며 부활 속도 +220% · 부활 후 체력 +58%',
-   '지니고 다니며 부활 속도 +280% · 부활 후 체력 +72%'],
-  {speed:[.15,.3,.5,.75,1.1,1.4,1.75,2.2,2.8],
-   hpBonus:[.04,.08,.13,.20,.30,.38,.47,.58,.72]}),
+  ['지니고 다니며 부활 후 체력 +4%',
+   '지니고 다니며 부활 후 체력 +8%',
+   '지니고 다니며 부활 후 체력 +13%',
+   '지니고 다니며 부활 후 체력 +20%',
+   '지니고 다니며 부활 후 체력 +30%',
+   '지니고 다니며 부활 후 체력 +38%',
+   '지니고 다니며 부활 후 체력 +47%',
+   '지니고 다니며 부활 후 체력 +58%',
+   '지니고 다니며 부활 후 체력 +72%'],
+  {hpBonus:[.04,.08,.13,.20,.30,.38,.47,.58,.72]}),
  'notice-board':mkItems('📋',
   ['쉬운 의뢰서','일반 의뢰서','어려운 의뢰서','위험한 의뢰서','전설 의뢰서'],
   [150,350,700,1300,2400],[0,0,0,0,0],
@@ -7298,7 +7297,8 @@ function facMoveMult(h){
 function facRegenMult(r){return 1} /* 여관은 에너지만 올린다 */
 function reviveHpBonus(h){
  if(!h||!h.reviveHpUntil||h.reviveHpUntil<=Date.now())return 1;
- return 1+tierBonus('resurrection-fountain',h.reviveStoneTier,'hpBonus');
+ return 1+tierBonus('resurrection-fountain',h.reviveStoneTier,'hpBonus')+
+  (partyTrait('savior')?.15:0);
 }
 /* 부활에 쓸 부활석 단계: 지닌 것 우선, 없으면 샘 재고 최고 단계, 둘 다 없으면 -1 */
 function reviveStoneTierFor(h){
@@ -7308,12 +7308,6 @@ function reviveStoneTierFor(h){
  var stock=fac.goods.stock['resurrection-fountain'];
  for(var t=stock.length-1;t>=0;t--)if(stock[t]>0)return t;
  return -1;
-}
-function reviveSpeedMult(h){
- if(!h)return 1;
- var g=residentGoods(h.resident);
- return (1+tierBonus('resurrection-fountain',g.revive,'speed'))*
-  (partyTrait('savior')?1.30:1);
 }
 function buffLeftText(until){
  var sec=Math.max(0,Math.ceil((until-Date.now())/1000));
@@ -7871,7 +7865,8 @@ function sendResidentToTraining(r){
  if(!h||!heroAlive(h)){toast('지금은 보낼 수 없어요');return false}
  if(!residentDiffBlocked(r)){toast(r.name+' · 사냥제한 상태가 아니에요');return false}
  if(!placedBuilding('training-ground')){toast('훈련장이 없어요');return false}
- h.gearWait=null;
+ if(r.lv>=LEVEL_MAX){toast(r.name+' · 이미 Lv.100이라 환생/전직하면 돼요');return false}
+ h.gearWait=null;h.manualTraining=1; /* 마을 배치 주민도 버튼으로 보내면 실제로 훈련한다 */
  if(h.phase!=='village'){
   h.pendingTraining=1;
   if(h.phase==='fight'||h.phase==='travel')heroStartReturn(h);
@@ -7882,7 +7877,8 @@ function sendResidentToTraining(r){
  var ok=heroGoShop(h,{id:'training-ground',tier:-1,training:true,
   request:currency.gold<TRAIN_GOLD[diffEntryIdx()]});
  if(ok){heroSay(h,'훈련장!');toast(r.name+' · 훈련장으로 가요')}
- else toast(r.name+' · 지금은 갈 수 없어요');
+ else{h.pendingTraining=1;h.pendingTrainingAt=Date.now()+3000;
+  toast(r.name+' · 훈련장으로 가는 길을 다시 찾을게요');return true}
  return ok;
 }
 function gearWaitAffordable(h){
@@ -8449,8 +8445,7 @@ function gearStatLines(id,it,selR){
   return lines;
  }
  if(id==='resurrection-fountain')
-  return[['부활 속도',pct(it.speed)],
-   ['부활 후 체력',pct(it.hpBonus)]];
+  return[['부활 후 체력',pct(it.hpBonus)]];
  if(id==='hospital')
   return[['회복','체력 '+pct(it.heal).slice(1)],
    ['회복 시간',it.sec+'초']];
@@ -11837,7 +11832,7 @@ function drawHero(h){}
    취소하고 낸 골드를 돌려준다 */
 function completeTraining(h){
  var r=h.resident;
- r.lv=LEVEL_MAX;r.exp=0;r.trainUntil=0;
+ r.lv=LEVEL_MAX;r.exp=0;r.trainUntil=0;h.manualTraining=null;
  clearShopTrip(h);h.shopNotice=null;
  h.state='idle';h.idleLeft=900;setHeroMotion(h,'idle');
  heroFx(h,'Lv.100!','#ffd968',null,true);
@@ -11929,7 +11924,7 @@ function stepHero(h,dtMs){
   var trip=h.shopTrip;
   if(trip.training){
    var tr=h.resident,tIdx=diffEntryIdx(),tCost=TRAIN_GOLD[tIdx];
-   if(!residentNeedsTraining(tr)&&!(tr.trainUntil>Date.now())){
+   if(!residentNeedsTraining(tr)&&!h.manualTraining&&!(tr.trainUntil>Date.now())){
     clearShopTrip(h);h.shopNotice=null;
     h.state='idle';h.idleLeft=900;setHeroMotion(h,'idle');
    }else if(tr.trainUntil>Date.now()){
@@ -11941,7 +11936,7 @@ function stepHero(h,dtMs){
     if(currency.gold>=tCost){
      currency.gold-=tCost;
      tr.trainUntil=Date.now()+TRAIN_MIN[tIdx]*60000;
-     tr.trainDiff=tIdx;fac.training.trains++;
+     tr.trainDiff=tIdx;h.manualTraining=null;fac.training.trains++;
      trip.request=0;trip.using=1;h.shopNotice=null;
      h.state='idle';h.idleLeft=900;setHeroMotion(h,'idle');
      heroFx(h,'훈련 시작 -'+fmt(tCost),'#ffeec4',null,true);
@@ -12032,7 +12027,8 @@ function stepHero(h,dtMs){
   h.pendingMaterialSell=null;
   sendResidentToMaterialShop(h.resident);
  }
- if(h.phase==='village'&&h.pendingTraining&&!h.shopTrip&&!h.gearWait){
+ if(h.phase==='village'&&h.pendingTraining&&!h.shopTrip&&!h.gearWait&&
+    Date.now()>=(h.pendingTrainingAt||0)){
   h.pendingTraining=null;
   sendResidentToTraining(h.resident);
  }
@@ -12280,7 +12276,7 @@ function stepHero(h,dtMs){
   h.soulT+=dtMs;h.phaseT+=dtMs;
   h.opacity=Math.max(0,1-h.phaseT/500); /* 몸은 사라지고 혼만 남는다 */
   if(h.soulStage==='rise'){
-   h.soulY-=SOUL_SPEED*reviveSpeedMult(h)*dtMs/1000; /* 부활 속도 강화 반영 */
+   h.soulY-=SOUL_SPEED*dtMs/1000;
    if(h.phaseT>=900)h.soulStage='fly';
   }else if(h.soulStage==='fly'){
    var fx=FOUNTAIN.reviveX+heroOff(h)*1.06,fy=FOUNTAIN.reviveY-70;
@@ -12313,7 +12309,7 @@ function stepHero(h,dtMs){
     fx=h.soulPath[h.soulWp][0];fy=h.soulPath[h.soulWp][1]-70;
    }
    var fdx=fx-h.soulX,fdy=fy-h.soulY,fd=Math.hypot(fdx,fdy);
-   var fstep=SOUL_SPEED*reviveSpeedMult(h)*dtMs/1000; /* 혼 속도=걷는 속도+부활 속도 강화 */
+   var fstep=SOUL_SPEED*dtMs/1000; /* 혼 속도=걷는 속도 */
    var soulArrived=fd<=Math.max(fstep,8)&&
     (!h.soulPath||h.soulWp>=h.soulPath.length-1);
    if(soulArrived){
@@ -12333,7 +12329,7 @@ function stepHero(h,dtMs){
     FOUNTAIN.flash={x:h.soulX,y:FOUNTAIN.reviveY-74,until:performance.now()+600};
    }
   }else if(h.soulStage==='flash'){
-   if(h.phaseT>=600/reviveSpeedMult(h)){
+   if(h.phaseT>=600){
     var stoneTier=reviveStoneTierFor(h);
     if(stoneTier<0){
      FOUNTAIN.flash=null;h.soulStage='wait';h.phaseT=0;
@@ -12356,7 +12352,7 @@ function stepHero(h,dtMs){
   }
  }else if(h.state==='revive'){
   h.phaseT+=dtMs;
-  var reviveMs=500/reviveSpeedMult(h);
+  var reviveMs=500;
   h.opacity=Math.min(1,h.phaseT/reviveMs);
   advanceHeroFrames(h,dtMs);
   if(h.phaseT>=reviveMs){
