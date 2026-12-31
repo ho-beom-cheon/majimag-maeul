@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <!-- 배포할 때 version.txt와 이 game-build 값을 같은 새 값으로 함께 바꾼다 -->
-<meta name="game-build" content="20261231-2132-tavern-no-wait">
+<meta name="game-build" content="20270101-0640-sfx">
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2b2014">
@@ -2776,7 +2776,7 @@ var BUILDINGS=[['village-hall','마을회관'],['material-shop','재료상점'],
    단일 시점 에셋이라 방향은 좌우 반전으로 구분한다 */
 var BUILDING_W={'village-hall':310,'inn':310,'arena':338,'training-ground':284,
  'restaurant':293,'forge':293,'tavern':293,'class-change':293,
- 'resurrection-fountain':257,'material-shop':284,'hospital':284,
+ 'resurrection-fountain':220 /* 샘 축소: 주민이 걸리지 않게 (그늘이 직접) */,'material-shop':284,'hospital':284,
  'weapon-shop':284,'armor-shop':284,'accessory-shop':267,'potion-shop':267,
  'notice-board':203};
 /* dir: 0 se · 1 sw · 2 nw · 3 ne. 게시판은 가로로 긴 판이라 footprint가
@@ -3559,12 +3559,14 @@ function gainExp(r,amount){
  if(r.lv>=LEVEL_MAX){
   r.exp=0;
   if(leveled){
+   playSfx('levelup');
    heroFx(r.hero,'Lv.100!','#ffd968',null,true);
    if(r.hero)spawnBurst(r.hero.x,r.hero.y-130,'#ffd968',26);
    showNotice(r.name+' Lv.100 달성! 주민 정보창 환생 탭에서 환생할 수 있어요',6000);
    toast(r.name+' Lv.100 달성 · 환생 가능');
   }
  }else if(leveled){
+  playSfx('levelup');
   heroFx(r.hero,'Lv.UP!','#ffd968',null,true);
   if(r.hero)spawnBurst(r.hero.x,r.hero.y-130,'#ffd968',18);
  }
@@ -3947,6 +3949,70 @@ var DPR_CAP_FULL=dprCap;
 var GFX_MODES=['low','normal','high'];
 var GFX_LABEL={low:'최저',normal:'보통',high:'고품질'};
 var gfxMode='normal';
+/* 효과음 (작업자: 그늘이 직접): 파일 없이 WebAudio로 합성한다.
+   큰 순간만 — 클릭·건설·레벨업·부활·레이드 소환. 공격마다는
+   넣지 않는다(시끄러움). 첫 사용자 입력 때 오디오를 열고,
+   설정에서 끌 수 있으며 저장된다 */
+var sfxOn=true,sfxCtx=null,sfxLast={};
+function sfxEnsure(){
+ if(!sfxOn)return null;
+ try{
+  if(!sfxCtx)sfxCtx=new (window.AudioContext||window.webkitAudioContext)();
+  if(sfxCtx.state==='suspended')sfxCtx.resume();
+  return sfxCtx;
+ }catch(e){return null}
+}
+function sfxTone(freq,delay,dur,type,vol,slideTo){
+ var ctx=sfxCtx;if(!ctx)return;
+ var t=ctx.currentTime+delay;
+ var o=ctx.createOscillator(),g=ctx.createGain();
+ o.type=type||'sine';o.frequency.setValueAtTime(freq,t);
+ if(slideTo)o.frequency.exponentialRampToValueAtTime(slideTo,t+dur);
+ g.gain.setValueAtTime(0.0001,t);
+ g.gain.exponentialRampToValueAtTime(vol||.08,t+.012);
+ g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+ o.connect(g);g.connect(ctx.destination);
+ o.start(t);o.stop(t+dur+.05);
+}
+function sfxNoise(delay,dur,vol,filterFreq){
+ var ctx=sfxCtx;if(!ctx)return;
+ var t=ctx.currentTime+delay;
+ var len=Math.max(1,Math.floor(ctx.sampleRate*dur));
+ var buf=ctx.createBuffer(1,len,ctx.sampleRate);
+ var d=buf.getChannelData(0);
+ for(var i=0;i<len;i++)d[i]=(Math.random()*2-1)*(1-i/len);
+ var src=ctx.createBufferSource();src.buffer=buf;
+ var f=ctx.createBiquadFilter();f.type='lowpass';
+ f.frequency.value=filterFreq||800;
+ var g=ctx.createGain();g.gain.value=vol||.12;
+ src.connect(f);f.connect(g);g.connect(ctx.destination);
+ src.start(t);
+}
+function playSfx(name){
+ if(!sfxOn)return;
+ var now=Date.now(),gap=name==='click'?70:name==='levelup'?350:120;
+ if(sfxLast[name]&&now-sfxLast[name]<gap)return;
+ sfxLast[name]=now;
+ if(!sfxEnsure())return;
+ if(name==='click'){sfxTone(660,0,.06,'triangle',.035,520)}
+ else if(name==='build'){
+  sfxNoise(0,.16,.14,500);sfxTone(196,.02,.22,'triangle',.10,147);
+  sfxTone(392,.10,.18,'triangle',.07)}
+ else if(name==='levelup'){
+  sfxTone(523,0,.14,'triangle',.07);sfxTone(659,.09,.14,'triangle',.07);
+  sfxTone(784,.18,.26,'triangle',.09)}
+ else if(name==='revive'){
+  sfxTone(392,0,.5,'sine',.07,784);sfxTone(587,.12,.5,'sine',.05,1175);
+  sfxTone(1047,.3,.45,'sine',.05)}
+ else if(name==='raid'){
+  sfxNoise(0,.5,.10,300);sfxTone(98,0,.7,'sawtooth',.07,65);
+  sfxTone(147,.08,.6,'sawtooth',.05,98);sfxTone(196,.35,.5,'triangle',.08)}
+}
+/* 버튼 클릭음: 버튼을 누를 때만, 아주 작게 */
+document.addEventListener('click',function(e){
+ if(e.target&&e.target.closest&&e.target.closest('button')&&
+    !e.target.closest('button').disabled)playSfx('click');
+},true);
 function gfxLow(){return gfxMode==='low'}
 function gfxHigh(){return gfxMode==='high'}
 function setGraphicsMode(mode,skipSave){
@@ -6152,6 +6218,7 @@ function tryPlace(p){
  var doneName=placing.name;placing=null;updatePlaceBar();
  if(typeof saveGame==='function')saveGame(); /* 건물 배치 저장 */
  spawnBurst(p[0],p[1]-150,'#8ceb96',22); /* 건물 완성 성공 순간 */
+ playSfx('build');
  toast(doneName+' 배치 완료');
 }
 function undoDecor(){var last=placedDecor.pop();if(!last)return;
@@ -6673,6 +6740,7 @@ function upgradeBuilding(id){
  updateHud();saveFacilities();
  var bp=placed.filter(function(p){return p.id===id})[0];
  if(bp)spawnBurst(bp.x,bp.y-160,'#ffd968',20);
+ playSfx('build');
  var meta=FAC_META[id],it=itemDef(id,lv);
  toast((meta?meta[0]:id)+' Lv.'+(lv+1)+
   (GEAR_SHOPS.indexOf(id)>=0||id==='material-shop'?''
@@ -10969,6 +11037,11 @@ function renderSettings(){
   '<button class="closeBtn" id="sheetClose" aria-label="닫기">✕</button></div>'+
   '<div class="gfxTitle">그래픽</div>'+
   '<div class="gfxRow">'+gfxBtns+'</div>'+
+  '<div class="gfxTitle" style="margin-top:16px">효과음</div>'+
+  '<div class="gfxRow">'+
+  '<button class="gfxBtn'+(sfxOn?' on':'')+'" data-sfx="on" aria-pressed="'+sfxOn+'">켜기<small>클릭·건설·레벨업·부활·레이드 소환</small></button>'+
+  '<button class="gfxBtn'+(!sfxOn?' on':'')+'" data-sfx="off" aria-pressed="'+(!sfxOn)+'">끄기<small>소리 없이 플레이</small></button>'+
+  '</div>'+
   '<p class="gfxDesc">최저는 해상도를 떨어뜨리지 않고 그림자·글로우·비네트·파티클만 줄여 가볍게 합니다. 보통·고품질은 해상도와 효과를 그대로 유지합니다. 테두리선·이름표·체력바는 어느 모드에서나 그대로 보입니다.</p>'+
   '<p class="hint" style="margin-top:12px">지도를 끌어서 이동하고, 두 손가락이나 마우스 휠로 확대합니다. 지역이나 팻말을 누르면 정보가 열립니다. 해자는 다리로만 건널 수 있고, 주민은 다리(숲·혹한·용암·레이드)와 이동 패드(마계·깊은숲)를 따라 오가며 싸웁니다. 상단 난이도 버튼에서 전체 난이도(쉬움~헬3)와 내부 1~10단계를 고릅니다. 사냥터 권장 레벨은 숲 Lv.1~30 · 깊은숲 Lv.31~45 · 혹한 Lv.46~70 · 용암 Lv.71~90 · 마계 Lv.91~100이고, 난이도·단계가 오르면 몬스터 체력·공격·보상 배율이 오릅니다. 몬스터는 전 난이도·전 지역에 있습니다. 사냥터 입구 동상은 그 사냥터의 몬스터 수만 쉬움·보통·어려움 순으로 조절합니다. 레이드 보스는 하단 레이드 메뉴에서 직접 소환했을 때만 등장하고, 처치하면 다시 소환하기 전까지 나타나지 않습니다. 건물은 Lv.1~5까지(전직소는 극한2부터 건설할 수 있고 Lv.3까지, 1·2·3차 전직서만) 올릴 수 있고, 레벨이 오를 때마다 새 품목이 해금됩니다. 품목을 제작해 비치하면 주민이 건물로 와서 골드를 내고 사서 씁니다. 무기·방어구·장신구는 쉬움~극한2 난이도마다 페어 2종씩 대장간에서 제작하고, 헬은 기본무기만 헬1·헬2·헬3로 제작합니다. 제작 시 랜덤 능력치 1개가 붙고 각 상점에 진열됩니다. 주민을 클릭해 상점으로 보내면 주민이 상점 앞에서 대기하며 말풍선을 띄우고, 말풍선을 눌러 진열 목록에서 필요한 장비를 골라 셋팅하면 주민 골드로 구매해 착용합니다. 포션은 전체난이도 쉬움~헬3별로 만들 수 있습니다. 포션은 주민이 챙겼다가 전투 중 체력이 낮을 때 자동으로 씁니다. 진행 상태는 자동 저장돼 새로고침해도 이어집니다.</p>'+
   '<div class="gfxTitle" style="margin-top:16px">세이브 보호</div>'+
@@ -10986,6 +11059,14 @@ function renderSettings(){
    setGraphicsMode(b.dataset.gfx); /* 즉시 적용 + 저장 */
    renderSettings();
    toast('그래픽 '+GFX_LABEL[gfxMode]+'로 바꿨어요');
+  }});
+ sheet.querySelectorAll('[data-sfx]').forEach(function(b){
+  b.onclick=function(){
+   sfxOn=b.dataset.sfx==='on';
+   if(sfxOn)playSfx('click');
+   if(typeof saveGame==='function')saveGame();
+   renderSettings();
+   toast('효과음 '+(sfxOn?'켰어요':'껐어요'));
   }});
  $('#saveExport').onclick=exportSave;
  $('#saveImport').onclick=function(){$('#saveImportFile').click()};
@@ -12687,7 +12768,7 @@ function stepHero(h,dtMs){
     else fac.goods.stock['resurrection-fountain'][stoneTier]--;
     h.reviveHpUntil=Date.now()+180000;
     fac.fountain.revives++;saveFacilities(false);
-    h.state='revive';h.phaseT=0;setHeroMotion(h,'idle');
+    h.state='revive';h.phaseT=0;setHeroMotion(h,'idle');playSfx('revive');
     }
    }
   }
@@ -14627,6 +14708,7 @@ function summonRaidBoss(){
  var boss=makeBoss(def);
  monsters.push(boss);
  raidCleared=false;
+ playSfx('raid');
  heroes.forEach(function(h){raidPriorityStep(h)});
  if(typeof saveGame==='function')saveGame();
  toast(def.name+' 소환! 10분 안에 처치해야 합니다 · 전 주민이 레이드로 이동합니다');
@@ -15055,6 +15137,7 @@ function snapshotGame(minimal){
   rosterVersion:1,rebirthFixV1:true,summonTickets:summonTickets,tripleUnlocked:tripleUnlocked,
   speed:GAME_SPEED===SPEED_TRIPLE?'triple':GAME_SPEED===SPEED_FAST?'fast':'normal',
   graphics:gfxMode, /* 그래픽 최저/보통/고품질 (그늘이 직접) */
+  sfx:sfxOn, /* 효과음 켜기/끄기 (그늘이 직접) */
   cam:minimal?null:{x:Math.round(cam.x),y:Math.round(cam.y),s:cam.s,up:1},
   heroes:heroState,
   /* 레이드 보스는 저장하지 않는다 (작업자: 그늘이 직접): 새로고침·
@@ -15219,6 +15302,7 @@ function applySaveData(data){
  /* 그래픽 설정 복원: 없거나 모르는 값이면 기본 보통 */
  if(GFX_MODES.indexOf(data.graphics)>=0)
   setGraphicsMode(data.graphics,true);
+ if(typeof data.sfx==='boolean')sfxOn=data.sfx;
  if(data.cam&&isFinite(data.cam.x)&&isFinite(data.cam.y)&&isFinite(data.cam.s)){
   var camPt=migPt(+data.cam.x,+data.cam.y);
   cam.x=camPt[0];cam.y=camPt[1];
