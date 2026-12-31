@@ -393,10 +393,14 @@ select{min-height:44px;border-radius:10px;border:2px solid #c9a86f;background:#3
  to{opacity:1;transform:scale(1.25) rotate(35deg)}}
 .panelList{display:grid;gap:7px}
 .enhanceList{gap:5px}
-.enhanceList .panelItem{padding:5px 9px;gap:8px}
-.enhanceList .panelItem .t1{font-size:14px;white-space:nowrap}
-.enhanceList .panelItem .t2{margin-top:0;font-size:12px;white-space:nowrap}
-.enhanceList .actBtn{min-height:40px;padding:0 13px}
+/* 강화 창 모바일 수정 (작업자: 그늘이 직접): 글자가 nowrap이라 오른쪽으로
+   잘리고 버튼이 창 밖으로 나가던 것을, 설명은 접히고 버튼은 아래 줄에
+   나란히 들어가게 바꿨다 */
+.enhanceList .panelItem{padding:7px 9px;gap:6px;flex-wrap:wrap}
+.enhanceList .panelItem .grow{flex:1 1 100%}
+.enhanceList .panelItem .t1{font-size:14px;white-space:normal;word-break:keep-all;line-height:1.35}
+.enhanceList .panelItem .t2{margin-top:1px;font-size:12px;white-space:normal;word-break:keep-all;line-height:1.4}
+.enhanceList .actBtn{flex:1 1 0;min-width:0;min-height:40px;padding:0 6px;font-size:13px}
 .panelItem{display:flex;align-items:center;gap:10px;border:2px solid rgba(196,164,112,.55);border-radius:10px;
  background:#2e2115;padding:9px 11px}
 .panelItem .grow{flex:1;min-width:0}
@@ -438,8 +442,8 @@ select{min-height:44px;border-radius:10px;border:2px solid #c9a86f;background:#3
 .invCurrency .t1{font-size:12.5px;white-space:nowrap}
 .stageFlow{display:flex;align-items:stretch;gap:6px}
 .stageFlow .stage{flex:1;min-width:0;border:2px solid rgba(196,164,112,.5);border-radius:10px;background:#2e2115;
- padding:11px 2px;text-align:center;font-size:12px;font-weight:900;color:#d9c49c;word-break:keep-all}
-.stageFlow .stage small{display:block;font-size:11.5px;margin-top:3px;color:#b39d72}
+ padding:11px 2px;text-align:center;font-size:12px;font-weight:900;color:#d9c49c;word-break:keep-all;line-height:1.35}
+.stageFlow .stage small{display:block;font-size:11.5px;margin-top:3px;color:#b39d72;word-break:keep-all;line-height:1.35}
 .stageFlow .stage.on{border-color:#ffd968;background:#4a351c;color:#ffeec4}
 .stageFlow .arrow{align-self:center;color:#c4a470;font-weight:900}
 .skinCard{text-align:center;padding:14px 8px 11px;overflow:hidden}
@@ -451,8 +455,8 @@ select{min-height:44px;border-radius:10px;border:2px solid #c9a86f;background:#3
  background:#2e2115;color:#d9c49c;padding:7px 4px 6px;text-align:center;font-weight:900;cursor:pointer}
 .branchCard img{height:72px;width:auto;max-width:100%;object-fit:contain;display:block;
  margin:0 auto 3px;filter:drop-shadow(0 5px 5px rgba(0,0,0,.35))}
-.branchCard .bn{font-size:15px;color:#fff3d6}
-.branchCard .bs{display:block;font-size:11px;color:#b39d72;margin-top:1px}
+.branchCard .bn{font-size:15px;color:#fff3d6;word-break:keep-all}
+.branchCard .bs{display:block;font-size:11px;color:#b39d72;margin-top:1px;word-break:keep-all;line-height:1.4}
 .branchCard.on{border-color:#ffd968;background:#4a351c;color:#ffeec4}
 .branchCard:disabled{opacity:.55;cursor:default}
 .branchCard.on:disabled{opacity:1}
@@ -468,6 +472,16 @@ select{min-height:44px;border-radius:10px;border:2px solid #c9a86f;background:#3
 /* 좁은 화면: 카드 비율을 줄여 기본 정보 2열이 넘치지 않게 */
 @media(max-width:640px){
  .charWrap{grid-template-columns:33% minmax(0,1fr);gap:8px}
+ /* 전직 창 모바일 수정 (작업자: 그늘이 직접): 단계 4개를 한 줄에 넣으면
+    칸이 좁아 글자가 한 자씩 세로로 깨졌다. 2x2로 접고 화살표는 뺀다.
+    왼쪽 주민 카드는 오른쪽 내용을 스크롤해도 따라오게 고정한다 */
+ .stageFlow{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+ .stageFlow .arrow{display:none}
+ .stageFlow .stage{padding:8px 4px;font-size:13px}
+ .charCard{position:sticky;top:118px}
+ .charPanel .hint{word-break:keep-all}
+ .skillRow .t1{white-space:normal;overflow:visible;text-overflow:clip;word-break:keep-all;line-height:1.35}
+ .skillRow .t2{word-break:keep-all}
  .charPanel{padding:12px 10px 13px}
  .charCard{padding:12px 7px 10px}
  /* 좁은 카드에서 Lv·직업·등급 줄과 상태 줄이 카드 밖으로 넘치지 않게:
@@ -3980,12 +3994,14 @@ function drawBuildingSprite(src,w,x,y,alpha){
   c.width=Math.round((w+pad*2)*bs);c.height=Math.round((w+pad*2)*bs);
   var b=c.getContext('2d');b.scale(bs,bs);
   b.imageSmoothingEnabled=false; /* 픽셀랩 도트 nearest 유지 */
-  paintGroundShadow(b,pad+w/2,pad+w*.9094,w*.8,w*.17,.8,mode==='low');
-  /* 리마스터링: 햇빛 방향(왼쪽 위)에 맞춰 그림자를 오른쪽 아래로
-     더 길고 따뜻하게 굽는다 */
-  b.shadowColor='rgba(24,18,10,.40)';b.shadowBlur=14;
-  b.shadowOffsetX=7;b.shadowOffsetY=10;
-  b.drawImage(sp.img,pad,pad,w,w);
+  /* 건물 접지 (작업자: 그늘이 직접): 그림자 중심이 건물 바닥(.8594w)보다
+     한참 아래(.9094w)에 있고 드롭섀도 오프셋도 커서 건물이 땅에서
+     떠 보였다. 그림자를 바닥 바로 아래에 붙이고 짙게 하며, 건물도
+     살짝 내려 앉힌다 */
+  paintGroundShadow(b,pad+w/2,pad+w*.845,w*.88,w*.19,.95,mode==='low');
+  b.shadowColor='rgba(24,18,10,.34)';b.shadowBlur=7;
+  b.shadowOffsetX=3;b.shadowOffsetY=3;
+  b.drawImage(sp.img,pad,pad+w*.018,w,w);
   sp.bakedByMode[mode]=c;sp.pad=pad;
  }
  if(alpha!==undefined)gtx.globalAlpha=alpha;
