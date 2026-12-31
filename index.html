@@ -5305,14 +5305,13 @@ function flyTo(x,y,s){
 function villageScale(){return Math.max(VW/3300,(VH-76)/3800)*1.5}
 function fitScale(){return Math.min(VW/(MAP_BOUNDS.r-MAP_BOUNDS.l),
  (VH-76)/(MAP_BOUNDS.b-MAP_BOUNDS.t))*.98}
-/* 카메라 축소 한계 (작업자: 그늘이 직접): 마을 전체와 사냥터 여러
-   곳이 한 번에 보이지 않게 기본 마을 줌의 1/1.15까지만 축소한다.
-   축소 끝에서도 마을 일부와 인접 사냥터 하나 정도만 보이는 범위라
-   한 화면에 그리는 양이 줄어 버벅임도 준다. 확대 한계(.92)와 기본
-   줌(villageScale)은 그대로다. 저장된 카메라가 이보다 더 축소돼
-   있으면 applyCam이 한계 안으로 맞추고, '넓게' 버튼도 이 한계까지만
-   간다. 아주 큰 화면에서도 확대·축소 여지가 남게 .75로 캡한다 */
-function minCamScale(){return Math.min(.75,villageScale()/1.15)}
+/* 카메라 축소 한계 (작업자: 그늘이 직접): 기본 마을 줌의 1/1.15까지였던
+   축소를 한 단계(휠 한 칸 1.14배) 더 풀어 1/1.31까지 축소할 수 있다
+   (사용자 지시). 확대 한계(.92)와 기본 줌(villageScale)은 그대로다.
+   저장된 카메라가 이보다 더 축소돼 있으면 applyCam이 한계 안으로
+   맞추고, '넓게' 버튼도 이 한계까지 간다. 아주 큰 화면 캡도 같은
+   한 단계만큼 내려 .66으로 둔다 */
+function minCamScale(){return Math.min(.66,villageScale()/1.31)}
 function toWorld(cx,cy){return[cam.x+(cx-VW/2)/cam.s,cam.y+(cy-viewH/2)/cam.s]}
 
 setInterval(function(){currency.crystal+=1;updateHud()},26000);
@@ -9396,14 +9395,15 @@ function assignShortStatus(r){
  return '배회 중';
 }
 function assignChipHtml(r){
- var st=assignShortStatus(r),h=r.hero;
+ var h=r.hero;
  var dead=!!(h&&!heroAlive(h));
+ /* 이름 아래는 뭐하는중이 아니라 레벨만 보여준다 (사용자 지시) */
  return '<button type="button" class="assignChip'+(dead?' deadChip':'')+
   '" data-rid="'+r.id+'" aria-pressed="false" aria-label="'+esc(r.name)+
-  ' 배치 옮기기" style="--rc:'+RARITY_STYLE[r.rarity].rc+'">'+
+  ' Lv.'+r.lv+' 배치 옮기기" style="--rc:'+RARITY_STYLE[r.rarity].rc+'">'+
   '<span class="thumb"><img'+residentSpriteClass(r)+' src="'+residentSprite(r)+'" alt="" draggable="false"></span>'+
   '<span class="who"><span class="nm">'+esc(r.name)+'</span>'+
-  '<span class="st'+statusClass(st)+'">'+st+'</span></span></button>';
+  '<span class="st">Lv.'+r.lv+'</span></span></button>';
 }
 function assignBoardHtml(){
  return '<div class="assignBoard" id="assignBoard">'+
@@ -10444,10 +10444,8 @@ function refreshAssignBoard(){
    var emptyEl=dest?dest.querySelector('.assignEmpty'):null;
    if(dest)dest.insertBefore(chip,emptyEl||null);
   }
-  var cst=assignShortStatus(cr),stEl=chip.querySelector('.st');
-  setText(stEl,cst);
-  var scls='st'+statusClass(cst);
-  if(stEl&&stEl.className!==scls)stEl.className=scls;
+  var stEl=chip.querySelector('.st');
+  setText(stEl,'Lv.'+cr.lv); /* 레벨만 실시간으로 따라간다 */
   chip.classList.toggle('deadChip',!!(cr.hero&&!heroAlive(cr.hero)));
  });
  board.querySelectorAll('.assignZone').forEach(function(z){
@@ -14042,12 +14040,15 @@ function stepMonsters(dtMs){
    쉬움 브락 dispH 200px(주민의 약 1.85배), 보통 근위대장 dispH 240px
    (날개 포함, 주민의 약 2.2배). 몸체·ground·front 이펙트는 같은
    scale(=dispH/bodyH)로 함께 커져 발 앵커가 어긋나지 않는다.
+   보스 전원 Lv.100 (사용자 지시): 체력은 같은 난이도 Lv.100 일반몹의
+   약 8배, 공격은 약 1.4배로 일반몹보다 확실히 강하다. 옛 수치는
+   공격이 Lv.100 일반몹보다 약했다. 골드·경험치 보상도 함께 올렸다.
    radius=주민이 서는 충돌/피격 판정 반경(아이소 거리, 브락 118·
    근위대장 138), footDrop=발 앵커 아래로 몸체가 더 내려오는 원본 px
    (체력바 위치 보정용). 공격·특수·궁극기 범위·피해·쿨타임은 무변경 */
 var BOSS_DEFS={
  brak:{id:'brak',file:'easy-brak',name:'봉인 파수꾼 브락',diff:'쉬움',
-  lv:30,maxHp:14000,dmg:.11,gold:2500,exp:3500,dispH:124,bodyH:118,radius:73,footDrop:2,speed:38,
+  lv:100,maxHp:25000,dmg:.21,gold:6000,exp:9000,dispH:124,bodyH:118,radius:73,footDrop:2,speed:38,
   actions:{
    idle:{frames:32,ms:2400,loop:true},
    walk:{frames:24,ms:1120,loop:true},
@@ -14071,7 +14072,7 @@ var BOSS_DEFS={
    ultimate:{frames:48,ms:2400,impactMs:1400,impactFrame:28,mult:3,fx:true,
     cd:22000,skillName:'봉인 붕괴',shape:{type:'circle',range:4.8*128}}}},
  captain:{id:'captain',file:'normal-captain',name:'타락한 근위대장',diff:'보통',
-  lv:40,maxHp:30000,dmg:.18,gold:5000,exp:7000,dispH:149,bodyH:172,radius:86,footDrop:11,speed:44,
+  lv:100,maxHp:50000,dmg:.37,gold:12000,exp:18000,dispH:149,bodyH:172,radius:86,footDrop:11,speed:44,
   actions:{
    idle:{frames:32,ms:2400,loop:true},
    walk:{frames:24,ms:840,loop:true},
@@ -14095,13 +14096,13 @@ var BOSS_DEFS={
    fx/ground 시트는 없다. artFace=원본이 왼쪽을 향해 반전이 필요한 보스,
    line=직선기 그림만 왼쪽으로 뻗는 보스. dash는 돌진 기술인 보스만 */
 var HARDPLUS_BOSSES=[
- {"id":"commander","file":"hard-commander","name":"무너진 기사단장","diff":"어려움","lv":50,"maxHp":52000,"dmg":0.26,"gold":8500,"exp":12000,"dispH":160,"radius":93,"speed":42,"skills":["몰락의 반월참","부서진 맹세의 방패 돌진","폐왕령: 피의 묘표"],"dash":true,"sheets":{"idle":{"x":18,"y":48,"w":282,"h":244,"cols":4,"ax":160,"ay":292},"walk":{"x":39,"y":48,"w":242,"h":244,"cols":4,"ax":160,"ay":292,"frames":8},"attack":{"x":0,"y":52,"w":320,"h":266,"cols":4,"ax":160,"ay":292},"hit":{"x":39,"y":16,"w":254,"h":276,"cols":4,"ax":160,"ay":292},"death":{"x":33,"y":47,"w":252,"h":254,"cols":4,"ax":160,"ay":292},"special1":{"x":0,"y":0,"w":320,"h":320,"cols":4,"ax":160,"ay":292},"special2":{"x":2,"y":0,"w":318,"h":320,"cols":4,"ax":160,"ay":292},"ultimate":{"x":0,"y":0,"w":320,"h":320,"cols":4,"ax":160,"ay":292}}},
- {"id":"king","file":"veryhard-king","name":"심연에 물든 왕","diff":"매우 어려움","lv":60,"maxHp":88000,"dmg":0.36,"gold":14000,"exp":20000,"dispH":170,"radius":99,"speed":43,"skills":["심연 교차 참격","타락한 왕의 관통","심연 왕좌의 붕괴"],"dash":true,"sheets":{"idle":{"x":18,"y":52,"w":282,"h":240,"cols":4,"ax":160,"ay":292},"walk":{"x":60,"y":52,"w":198,"h":240,"cols":4,"ax":160,"ay":292,"frames":8},"attack":{"x":0,"y":42,"w":318,"h":276,"cols":4,"ax":160,"ay":292},"hit":{"x":40,"y":16,"w":252,"h":276,"cols":4,"ax":160,"ay":292},"death":{"x":34,"y":44,"w":252,"h":256,"cols":4,"ax":160,"ay":292},"special1":{"x":0,"y":0,"w":320,"h":320,"cols":4,"ax":160,"ay":292},"special2":{"x":0,"y":0,"w":318,"h":320,"cols":4,"ax":160,"ay":292},"ultimate":{"x":0,"y":0,"w":320,"h":320,"cols":4,"ax":160,"ay":292}},"line":-1},
- {"id":"dragon","file":"extreme-dragon","name":"심연 고룡","diff":"극한1","lv":70,"maxHp":150000,"dmg":0.48,"gold":23000,"exp":33000,"dispH":185,"radius":107,"speed":44,"skills":["고룡의 삼중 조흔","심연 숨결","종언의 날개 강림"],"dash":false,"sheets":{"idle":{"x":18,"y":41,"w":282,"h":252,"cols":4,"ax":160,"ay":292},"walk":{"x":36,"y":46,"w":248,"h":258,"cols":4,"ax":160,"ay":292,"frames":8},"attack":{"x":0,"y":44,"w":318,"h":274,"cols":4,"ax":160,"ay":292},"hit":{"x":0,"y":6,"w":294,"h":286,"cols":4,"ax":160,"ay":292},"death":{"x":26,"y":44,"w":268,"h":256,"cols":4,"ax":160,"ay":292},"special1":{"x":0,"y":0,"w":320,"h":320,"cols":4,"ax":160,"ay":292},"special2":{"x":0,"y":0,"w":312,"h":320,"cols":4,"ax":160,"ay":292},"ultimate":{"x":0,"y":0,"w":320,"h":320,"cols":4,"ax":160,"ay":292}},"artFace":-1},
- {"id": "azhar", "file": "extreme2-azhar", "name": "태초 고룡 아자르", "diff": "극한2", "lv": 75, "maxHp": 195000, "dmg": 0.55, "gold": 29000, "exp": 42000, "dispH": 192, "radius": 111, "speed": 45, "skills": ["아자르의 삼중 조흔", "태초 숨결", "종언의 날개 강림"], "dash": false, "sheets": {"idle": {"x": 39, "y": 51, "w": 242, "h": 241, "cols": 4, "ax": 160, "ay": 292}, "walk": {"x": 31, "y": 52, "w": 257, "h": 253, "cols": 4, "ax": 160, "ay": 292, "frames": 8}, "attack": {"x": 33, "y": 51, "w": 268, "h": 264, "cols": 4, "ax": 160, "ay": 292}, "hit": {"x": 39, "y": 52, "w": 246, "h": 240, "cols": 4, "ax": 160, "ay": 292}, "death": {"x": 31, "y": 52, "w": 250, "h": 250, "cols": 4, "ax": 160, "ay": 292}, "special1": {"x": 35, "y": 46, "w": 263, "h": 257, "cols": 4, "ax": 160, "ay": 292}, "special2": {"x": 50, "y": 48, "w": 259, "h": 254, "cols": 4, "ax": 160, "ay": 292}, "ultimate": {"x": 27, "y": 44, "w": 274, "h": 271, "cols": 4, "ax": 160, "ay": 292}}},
- {"id":"lord","file":"hell1-lord","name":"지옥 군주","diff":"헬1","lv":80,"maxHp":250000,"dmg":0.62,"gold":37000,"exp":54000,"dispH":180,"radius":104,"speed":46,"skills":["업화의 대선참","용암검 직선 관통","지옥문 개방"],"dash":true,"sheets":{"idle":{"x":18,"y":49,"w":282,"h":244,"cols":4,"ax":160,"ay":292},"walk":{"x":44,"y":48,"w":232,"h":252,"cols":4,"ax":160,"ay":292,"frames":16},"attack":{"x":0,"y":40,"w":320,"h":278,"cols":4,"ax":160,"ay":292},"hit":{"x":40,"y":6,"w":252,"h":286,"cols":4,"ax":160,"ay":292},"death":{"x":16,"y":43,"w":286,"h":258,"cols":4,"ax":160,"ay":292},"special1":{"x":0,"y":0,"w":320,"h":320,"cols":4,"ax":160,"ay":292},"special2":{"x":2,"y":0,"w":318,"h":320,"cols":4,"ax":160,"ay":292},"ultimate":{"x":0,"y":0,"w":320,"h":320,"cols":4,"ax":160,"ay":292}}},
- {"id":"overlord","file":"hell2-overlord","name":"심연 대군주","diff":"헬2","lv":90,"maxHp":420000,"dmg":0.8,"gold":60000,"exp":88000,"dispH":190,"radius":110,"speed":46,"skills":["대군주의 처단 반월","심연 균열선","여섯 어둠의 심판"],"dash":false,"sheets":{"idle":{"x":18,"y":49,"w":282,"h":244,"cols":4,"ax":160,"ay":292},"walk":{"x":46,"y":47,"w":228,"h":254,"cols":4,"ax":160,"ay":292,"frames":16},"attack":{"x":0,"y":32,"w":320,"h":286,"cols":4,"ax":160,"ay":292},"hit":{"x":39,"y":6,"w":254,"h":286,"cols":4,"ax":160,"ay":292},"death":{"x":26,"y":49,"w":268,"h":252,"cols":4,"ax":160,"ay":292},"special1":{"x":0,"y":0,"w":320,"h":320,"cols":4,"ax":160,"ay":292},"special2":{"x":2,"y":42,"w":318,"h":278,"cols":4,"ax":160,"ay":292},"ultimate":{"x":0,"y":0,"w":320,"h":320,"cols":4,"ax":160,"ay":292}}},
- {"id":"ruler","file":"hell3-ruler","name":"종말의 지배자","diff":"헬3","lv":100,"maxHp":700000,"dmg":1.05,"gold":96000,"exp":140000,"dispH":200,"radius":116,"speed":48,"skills":["종말의 금환 선무","흑구 투척: 소멸선","만물의 종언"],"dash":false,"sheets":{"idle":{"x":18,"y":39,"w":282,"h":254,"cols":4,"ax":160,"ay":292},"walk":{"x":76,"y":45,"w":170,"h":248,"cols":4,"ax":160,"ay":292,"frames":8},"attack":{"x":0,"y":40,"w":318,"h":278,"cols":4,"ax":160,"ay":292},"hit":{"x":40,"y":16,"w":252,"h":276,"cols":4,"ax":160,"ay":292},"death":{"x":16,"y":50,"w":286,"h":252,"cols":4,"ax":160,"ay":292},"special1":{"x":0,"y":0,"w":320,"h":320,"cols":4,"ax":160,"ay":292},"special2":{"x":0,"y":0,"w":292,"h":320,"cols":4,"ax":160,"ay":292},"ultimate":{"x":0,"y":0,"w":320,"h":320,"cols":4,"ax":160,"ay":292}},"line":-1}];
+ {"id":"commander","file":"hard-commander","name":"무너진 기사단장","diff":"어려움","lv":100,"maxHp":96000,"dmg":0.56,"gold":20000,"exp":30000,"dispH":160,"radius":93,"speed":42,"skills":["몰락의 반월참","부서진 맹세의 방패 돌진","폐왕령: 피의 묘표"],"dash":true,"sheets":{"idle":{"x":18,"y":48,"w":282,"h":244,"cols":4,"ax":160,"ay":292},"walk":{"x":39,"y":48,"w":242,"h":244,"cols":4,"ax":160,"ay":292,"frames":8},"attack":{"x":0,"y":52,"w":320,"h":266,"cols":4,"ax":160,"ay":292},"hit":{"x":39,"y":16,"w":254,"h":276,"cols":4,"ax":160,"ay":292},"death":{"x":33,"y":47,"w":252,"h":254,"cols":4,"ax":160,"ay":292},"special1":{"x":0,"y":0,"w":320,"h":320,"cols":4,"ax":160,"ay":292},"special2":{"x":2,"y":0,"w":318,"h":320,"cols":4,"ax":160,"ay":292},"ultimate":{"x":0,"y":0,"w":320,"h":320,"cols":4,"ax":160,"ay":292}}},
+ {"id":"king","file":"veryhard-king","name":"심연에 물든 왕","diff":"매우 어려움","lv":100,"maxHp":177000,"dmg":0.8,"gold":34000,"exp":50000,"dispH":170,"radius":99,"speed":43,"skills":["심연 교차 참격","타락한 왕의 관통","심연 왕좌의 붕괴"],"dash":true,"sheets":{"idle":{"x":18,"y":52,"w":282,"h":240,"cols":4,"ax":160,"ay":292},"walk":{"x":60,"y":52,"w":198,"h":240,"cols":4,"ax":160,"ay":292,"frames":8},"attack":{"x":0,"y":42,"w":318,"h":276,"cols":4,"ax":160,"ay":292},"hit":{"x":40,"y":16,"w":252,"h":276,"cols":4,"ax":160,"ay":292},"death":{"x":34,"y":44,"w":252,"h":256,"cols":4,"ax":160,"ay":292},"special1":{"x":0,"y":0,"w":320,"h":320,"cols":4,"ax":160,"ay":292},"special2":{"x":0,"y":0,"w":318,"h":320,"cols":4,"ax":160,"ay":292},"ultimate":{"x":0,"y":0,"w":320,"h":320,"cols":4,"ax":160,"ay":292}},"line":-1},
+ {"id":"dragon","file":"extreme-dragon","name":"심연 고룡","diff":"극한1","lv":100,"maxHp":315000,"dmg":1.07,"gold":55000,"exp":80000,"dispH":185,"radius":107,"speed":44,"skills":["고룡의 삼중 조흔","심연 숨결","종언의 날개 강림"],"dash":false,"sheets":{"idle":{"x":18,"y":41,"w":282,"h":252,"cols":4,"ax":160,"ay":292},"walk":{"x":36,"y":46,"w":248,"h":258,"cols":4,"ax":160,"ay":292,"frames":8},"attack":{"x":0,"y":44,"w":318,"h":274,"cols":4,"ax":160,"ay":292},"hit":{"x":0,"y":6,"w":294,"h":286,"cols":4,"ax":160,"ay":292},"death":{"x":26,"y":44,"w":268,"h":256,"cols":4,"ax":160,"ay":292},"special1":{"x":0,"y":0,"w":320,"h":320,"cols":4,"ax":160,"ay":292},"special2":{"x":0,"y":0,"w":312,"h":320,"cols":4,"ax":160,"ay":292},"ultimate":{"x":0,"y":0,"w":320,"h":320,"cols":4,"ax":160,"ay":292}},"artFace":-1},
+ {"id": "azhar", "file": "extreme2-azhar", "name": "태초 고룡 아자르", "diff": "극한2", "lv": 100, "maxHp": 530000, "dmg": 1.36, "gold": 80000, "exp": 115000, "dispH": 192, "radius": 111, "speed": 45, "skills": ["아자르의 삼중 조흔", "태초 숨결", "종언의 날개 강림"], "dash": false, "sheets": {"idle": {"x": 39, "y": 51, "w": 242, "h": 241, "cols": 4, "ax": 160, "ay": 292}, "walk": {"x": 31, "y": 52, "w": 257, "h": 253, "cols": 4, "ax": 160, "ay": 292, "frames": 8}, "attack": {"x": 33, "y": 51, "w": 268, "h": 264, "cols": 4, "ax": 160, "ay": 292}, "hit": {"x": 39, "y": 52, "w": 246, "h": 240, "cols": 4, "ax": 160, "ay": 292}, "death": {"x": 31, "y": 52, "w": 250, "h": 250, "cols": 4, "ax": 160, "ay": 292}, "special1": {"x": 35, "y": 46, "w": 263, "h": 257, "cols": 4, "ax": 160, "ay": 292}, "special2": {"x": 50, "y": 48, "w": 259, "h": 254, "cols": 4, "ax": 160, "ay": 292}, "ultimate": {"x": 27, "y": 44, "w": 274, "h": 271, "cols": 4, "ax": 160, "ay": 292}}},
+ {"id":"lord","file":"hell1-lord","name":"지옥 군주","diff":"헬1","lv":100,"maxHp":757000,"dmg":1.5,"gold":100000,"exp":145000,"dispH":180,"radius":104,"speed":46,"skills":["업화의 대선참","용암검 직선 관통","지옥문 개방"],"dash":true,"sheets":{"idle":{"x":18,"y":49,"w":282,"h":244,"cols":4,"ax":160,"ay":292},"walk":{"x":44,"y":48,"w":232,"h":252,"cols":4,"ax":160,"ay":292,"frames":16},"attack":{"x":0,"y":40,"w":320,"h":278,"cols":4,"ax":160,"ay":292},"hit":{"x":40,"y":6,"w":252,"h":286,"cols":4,"ax":160,"ay":292},"death":{"x":16,"y":43,"w":286,"h":258,"cols":4,"ax":160,"ay":292},"special1":{"x":0,"y":0,"w":320,"h":320,"cols":4,"ax":160,"ay":292},"special2":{"x":2,"y":0,"w":318,"h":320,"cols":4,"ax":160,"ay":292},"ultimate":{"x":0,"y":0,"w":320,"h":320,"cols":4,"ax":160,"ay":292}}},
+ {"id":"overlord","file":"hell2-overlord","name":"심연 대군주","diff":"헬2","lv":100,"maxHp":984000,"dmg":1.65,"gold":150000,"exp":220000,"dispH":190,"radius":110,"speed":46,"skills":["대군주의 처단 반월","심연 균열선","여섯 어둠의 심판"],"dash":false,"sheets":{"idle":{"x":18,"y":49,"w":282,"h":244,"cols":4,"ax":160,"ay":292},"walk":{"x":46,"y":47,"w":228,"h":254,"cols":4,"ax":160,"ay":292,"frames":16},"attack":{"x":0,"y":32,"w":320,"h":286,"cols":4,"ax":160,"ay":292},"hit":{"x":39,"y":6,"w":254,"h":286,"cols":4,"ax":160,"ay":292},"death":{"x":26,"y":49,"w":268,"h":252,"cols":4,"ax":160,"ay":292},"special1":{"x":0,"y":0,"w":320,"h":320,"cols":4,"ax":160,"ay":292},"special2":{"x":2,"y":42,"w":318,"h":278,"cols":4,"ax":160,"ay":292},"ultimate":{"x":0,"y":0,"w":320,"h":320,"cols":4,"ax":160,"ay":292}}},
+ {"id":"ruler","file":"hell3-ruler","name":"종말의 지배자","diff":"헬3","lv":100,"maxHp":1260000,"dmg":1.81,"gold":220000,"exp":320000,"dispH":200,"radius":116,"speed":48,"skills":["종말의 금환 선무","흑구 투척: 소멸선","만물의 종언"],"dash":false,"sheets":{"idle":{"x":18,"y":39,"w":282,"h":254,"cols":4,"ax":160,"ay":292},"walk":{"x":76,"y":45,"w":170,"h":248,"cols":4,"ax":160,"ay":292,"frames":8},"attack":{"x":0,"y":40,"w":318,"h":278,"cols":4,"ax":160,"ay":292},"hit":{"x":40,"y":16,"w":252,"h":276,"cols":4,"ax":160,"ay":292},"death":{"x":16,"y":50,"w":286,"h":252,"cols":4,"ax":160,"ay":292},"special1":{"x":0,"y":0,"w":320,"h":320,"cols":4,"ax":160,"ay":292},"special2":{"x":0,"y":0,"w":292,"h":320,"cols":4,"ax":160,"ay":292},"ultimate":{"x":0,"y":0,"w":320,"h":320,"cols":4,"ax":160,"ay":292}},"line":-1}];
 function hardplusBoss(b){
  function act(name,o){o.sheet=b.sheets[name];return o}
  var def={id:b.id,file:b.file,name:b.name,diff:b.diff,lv:b.lv,maxHp:b.maxHp,
