@@ -825,6 +825,8 @@ select{min-height:44px;border-radius:10px;border:2px solid #c9a86f;background:#3
  background:var(--grain),linear-gradient(180deg,#352619,#231810);
  box-shadow:var(--double);text-shadow:0 2px 3px rgba(0,0,0,.6)}
 .goodsIco img{width:30px;height:30px;object-fit:contain}
+/* 무기 아이콘은 기본 무기(헬 기본형) 빼고 조금씩 크게 (작업자: 그늘이 직접) */
+.goodsIco.weaponBig{transform:scale(1.16)}
 .goodsIco.atlas{background-image:url(assets/items/town-items-atlas.webp);
  background-size:500% 1500%;background-repeat:no-repeat;
  image-rendering:pixelated}
@@ -6164,6 +6166,42 @@ function mkItems(icons,names,makes,prices,effects,fields){
   return it;
  });
 }
+
+/* 직업별 무기 (작업자: 그늘이 직접): 전 직업 공용 이름이 아니라
+   기사 검·버서커 도끼·도적 단검·궁수 활·마법사 지팡이·성직자
+   철퇴로 나눈다. 직업 6 × 난이도 15(쉬움~극한2 페어 12 + 헬
+   기본무기 3) = 90종. 능력치·가격은 기존 난이도 표를 그대로 쓰고,
+   인덱스 = 직업순서*15 + 난이도 인덱스다 */
+var WEAPON_JOBS=['기사','버서커','도적','궁수','마법사','성직자'];
+var WEAPON_NAMES={
+ '기사':['구리 파쇄검','구리 신속검','철 파쇄검','철 신속검','강철 파쇄검','강철 신속검','은 파쇄검','은 신속검','미스릴 파쇄검','미스릴 신속검','심연 미스릴 파쇄검','심연 미스릴 신속검','지옥 기본검','심연 기본검','종말 기본검'],
+ '버서커':['구리 파쇄도끼','구리 질풍도끼','철 파쇄도끼','철 질풍도끼','강철 파쇄도끼','강철 질풍도끼','은 파쇄도끼','은 질풍도끼','미스릴 파쇄도끼','미스릴 질풍도끼','심연 미스릴 파쇄도끼','심연 미스릴 질풍도끼','지옥 기본검','심연 기본검','종말 기본검'],
+ '도적':['구리 암살단검','구리 질풍단검','철 암살단검','철 질풍단검','강철 암살단검','강철 질풍단검','은 암살단검','은 질풍단검','미스릴 암살단검','미스릴 질풍단검','심연 미스릴 암살단검','심연 미스릴 질풍단검','지옥 기본검','심연 기본검','종말 기본검'],
+ '궁수':['구리 파쇄활','구리 질풍활','철 파쇄활','철 질풍활','강철 파쇄활','강철 질풍활','은 파쇄활','은 질풍활','미스릴 파쇄활','미스릴 질풍활','심연 미스릴 파쇄활','심연 미스릴 질풍활','지옥 기본검','심연 기본검','종말 기본검'],
+ '마법사':['구리 마력지팡이','구리 질풍지팡이','철 마력지팡이','철 질풍지팡이','강철 마력지팡이','강철 질풍지팡이','은 마력지팡이','은 질풍지팡이','미스릴 마력지팡이','미스릴 질풍지팡이','심연 미스릴 마력지팡이','심연 미스릴 질풍지팡이','지옥 기본검','심연 기본검','종말 기본검'],
+ '성직자':['구리 심판철퇴','구리 축복철퇴','철 심판철퇴','철 축복철퇴','강철 심판철퇴','강철 축복철퇴','은 심판철퇴','은 축복철퇴','미스릴 심판철퇴','미스릴 축복철퇴','심연 미스릴 심판철퇴','심연 미스릴 축복철퇴','지옥 기본검','심연 기본검','종말 기본검']};
+function weaponJobItems(){
+ var prices=[1200,1200,2600,2600,5200,5200,9800,9800,18500,18500,24000,24000,32000,54000,90000];
+ var effects=['착용 · 공격력 +6% · 치명타 피해 +5% · 제작 시 랜덤 능력치 1개','착용 · 공격력 +4% · 공격속도 +4% · 회피 +1% · 제작 시 랜덤 능력치 1개','착용 · 공격력 +12% · 치명타 피해 +10% · 제작 시 랜덤 능력치 1개','착용 · 공격력 +8% · 공격속도 +7% · 회피 +2% · 제작 시 랜덤 능력치 1개','착용 · 공격력 +20% · 치명타 피해 +16% · 제작 시 랜덤 능력치 1개','착용 · 공격력 +14% · 공격속도 +11% · 회피 +3% · 제작 시 랜덤 능력치 1개','착용 · 공격력 +30% · 치명타 피해 +24% · 제작 시 랜덤 능력치 1개','착용 · 공격력 +21% · 공격속도 +16% · 회피 +4% · 제작 시 랜덤 능력치 1개','착용 · 공격력 +42% · 치명타 피해 +34% · 제작 시 랜덤 능력치 1개','착용 · 공격력 +30% · 공격속도 +22% · 회피 +6% · 제작 시 랜덤 능력치 1개','착용 · 공격력 +47% · 치명타 피해 +39% · 제작 시 랜덤 능력치 1개','착용 · 공격력 +34% · 공격속도 +25% · 회피 +7% · 제작 시 랜덤 능력치 1개','착용 · 공격력 +52% · 치명타 피해 +30% · 공격속도 +10% · 제작 시 랜덤 능력치 1개','착용 · 공격력 +68% · 치명타 피해 +38% · 공격속도 +13% · 제작 시 랜덤 능력치 1개','착용 · 공격력 +86% · 치명타 피해 +48% · 공격속도 +16% · 제작 시 랜덤 능력치 1개'];
+ var base={atk:[0.06,0.04,0.12,0.08,0.2,0.14,0.3,0.21,0.42,0.3,0.47,0.34,0.52,0.68,0.86],
+  critDmg:[5,0,10,0,16,0,24,0,34,0,39,0,30,38,48],
+  atkSpd:[0,0.04,0,0.07,0,0.11,0,0.16,0,0.22,0,0.25,0.10,0.13,0.16],
+  evade:[0,1,0,2,0,3,0,4,0,6,0,7,0,0,0]};
+ var names=[],allPrices=[],allEffects=[],fields={job:[],atk:[],critDmg:[],
+  atkSpd:[],evade:[],def:[],hp:[],crit:[],hunger:[],energy:[]};
+ WEAPON_JOBS.forEach(function(job){
+  WEAPON_NAMES[job].forEach(function(name,i){
+   names.push(name);allPrices.push(prices[i]);allEffects.push(effects[i]);
+   fields.job.push(job);fields.atk.push(base.atk[i]);
+   fields.critDmg.push(base.critDmg[i]);fields.atkSpd.push(base.atkSpd[i]);
+   fields.evade.push(base.evade[i]);fields.def.push(0);fields.hp.push(0);
+   fields.crit.push(0);fields.hunger.push(0);fields.energy.push(0);
+  });
+ });
+ return mkItems('⚔️',names,allPrices,allPrices,allEffects,fields);
+}
+function weaponJobIdx(job){var i=WEAPON_JOBS.indexOf(job);return i<0?0:i}
+function weaponBaseIdx(idx){return ((idx%15)+15)%15}
 var SHOP_ITEMS={
  /* 병원 붕대도 난이도별 9종이다 (작업자: 그늘이 직접): 쉬움~헬3
     난이도 재료로 제작하고, 난이도가 높을수록 회복량·속도가 오른다.
@@ -6219,12 +6257,7 @@ var SHOP_ITEMS={
    '장비 강화 · 공격력·방어력 +18%','장비 강화 · 공격력·방어력 +27%',
    '장비 강화 · 공격력·방어력 +38%'],
   {bonus:[.05,.11,.18,.27,.38]}),
- 'weapon-shop':mkItems('⚔️',
-  ['구리 파쇄검','구리 신속검','철 파쇄검','철 신속검','강철 파쇄검','강철 신속검','은 파쇄검','은 신속검','미스릴 파쇄검','미스릴 신속검','심연 미스릴 파쇄검','심연 미스릴 신속검','지옥 기본검','심연 기본검','종말 기본검'],
-  [1200,1200,2600,2600,5200,5200,9800,9800,18500,18500,24000,24000,32000,54000,90000],
-  [1200,1200,2600,2600,5200,5200,9800,9800,18500,18500,24000,24000,32000,54000,90000],
-  ['착용 · 공격력 +6% · 치명타 피해 +5% · 제작 시 랜덤 능력치 1개','착용 · 공격력 +4% · 공격속도 +4% · 회피 +1% · 제작 시 랜덤 능력치 1개','착용 · 공격력 +12% · 치명타 피해 +10% · 제작 시 랜덤 능력치 1개','착용 · 공격력 +8% · 공격속도 +7% · 회피 +2% · 제작 시 랜덤 능력치 1개','착용 · 공격력 +20% · 치명타 피해 +16% · 제작 시 랜덤 능력치 1개','착용 · 공격력 +14% · 공격속도 +11% · 회피 +3% · 제작 시 랜덤 능력치 1개','착용 · 공격력 +30% · 치명타 피해 +24% · 제작 시 랜덤 능력치 1개','착용 · 공격력 +21% · 공격속도 +16% · 회피 +4% · 제작 시 랜덤 능력치 1개','착용 · 공격력 +42% · 치명타 피해 +34% · 제작 시 랜덤 능력치 1개','착용 · 공격력 +30% · 공격속도 +22% · 회피 +6% · 제작 시 랜덤 능력치 1개','착용 · 공격력 +47% · 치명타 피해 +39% · 제작 시 랜덤 능력치 1개','착용 · 공격력 +34% · 공격속도 +25% · 회피 +7% · 제작 시 랜덤 능력치 1개','착용 · 공격력 +52% · 치명타 피해 +30% · 공격속도 +10% · 제작 시 랜덤 능력치 1개','착용 · 공격력 +68% · 치명타 피해 +38% · 공격속도 +13% · 제작 시 랜덤 능력치 1개','착용 · 공격력 +86% · 치명타 피해 +48% · 공격속도 +16% · 제작 시 랜덤 능력치 1개'],
-  {atk:[0.06,0.04,0.12,0.08,0.2,0.14,0.3,0.21,0.42,0.3,0.47,0.34,0.52,0.68,0.86],critDmg:[5,0,10,0,16,0,24,0,34,0,39,0,30,38,48],atkSpd:[0,0.04,0,0.07,0,0.11,0,0.16,0,0.22,0,0.25,0.10,0.13,0.16],evade:[0,1,0,2,0,3,0,4,0,6,0,7,0,0,0],def:[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],hp:[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],crit:[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],hunger:[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],energy:[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]}),
+ 'weapon-shop':weaponJobItems(),
  'armor-shop':mkItems('🛡️',
   ['거친 철벽 갑옷','거친 생기 갑옷','질긴 철벽 갑옷','질긴 생기 갑옷','두꺼운 철벽 갑옷','두꺼운 생기 갑옷','마수 철벽 갑옷','마수 생기 갑옷','고룡 철벽 갑옷','고룡 생기 갑옷','원초 고룡 철벽 갑옷','원초 고룡 생기 갑옷'],
   [1200,1200,2600,2600,5200,5200,9800,9800,18500,18500,24000,24000],
@@ -6309,7 +6342,7 @@ var SHOP_ITEM_ROWS={'hospital':0,'restaurant':1,'tavern':2,
  'notice-board':14};
 Object.keys(SHOP_ITEMS).forEach(function(id){
  SHOP_ITEMS[id].forEach(function(it,tier){
-  it.atlas=[(id==='weapon-shop'||id==='armor-shop'||id==='accessory-shop')?Math.min(4,tier<12?Math.floor(tier/2):4):Math.min(tier,4),SHOP_ITEM_ROWS[id]]; /* 장비 아이콘은 난이도별 그림, 헬 기본무기는 최고 단계 그림 */
+  it.atlas=[(id==='weapon-shop'||id==='armor-shop'||id==='accessory-shop')?Math.min(4,(id==='weapon-shop'?weaponBaseIdx(tier):tier)<12?Math.floor((id==='weapon-shop'?weaponBaseIdx(tier):tier)/2):4):Math.min(tier,4),SHOP_ITEM_ROWS[id]]; /* 장비 아이콘은 난이도별 그림, 헬 기본무기는 최고 단계 그림 */
   it.img='assets/items/town-items-atlas.webp';
  });
 });
@@ -6317,7 +6350,7 @@ var townItemsAtlasImg=new Image();
 townItemsAtlasImg.src='assets/items/town-items-atlas.webp';
 var GOODS_STOCK_MAX=99;
 function goodsDefaults(){
- var g={levels:{},stock:{},residents:{},gearV2:1,gearV3:1,gearRandStock:{}};
+ var g={levels:{},stock:{},residents:{},gearV2:1,gearV3:1,gearV4:1,gearRandStock:{}};
  SHOP_BUILDINGS.forEach(function(id){
   g.levels[id]=1;
   g.stock[id]=SHOP_ITEMS[id].map(function(){return 0})});
@@ -6366,7 +6399,7 @@ function ensureGoods(){
    if(arr.length>stock)arr.length=stock;
   }
  });
- g.gearV2=1;g.gearV3=1;
+ g.gearV2=1;g.gearV3=1;g.gearV4=1;
  return g;
 }
 function residentGoods(r){
@@ -6402,7 +6435,9 @@ function totalStock(id){
 function goodsIconHtml(id,tier){
  var it=itemDef(id,tier);
  if(!it)return'';
- if(it.atlas)return '<span class="goodsIco atlas" aria-hidden="true" '+
+ if(it.atlas)return '<span class="goodsIco atlas'+
+  (id==='weapon-shop'&&weaponBaseIdx(tier)<12?' weaponBig':'')+
+  '" aria-hidden="true" '+
   'style="background-position:'+(it.atlas[0]/4*100)+'% '+
   (it.atlas[1]/14*100)+'%"></span>';
  return '<span class="goodsIco" aria-hidden="true">'+it.icon+'</span>';
@@ -6504,9 +6539,9 @@ var GEAR_RAND_STATS=[
  ['def','방어력',[.03,.05,.08,.12,.17,.20,.23,.30,.38],1],
  ['hp','체력',[.03,.05,.08,.12,.17,.20,.23,.30,.38],1]];
 /* 헬 기본무기(인덱스 12~14)는 페어 분류 없이 헬1·헬2·헬3 단일이다 */
-function gearDiffOf(idx){idx=Math.max(0,idx);return idx<12?Math.floor(idx/2):Math.min(8,6+(idx-12))}
-function gearPairOf(idx){return idx<12?idx%2:0}
-function gearIdxOf(diff,pair){return diff<6?diff*2+pair:12+(diff-6)}
+function gearDiffOf(idx){idx=Math.max(0,idx);if(idx>=15)idx=weaponBaseIdx(idx);return idx<12?Math.floor(idx/2):Math.min(8,6+(idx-12))}
+function gearPairOf(idx){if(idx>=15)idx=weaponBaseIdx(idx);return idx<12?idx%2:0}
+function gearIdxOf(diff,pair,jobOff){return (diff<6?diff*2+pair:12+(diff-6))+(jobOff||0)}
 function gearLabel(idx){return DIFFS[gearDiffOf(idx)]}
 function rollGearRand(idx){
  var pool=GEAR_RAND_STATS;
@@ -6645,6 +6680,8 @@ function equipGear(r,id,diff){
  var slot=GEAR_SLOT[id];
  if(!r||!slot)return false;
  var g=residentGoods(r),it=itemDef(id,diff);
+ if(id==='weapon-shop'&&weaponBaseIdx(diff)<12&&it&&it.job&&it.job!==r.job){
+  toast(it.name+'은(는) '+it.job+' 전용 무기예요');return false}
  if(!it||itemStock(id,diff)<=0){
   toast('창고에 '+gearLabel(diff)+' '+it.name+'가 없어요 · 대장간에서 먼저 제작하세요');
   return false}
@@ -6879,15 +6916,34 @@ function applyFacilities(data){
     pOld.forEach(function(n,i){pNew[i>=5?i+1:i]=n});
     g.stock['potion-shop']=pNew;
    }
+   /* 직업별 무기 마이그레이션 (gearV4 없음): 공용 무기 재고 15종을
+      직업별 90종으로 나눈다. 착용 무기는 주민 직업 무기로 옮기고,
+      진열 재고는 총량을 유지한 채 직업별로 번갈아 나눠 담는다 */
+   var gearV4Old=!src.gearV4;
+   if(gearV4Old){
+    var oldW=g.stock['weapon-shop'].slice(0,15),newW=[];
+    for(var nwi=0;nwi<90;nwi++)newW[nwi]=0;
+    oldW.forEach(function(n,bi){
+     for(var k=0;k<n;k++)newW[(k%6)*15+bi]++;
+    });
+    g.stock['weapon-shop']=newW;
+   }
    if(!gearOld&&src.gearRandStock){
     ['weapon-shop','armor-shop','accessory-shop'].forEach(function(id){
      var arr=src.gearRandStock[id];
      if(!Array.isArray(arr))return;
-     var mapped=arr.slice(0,15);
+     var mapped=arr.slice(0,id==='weapon-shop'?90:15);
      if(gearV3Old&&id==='weapon-shop'){
       var shifted=[];for(var si=0;si<15;si++)shifted[si]=[];
       mapped.forEach(function(list,i){shifted[i>=10?i+2:i]=list});
       mapped=shifted;
+     }
+     if(gearV4Old&&id==='weapon-shop'){
+      var dist=[];for(var di=0;di<90;di++)dist[di]=[];
+      mapped.slice(0,15).forEach(function(list,bi){
+       (list||[]).forEach(function(k,ki){dist[(ki%6)*15+bi].push(k)});
+      });
+      mapped=dist;
      }
      g.gearRandStock[id]=mapped.map(function(list){
       return Array.isArray(list)?list.filter(function(k){
@@ -6903,7 +6959,7 @@ function applyFacilities(data){
      'foodTier','drinkTier','innTier','trainTier','scrollTier']
      .forEach(function(k){
       /* 무기 0~14, 방어구·장신구 0~11, 나머지는 품목 단계 0~4 */
-      var kmax=k==='weapon'?14:(k==='armor'||k==='accessory')?11:4;
+      var kmax=k==='weapon'?89:(k==='armor'||k==='accessory')?11:4;
       gr[k]=Math.max(-1,Math.min(kmax,
        sr[k]===undefined?-1:Math.round(+sr[k])||0));
       if(sr[k]===undefined||+sr[k]<-1)gr[k]=-1;
@@ -6912,6 +6968,8 @@ function applyFacilities(data){
      if(gearOld&&gr[slot]>=0)
       gr[slot]=gr[slot]<=4?gr[slot]*2:(gr[slot]===5?8:9);
      else if(gearV3Old&&slot==='weapon'&&gr[slot]>=10)gr[slot]+=2;
+     if(gearV4Old&&slot==='weapon'&&gr[slot]>=0&&gr[slot]<15)
+      gr[slot]+=weaponJobIdx(r.job)*15;
      var rk=sr.gearRand?sr.gearRand[slot]:null;
      gr.gearRand[slot]=gr[slot]>=0
       ?(gearRandDef(rk)?rk:rollGearRand(gr[slot])):null;
@@ -6950,7 +7008,7 @@ function applyFacilities(data){
     d.hospital.bandage);
    RESIDENTS.forEach(function(r){
     var gr=g.residents[r.id];
-    if(d.weapon.stage>0)gr.weapon=(g.levels['weapon-shop']-1)*2;
+    if(d.weapon.stage>0)gr.weapon=weaponJobIdx(r.job)*15+(g.levels['weapon-shop']-1)*2;
     if(d.armor.stage>0)gr.armor=(g.levels['armor-shop']-1)*2;
     if(d.accessory.stage>0)gr.accessory=(g.levels['accessory-shop']-1)*2;
     if(d.forge.atk+d.forge.def>0)gr.forge=g.levels['forge']-1;
@@ -7533,17 +7591,21 @@ function heroBuyShop(h){
    장신구 말풍선을 띄운다 → 사용자가 말풍선을 누르면 진열 목록이
    뜨고, 필요한 장비를 골라 셋팅한다. 주민 골드가 모자라면 못 사고
    말풍선으로 알린다 */
-function gearDisplayStock(id){
+function gearDisplayStock(id,r){
  var out=[];
- for(var i=0;i<SHOP_ITEMS[id].length;i++)if(itemStock(id,i)>0)out.push(i);
+ for(var i=0;i<SHOP_ITEMS[id].length;i++){
+  if(itemStock(id,i)<=0)continue;
+  if(id==='weapon-shop'&&r&&weaponBaseIdx(i)<12&&SHOP_ITEMS[id][i].job!==r.job)continue; /* 기본 무기는 수정 없이 전 직업 공용 */
+  out.push(i);
+ }
  return out;
 }
 function sendResidentToGearShop(r,id){
  var h=r&&r.hero;
  if(!h||!heroAlive(h)){toast('지금은 보낼 수 없어요');return false}
  if(!placedBuilding(id)){toast(FAC_META[id][0]+'이(가) 없어요');return false}
- if(!gearDisplayStock(id).length){
-  toast(FAC_META[id][0]+'에 진열된 장비가 없어요 · 대장간에서 제작하세요');
+ if(!gearDisplayStock(id,r).length){
+  toast(FAC_META[id][0]+'에 '+(id==='weapon-shop'?r.job+' 무기가':'진열된 장비가')+' 없어요 · 대장간에서 제작하세요');
   return false;
  }
  h.gearWait=null;
@@ -7554,7 +7616,7 @@ function sendResidentToGearShop(r,id){
   toast(r.name+' · 마을로 돌아온 뒤 '+FAC_META[id][0]+'으로 가요');
   return true;
  }
- var ok=heroGoShop(h,{id:id,tier:gearDisplayStock(id)[0]});
+ var ok=heroGoShop(h,{id:id,tier:gearDisplayStock(id,r)[0]});
  if(ok){
   h.shopTrip.gearWait=1;
   heroSay(h,FAC_META[id][0]+'!');
@@ -7564,7 +7626,7 @@ function sendResidentToGearShop(r,id){
 }
 function gearWaitAffordable(h){
  var g=residentGoods(h.resident);
- return gearDisplayStock(h.gearWait.id).some(function(i){
+ return gearDisplayStock(h.gearWait.id,h.resident).some(function(i){
   return g.gold>=itemDef(h.gearWait.id,i).price});
 }
 function drawGearWaitBubble(h,hy,scale){
@@ -7675,13 +7737,13 @@ function openGearPick(h){
  gearPickHero=h;
  var id=h.gearWait.id,r=h.resident,g=residentGoods(r);
  var slot=GEAR_SLOT[id],cur=g[slot];
- var rows=gearDisplayStock(id).map(function(i){
+ var rows=gearDisplayStock(id,r).map(function(i){
   var it=itemDef(id,i),lack=g.gold<it.price;
   var rand=(fac.goods.gearRandStock[id][i]||[])[0];
   return '<div class="goodsCard'+(lack?' locked':'')+'">'+
    '<div class="goodsIcoWrap">'+goodsIconHtml(id,i)+'</div>'+
    '<div class="grow"><div class="t1">'+gearLabel(i)+' '+esc(it.name)+
-   '<span class="stage">'+(i<12?gearPairName(id,i%2):'기본형')+'</span></div>'+
+   '<span class="stage">'+((id==='weapon-shop'?weaponBaseIdx(i):i)<12?gearPairName(id,gearPairOf(i)):'기본형')+'</span></div>'+
    '<div class="t2">'+esc(it.effect)+'</div>'+
    '<div class="t2">'+esc(gearRandText(rand,i))+' · 진열 '+
    itemStock(id,i)+'개</div>'+
@@ -7719,6 +7781,8 @@ function openGearPick(h){
 }
 function pickGearForResident(h,id,idx){
  var r=h.resident,g=residentGoods(r),it=itemDef(id,idx);
+ if(id==='weapon-shop'&&weaponBaseIdx(idx)<12&&it.job!==r.job){
+  toast(it.name+'은(는) '+it.job+' 전용 무기예요');return false}
  if(itemStock(id,idx)<=0){toast('이미 팔린 장비예요');return false}
  if(g.gold<it.price){
   toast(r.name+' · 골드가 부족해요 · 필요 골드 '+fmt(it.price)+
@@ -8074,13 +8138,22 @@ function gearBodyHtml(id,mode){
  var html='';
  if(slot){
   var gd=gearDiffOf(diff),pair=gearPairOf(diff);
+  var jobOff=id==='weapon-shop'?weaponJobIdx(it.job)*15:0;
   var diffCount=id==='weapon-shop'?9:6; /* 헬은 기본무기만, 방어구·장신구는 극한2까지 */
+  if(id==='weapon-shop')html+='<label class="facRow diffSelectRow">'+
+   '<span class="grow t1">직업</span>'+
+   '<select class="hallBtn diffSelect" data-gear-diff-select="'+id+
+   '" aria-label="직업 선택">'+
+   WEAPON_JOBS.map(function(job,j){
+    return '<option value="'+(j*15+weaponBaseIdx(diff))+'"'+
+     (job===it.job?' selected':'')+'>'+job+'</option>';
+   }).join('')+'</select></label>';
   html+='<label class="facRow diffSelectRow">'+
    '<span class="grow t1">난이도</span>'+
    '<select class="hallBtn diffSelect" data-gear-diff-select="'+id+
    '" aria-label="난이도 선택">'+
    DIFFS.slice(0,diffCount).map(function(dname,d){
-    return '<option value="'+gearIdxOf(d,pair)+'"'+
+    return '<option value="'+gearIdxOf(d,pair,jobOff)+'"'+
      (d===gd?' selected':'')+'>'+dname+'</option>';
    }).join('')+'</select></label>';
   html+='<label class="facRow diffSelectRow">'+
@@ -8089,7 +8162,7 @@ function gearBodyHtml(id,mode){
    '" aria-label="분류 선택"'+(gd>=6?' disabled':'')+'>'+
    (gd>=6?'<option value="'+diff+'" selected>기본형</option>'
     :[0,1].map(function(pr){
-     return '<option value="'+(gd*2+pr)+'"'+
+     return '<option value="'+(jobOff+gd*2+pr)+'"'+
       (pr===pair?' selected':'')+'>'+gearPairName(id,pr)+'</option>';
     }).join(''))+'</select></label>';
  }else{
@@ -8107,8 +8180,9 @@ function gearBodyHtml(id,mode){
   '<div class="craftStars" aria-hidden="true">'+
   '◆'.repeat((slot?gearDiffOf(diff):diff)+1)+'</div></div>'+
   '<div class="craftInfo"><div class="craftName">'+esc(it.name)+'</div>'+
-  '<div class="craftJob">전 주민 공용 - '+GEAR_SLOT_NAME[id]+'류 · '+
-  (slot?gearLabel(diff)+' 난이도 · '+(diff<12?gearPairName(id,diff%2):'기본형')
+  '<div class="craftJob">'+(id==='weapon-shop'?it.job+' 전용':slot?'전 주민 공용':'')+
+  (slot?' - '+GEAR_SLOT_NAME[id]+'류 · ':'')+
+  (slot?gearLabel(diff)+' 난이도 · '+((id==='weapon-shop'?weaponBaseIdx(diff):diff)<12?gearPairName(id,gearPairOf(diff)):'기본형')
    :DIFFS[diff]+' 난이도')+'</div>'+
   gearStatLines(id,it,selR).map(function(pair){
    return '<div class="craftStat"><span>'+pair[0]+'</span><b>'+
@@ -8125,7 +8199,8 @@ function gearBodyHtml(id,mode){
    return '<div class="goodsCard"><div class="goodsIcoWrap">'+
     goodsIconHtml(id,i)+'</div><div class="grow"><div class="t1">'+
     gearLabel(i)+' '+esc(dit.name)+'<span class="stage">'+
-    (i<12?gearPairName(id,i%2):'기본형')+'</span></div><div class="t2">'+
+    (id==='weapon-shop'?dit.job+' · ':'')+
+    ((id==='weapon-shop'?weaponBaseIdx(i):i)<12?gearPairName(id,gearPairOf(i)):'기본형')+'</span></div><div class="t2">'+
     esc(dit.effect)+'</div><div class="t2">'+
     esc(gearRandText(rand,i))+' · 진열 '+itemStock(id,i)+'개</div>'+
     '<div class="fee">주민 구매가 <b>골드 '+fmt(dit.price)+
@@ -9689,7 +9764,7 @@ function charPanelHtml(r){
   var rows=[['weapon-shop','무기'],['armor-shop','방어구'],
    ['accessory-shop','장신구']].map(function(pair){
    var id=pair[0],cur=gg[GEAR_SLOT[id]];
-   var disp=gearDisplayStock(id);
+   var disp=gearDisplayStock(id,r);
    var plus=gearPlus(r,id);
    var curText=cur>=0?gearLabel(cur)+' '+itemDef(id,cur).name+
     (plus>0?' +'+plus:'')+' · '+
