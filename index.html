@@ -5796,8 +5796,7 @@ function updatePlaceBar(){
  placeBar.innerHTML='<span class="pbName">'+esc(placing.name)+
   (placing.move?' 수정':'')+'</span>'+
   '<button id="pbRotate">회전</button>'+
-  (placing.decor&&placedDecor.length?'<button id="pbUndo">되돌리기</button>'
-   :!placing.move&&placed.some(function(p){return !p.fixed})?'<button id="pbUndo">되돌리기</button>':'')+
+  (placing.decor&&placedDecor.length?'<button id="pbUndo">되돌리기</button>':'')+
   '<button id="pbCancel">취소</button>'+
   (placing.decor||placing.move?'<button id="pbDone">완료</button>':'')+
   '<button id="pbConfirm" style="border-color:#8ceb96;background:#2e6b34">'+
@@ -5808,7 +5807,7 @@ function updatePlaceBar(){
   :'assets/buildings/'+placing.id+'-'+DIRS[placeDir]+'.webp';
  buildingSprite(ghostState.src,placingFoot().w);
  $('#pbRotate').onclick=function(){rotatePlacing(1)};
- var u=$('#pbUndo');if(u)u.onclick=function(){if(placing.decor)undoDecor();else undoPlace();updatePlaceBar()};
+ var u=$('#pbUndo');if(u)u.onclick=function(){undoDecor();updatePlaceBar()};
  $('#pbCancel').onclick=function(){cancelPlacing()};
  var pc=$('#pbConfirm');if(pc)pc.onclick=function(){
   if(!placing||!ghostState.visible)return;
