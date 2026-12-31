@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <!-- 배포할 때 version.txt와 이 game-build 값을 같은 새 값으로 함께 바꾼다 -->
-<meta name="game-build" content="20261231-2010-stage0-saveguard-soul">
+<meta name="game-build" content="20261231-2020-stage2-offline">
 <link rel="icon" href="data:,">
 <title>마지막 마을</title>
 <!-- 숲 몬스터 대기·걷기 격자 시트 우선 로딩 (가로 4096px 넘는 한 줄 시트는 모바일 캔버스에서 몸이 투명해진다) -->
@@ -14609,8 +14609,8 @@ var saveCorruptRaw=null;
 /* 단계0 장치 (그늘이 직접, 의논보고서 구체안): 항목별 기능 플래그.
    롤백은 재배포가 아니라 스위치 끄기다. 새 세이브 필드는 전부
    선택 필드라 플래그를 꺼도 옛 세이브가 그대로 읽힌다 */
-var FEATURES={saveGuard:true,offline:false,hint:false,bulk:false,
- aiTune:false,uiV2:false,pwa:false,onboarding:false,fx:false,daily:false};
+var FEATURES={saveGuard:true,offline:true,hint:false,bulk:false,
+ aiTune:true,uiV2:false,pwa:false,onboarding:false,fx:false,daily:false};
 var SAVE_VERSION=1,saveRecoveredFrom=null,saveFailed=false;
 function saveChecksum(str){var h=0x811c9dc5;
  for(var i=0;i<str.length;i++){h^=str.charCodeAt(i);
@@ -14954,6 +14954,7 @@ function loadGameState(){
  try{raw=localStorage.getItem(SAVE_KEY)}catch(e){}
  if(!raw)return false; /* 옛 저장(회관·주민)은 이미 읽혀 마이그레이션된다 */
  var data=saveVerifyRaw(raw);
+ if(data&&isFinite(data.savedAt))pendingOfflineFrom=data.savedAt;
  if(data&&migrateSave(data)){
   try{return applySaveData(data)}catch(e){data=null}
  }
@@ -14962,7 +14963,8 @@ function loadGameState(){
  for(var bn=1;bn<=3;bn++){
   try{var w=JSON.parse(
     localStorage.getItem(SAVE_KEY+'-bak'+bn)||'null');
-   var bd=w&&w.raw?saveVerifyRaw(w.raw):null;
+    var bd=w&&w.raw?saveVerifyRaw(w.raw):null;
+   if(bd&&isFinite(bd.savedAt))pendingOfflineFrom=bd.savedAt;
    if(bd&&migrateSave(bd)){
     saveCorruptRaw=raw;saveRecoveredFrom=bn;
     return applySaveData(bd)}
@@ -15096,6 +15098,90 @@ function restoreHeroesState(){
  /* 소환된 보스가 있으면 레이드 1순위, 없으면 레이드에 남은 주민은
     원래 배치로 복귀한다 */
  if(!heroesReduced)heroes.forEach(function(h){raidPriorityStep(h)});
+}
+/* 단계2 오프라인 정산 (그늘이 직접, 구체안 ②⑥): 상한 12시간·효율
+   70%·5분 미만 생략. 수령 버튼은 확인용이고 보상은 로드 때 계산·
+   적용·저장까지 끝내 유실/복제를 막는다. 레이드 자동소환·자동
+   환생/전직·훈련 자동시작·사냥터 배치 변경은 하지 않는다.
+   세금·훈련완료·새주민은 기존 경로가 처리해 이중 지급하지 않는다 */
+var OFFLINE={MAX_MS:12*3600*1000,EFFICIENCY:.7,MIN_MS:5*60*1000};
+var pendingOfflineFrom=0,offlineReport=null;
+function settleOffline(){
+ if(!FEATURES.offline||SAVE_DISABLED||!pendingOfflineFrom)return;
+ var now=Date.now(),away=now-pendingOfflineFrom;
+ pendingOfflineFrom=0;
+ if(!(away>=OFFLINE.MIN_MS))return; /* 시계 역행·짧은 재접속은 0 */
+ var capped=Math.min(away,OFFLINE.MAX_MS);
+ var minutes=capped/60000*OFFLINE.EFFICIENCY;
+ var gold=0,kills=0,mats=0,levels=[];
+ var byRegion={};
+ RESIDENTS.forEach(function(r){
+  if(!REGION_LEVEL_RANGE[r.assign]||residentDiffBlocked(r))return;
+  if(r.trainUntil>now)return; /* 훈련 중 주민은 건드리지 않는다 */
+  if(r.hero&&(r.hero.state==='soul'||r.hero.state==='death'))return;
+  (byRegion[r.assign]=byRegion[r.assign]||[]).push(r)});
+ Object.keys(byRegion).forEach(function(region){
+  var party=byRegion[region],range=REGION_LEVEL_RANGE[region];
+  var midLv=Math.round((range[0]+range[1])/2);
+  var st=monsterStatsFor(midLv,globalDiff,globalDiffStage);
+  var dps=0;party.forEach(function(r){var rs=residentStats(r);
+   dps+=rs.atk*parseFloat(rs.spd)*(1+rs.crit/100*(rs.critDmg-100)/100)});
+  var effDps=dps*100/(100+st.def);
+  var perMin=Math.min(effDps*60/Math.max(1,st.hp),
+   statueCount(region)*2); /* 동상 몬스터 수 기반 처치 상한 */
+  var k=Math.floor(perMin*minutes);if(k<=0)return;
+  kills+=k;
+  var g=Math.round(k*st.gold*hallGoldMult());gold+=g;
+  var expTotal=k*st.exp*EXP_EVENT_MULT;
+  party.forEach(function(r){
+   var rs=residentStats(r);
+   var share=party.length===1?1:
+    (rs.atk*parseFloat(rs.spd))/Math.max(1,party.reduce(
+     function(a,x){var xs=residentStats(x);
+      return a+xs.atk*parseFloat(xs.spd)},0));
+   var exp=expTotal*share*regionExpMult(r,region);
+   var before=r.lv;r.exp+=exp;
+   while(r.lv<LEVEL_MAX&&r.exp>=needExp(r.lv,r.rebirth)){
+    r.exp-=needExp(r.lv,r.rebirth);r.lv++}
+   if(r.lv>=LEVEL_MAX)r.exp=0;
+   if(r.lv>before)levels.push(r.name+' Lv.'+before+'→'+r.lv);
+   /* 허기·에너지는 온라인 감소율×효율 시간만큼만 줄고 0 밑으로 안 간다.
+      회복은 시설 이용분만이라 여기서 채우지 않는다 */
+   r.hunger=Math.max(0,r.hunger-minutes*.5);
+   r.energy=Math.max(0,r.energy-minutes*.7);
+  });
+  var matCount=Math.floor(k*.3);
+  var commons=COMMON_MATS[MAT_DIFF_ID[globalDiff]]||[];
+  for(var i=0;i<matCount&&commons.length;i++){
+   if(grantMaterial(party[i%party.length],
+     commons[i%commons.length],1))mats++}
+ });
+ if(!kills&&!gold)return;
+ currency.gold+=gold;
+ offlineReport={awayMs:away,capped:away>OFFLINE.MAX_MS,
+  gold:gold,kills:kills,mats:mats,levels:levels};
+}
+function showOfflineReport(){
+ if(!offlineReport)return;var r=offlineReport;offlineReport=null;
+ var h=Math.floor(r.awayMs/3600000),
+  m=Math.floor(r.awayMs%3600000/60000);
+ showSheet('<div class="sheetHead"><span class="sheetTitle">'+
+  '마을을 비운 동안</span><button class="closeBtn" id="sheetClose" '+
+  'aria-label="닫기">✕</button></div>'+
+  '<p class="gfxDesc">'+h+'시간 '+m+'분 · 오프라인 효율 70%'+
+  (r.capped?' · 최대 12시간까지 정산돼요':'')+'</p>'+
+  '<div class="facRow"><span class="grow t1">골드</span><b>+'+
+  fmt(r.gold)+'</b></div>'+
+  '<div class="facRow"><span class="grow t1">처치</span><b>'+
+  fmt(r.kills)+'마리</b></div>'+
+  '<div class="facRow"><span class="grow t1">재료</span><b>'+
+  fmt(r.mats)+'개</b></div>'+
+  (r.levels.length?'<div class="facRow"><span class="grow t1">'+
+   '레벨업</span><b>'+esc(r.levels.join(' · '))+'</b></div>':'')+
+  '<button class="actBtn" id="offlineOk" '+
+  'style="width:100%;min-height:52px;margin-top:14px">받기</button>',
+  'offline','offline');
+ $('#offlineOk').onclick=closeSheet;
 }
 function startAutosave(){
  /* 주기 저장은 12초 간격으로, 드래그 중이거나 바쁜 프레임이면 미루고
@@ -17977,6 +18063,7 @@ function init(){
  createHeroes();createMonsters();
  restoreRaidBoss(); /* 저장된 보스는 복원하지 않는다: 수동 소환 전용 */
  restoreHeroesState();
+ settleOffline(); /* 건물·주민 복원 뒤, 저장으로 덮이기 전 */
  applySpeedUI();
  if(!nextVisit&&visitQueue.length<VISIT_LIMIT)nextVisit=Date.now()+VISIT_INTERVAL_MS;
  refreshVisit();
@@ -17984,6 +18071,7 @@ function init(){
  checkVisit();setInterval(checkVisit,500);
  autoBuyMaterials();setInterval(autoBuyMaterials,1000);
  startAutosave();startBuildWatcher();
+ showOfflineReport();
  if(saveRecoveredFrom)showNotice(
   '세이브가 손상돼 백업 '+saveRecoveredFrom+'번으로 복구했어요',9000);
  /* 마이그레이션 결과를 통합 저장으로 확정하되, 읽지 못한 저장본이
