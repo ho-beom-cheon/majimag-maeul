@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <!-- 배포할 때 version.txt와 이 game-build 값을 같은 새 값으로 함께 바꾼다 -->
-<meta name="game-build" content="20270101-0640-sfx">
+<meta name="game-build" content="20270101-0645-guide">
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2b2014">
@@ -11052,7 +11052,8 @@ function renderSettings(){
   '<button class="actBtn" id="saveExport" style="flex:1;min-height:48px">세이브 내보내기</button>'+
   '<button class="actBtn" id="saveImport" style="flex:1;min-height:48px">세이브 불러오기</button></div>'+
   '<input type="file" id="saveImportFile" accept="application/json,.json" style="display:none">'+
-  '<div style="display:flex;gap:8px;margin-top:16px"><button class="actBtn" id="helpFit" style="flex:1">넓게 보기</button>'+
+  '<button class="actBtn" id="helpGuide" style="width:100%;min-height:48px;margin-top:16px">시작 안내 다시 보기</button>'+
+  '<div style="display:flex;gap:8px;margin-top:8px"><button class="actBtn" id="helpFit" style="flex:1">넓게 보기</button>'+
   '<button class="actBtn" id="helpVillage" style="flex:1">마을로 이동</button></div>');
  sheet.querySelectorAll('[data-gfx]').forEach(function(b){
   b.onclick=function(){
@@ -11072,6 +11073,7 @@ function renderSettings(){
  $('#saveImport').onclick=function(){$('#saveImportFile').click()};
  $('#saveImportFile').onchange=function(){
   importSaveFile(this.files&&this.files[0])};
+ $('#helpGuide').onclick=function(){showOnboardingGuide()};
  $('#helpFit').onclick=function(){closeSheet();flyTo(MAP_CX,MAP_CY,minCamScale())};
  $('#helpVillage').onclick=function(){closeSheet();flyTo(4032,2304,villageScale())};
 }
@@ -15616,19 +15618,54 @@ function showOfflineReport(){
   '<button class="actBtn" id="offlineOk" '+
   'style="width:100%;min-height:52px;margin-top:14px">받기</button>',
   'offline','offline');
- $('#offlineOk').onclick=closeSheet;
+ $('#offlineOk').onclick=function(){closeSheet();maybeOnboarding()};
 }
 /* 단계3 막힘 안내·다음 목표 + 일괄 처리 (그늘이 직접, 구체안 ③④):
    다음 목표 1개만 상시 표시하고 바로가기는 화면 이동까지만 한다.
    배치 변경·훈련 이동·레이드 소환을 안내가 대신 실행하지 않는다 */
 function nextGoalInfo(){
  if(!FEATURES.hint)return null;
+ /* 막힘 우선: 부활석 대기 > 필수 품목 요구 > 사냥제한.
+    그다음 새 주민 대기·미배치·필수 건물 없음·환생·난이도 해금 순.
+    안내는 화면 이동까지만 하고 배치·훈련·소환을 대신 실행하지 않는다 */
+ if(!RESIDENTS.length){
+  if(visitQueue.length)return{text:'다음 목표 · 새 주민 '+visitQueue.length+
+   '명 대기 중 · 받으면 마을에 합류해요',menu:'visits'};
+  return{text:'다음 목표 · 새 주민 기다리기 · 1시간마다 대기 명단에 와요',
+   menu:'visits'};
+ }
+ var soulWait=RESIDENTS.filter(function(r){
+  return r.hero&&r.hero.state==='soul'&&r.hero.soulStage==='wait'})[0];
+ if(soulWait)return{text:'막힘 · '+soulWait.name+
+  ' 부활석 대기 중 · 부활의 샘에서 부활석을 제작해 비치하세요',
+  facility:'resurrection-fountain'};
+ var demand=RESIDENTS.filter(function(r){
+  return r.hero&&r.hero.shopTrip&&r.hero.shopTrip.request})[0];
+ if(demand){
+  var did=demand.hero.shopTrip.id;
+  var dname=FAC_META[did]?FAC_META[did][0]:'건물';
+  return{text:'막힘 · '+demand.name+' '+dname+
+   ' 앞에서 요구 중 · 품목 비치와 골드를 확인하세요',facility:did};
+ }
+ var blockedList=RESIDENTS.filter(residentDiffBlocked);
+ if(blockedList.length)return{text:'막힘 · '+blockedList[0].name+
+  (blockedList.length>1?' 외 '+(blockedList.length-1)+'명':'')+
+  ' 사냥제한 · '+trainReqText()+' · 훈련소 버튼으로 보낼 수 있어요',
+  menu:'residents'};
+ if(visitQueue.length&&RESIDENTS.length<residentCap())
+  return{text:'다음 목표 · 새 주민 '+visitQueue.length+
+   '명 대기 중 · 받으면 마을에 합류해요',menu:'visits'};
+ if(RESIDENTS.every(function(r){return r.assign==='village'}))
+  return{text:'다음 목표 · 주민 전원 마을 배치 · 배치 탭에서 사냥터를 정하세요',
+   menu:'residents',view:'assign'};
+ var essential=[['hospital','병원'],['restaurant','식당'],['inn','여관']]
+  .filter(function(b){return !isBuilt(b[0])});
+ if(essential.length)return{text:'다음 목표 · '+
+  essential.map(function(b){return b[1]}).join('·')+
+  ' 짓기 · 마을 자동 회복은 없어 품목을 비치해야 해요',menu:'build'};
  var reb=RESIDENTS.filter(function(r){
   return r.lv>=LEVEL_MAX&&(r.rebirth||0)<REBIRTH_MAX})[0];
  if(reb)return{text:'다음 목표 · '+reb.name+' 환생 가능',menu:'residents'};
- var blocked=RESIDENTS.filter(residentDiffBlocked)[0];
- if(blocked)return{text:'막힘 · '+blocked.name+' 사냥제한 · '+
-  trainReqText()+' · 훈련소 버튼으로 보낼 수 있어요',menu:'residents'};
  var idx=diffUnlockedIdx();
  if(idx<DIFFS.length-1){
   var req=DIFF_UNLOCK_REQ[idx+1];
@@ -15641,16 +15678,29 @@ function nextGoalInfo(){
  if(RESIDENTS.length<residentCap())
   return{text:'다음 목표 · 새 주민 받기 ('+RESIDENTS.length+'/'+
    residentCap()+'명)',menu:'visits'};
- return{text:'다음 목표 · 레이드 보스 도전 (직접 소환)',menu:'raid'};
+ return{text:'다음 목표 · 레이드 보스 도전 (직접 소환 · 10분 제한)',
+  menu:'raid'};
 }
 function refreshNextGoal(){
  var el=document.getElementById('nextGoal');if(!el)return;
  var info=nextGoalInfo();
  if(!info){el.style.display='none';return}
  el.style.display='block';el.textContent=info.text+' ›';
- el.onclick=function(){openMenu(info.menu)};
+ el.style.borderColor=info.text.indexOf('막힘')===0?
+  'rgba(255,120,100,.95)':'rgba(216,185,130,.85)';
+ el.onclick=function(){
+  if(info.facility){
+   if(isBuilt(info.facility)){currentMenu=null;syncMenu();
+    renderFacility(info.facility)}
+   else openMenu('build');
+   return;
+  }
+  openMenu(info.menu);
+  if(info.view==='assign'){residentView='assign';assignSel=null;
+   renderResidents()}
+ };
 }
-setInterval(refreshNextGoal,5000);
+setInterval(refreshNextGoal,3000);
 /* 일괄 재료 판매: 미리보기=실제, 전직 재료 제외, 10초 되돌리기 */
 var bulkUndo=null;
 function bulkSellPreview(){
@@ -15750,22 +15800,45 @@ function settleDaily(){
  setTimeout(function(){toast('출석 보상 '+days+'일치 · 골드 +'+
   fmt(gold)+' ('+dailyState.day+'일차)')},offlineReport?3500:800);
 }
-function maybeOnboarding(){
- if(!FEATURES.onboarding||hadSaveAtLoad)return;
- try{if(localStorage.getItem('majimag-onboarded'))return;
-  localStorage.setItem('majimag-onboarded','1')}catch(e){return}
+function showOnboardingGuide(){
+ var step=function(n,title,desc,btn,act){
+  return '<div class="facRow" style="align-items:flex-start">'+
+   '<span class="grow t1" style="line-height:1.45;white-space:normal;overflow:visible;text-overflow:clip;word-break:keep-all">'+n+'. '+title+
+   '<br><small style="color:#cbb488;font-weight:700;white-space:normal">'+desc+'</small></span>'+
+   (btn?'<button class="actBtn" data-onboard="'+act+
+    '" style="min-height:44px;flex:none">'+btn+'</button>':'')+'</div>'};
  showSheet('<div class="sheetHead"><span class="sheetTitle">'+
-  '마지막 마을에 오신 걸 환영해요</span>'+
+  '마지막 마을 시작 안내</span>'+
   '<button class="closeBtn" id="sheetClose" aria-label="닫기">✕</button></div>'+
-  '<div class="facRow"><span class="grow t1">1. 새 주민 받기</span></div>'+
-  '<div class="facRow"><span class="grow t1">2. 주민 배치 탭에서 사냥터 정하기</span></div>'+
-  '<div class="facRow"><span class="grow t1">3. 건물 짓고 품목 비치하기</span></div>'+
-  '<p class="gfxDesc">주민은 스스로 사냥하고 시설을 이용해요. '+
-  '사냥터 이동은 사용자가 배치 탭에서만 바꿔요.</p>'+
+  step(1,'새 주민 받기',
+   '생존자는 1시간마다 대기 명단에 와요. 오른쪽 위 새 주민에서 받아야 합류해요.',
+   '새 주민','visits')+
+  step(2,'사냥터 배치하기',
+   '주민은 스스로 사냥해요. 사냥터는 주민 목록 배치 탭에서 사용자가 정하고, 저절로 바뀌지 않아요. 처음엔 숲부터요.',
+   '배치','assign')+
+  step(3,'건물 짓고 품목 비치하기',
+   '병원 붕대·식당 음식·여관 침대·부활석은 필수예요. 마을 자동 회복은 없어서, 품목을 만들어 비치해야 주민이 사서 써요.',
+   '건설','build')+
+  step(4,'막히면 상단 안내 누르기',
+   '막힌 이유가 화면 위에 떠요. 누르면 해당 화면으로 가요. 포션·장비·술은 필수가 아니라 없으면 말만 하고 그냥 가요.','')+
+  step(5,'환생·훈련·레이드',
+   'Lv.100이면 환생해요. 난이도 조건을 못 맞춘 주민은 훈련소 버튼으로 보내야 하고, 레이드 보스는 직접 소환해야 나와요(10분 제한).','')+
   '<button class="actBtn" id="onboardOk" '+
   'style="width:100%;min-height:52px;margin-top:12px">시작하기</button>',
   'onboard','onboard');
  $('#onboardOk').onclick=closeSheet;
+ sheet.querySelectorAll('[data-onboard]').forEach(function(b){
+  b.onclick=function(){
+   if(b.dataset.onboard==='assign'){openMenu('residents');
+    residentView='assign';assignSel=null;renderResidents()}
+   else openMenu(b.dataset.onboard);
+  }});
+}
+function maybeOnboarding(){
+ if(!FEATURES.onboarding||hadSaveAtLoad)return;
+ try{if(localStorage.getItem('majimag-onboarded-v2'))return;
+  localStorage.setItem('majimag-onboarded-v2','1')}catch(e){return}
+ showOnboardingGuide();
 }
 function startAutosave(){
  /* 주기 저장은 12초 간격으로, 드래그 중이거나 바쁜 프레임이면 미루고
@@ -18688,8 +18761,8 @@ function init(){
  checkVisit();setInterval(checkVisit,500);
  autoBuyMaterials();setInterval(autoBuyMaterials,1000);
  startAutosave();startBuildWatcher();
- showOfflineReport();refreshNextGoal();
- if(!offlineReport)maybeOnboarding();
+ var hadOffline=!!offlineReport;showOfflineReport();refreshNextGoal();
+ if(!hadOffline)maybeOnboarding();
  if(FEATURES.pwa&&'serviceWorker' in navigator&&
     /^https?:$/.test(location.protocol))
   navigator.serviceWorker.register('sw.js').catch(function(){});
