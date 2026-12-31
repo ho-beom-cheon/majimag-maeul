@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <!-- 배포할 때 version.txt와 이 game-build 값을 같은 새 값으로 함께 바꾼다 -->
-<meta name="game-build" content="20261231-2155-exp-curve-rebirth4-adv">
+<meta name="game-build" content="20261231-2205-no-craft-cap-upgrade-unlock">
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2b2014">
@@ -2267,14 +2267,31 @@ function residentCapText(){
   diffUnlockText(DIFFS[idx+1]);
  return text;
 }
-/* 건물 업그레이드 난이도 조건: Lv.2 보통·Lv.3 어려움·Lv.4 매우 어려움·
-   Lv.5 극한1 난이도가 열려 있어야 한다 (사용자 지시).
+/* 건물 난이도 풀리는 방식 (사용자 지시): 다음 난이도 단계로
+   넘어가면(그 난이도가 열리면) 각 건물 업그레이드 버튼이
+   활성화되는 것이다. Lv.2 보통·Lv.3 어려움·Lv.4 매우 어려움·
+   Lv.5 극한1 난이도가 열려 있어야 한다. 골드 부족은 버튼
+   활성화와 별개라 버튼은 켜 두고, 누르면 골드 부족을 알린다.
    전직소는 예외다: 1·2·3차 전직만 있어 업그레이드는 Lv.3까지만이고,
    Lv.2는 헬1(2차 전직 개방)·Lv.3은 헬2(3차 전직 개방)가 열려야 한다 */
 function buildingMaxLevel(id){return id==='class-change'?3:5}
 function buildingReqDiffIdx(nextLv,id){
  if(id==='class-change')return nextLv+4; /* Lv.2 헬1·Lv.3 헬2 */
  return nextLv-1}
+/* 열린 건물 창에서 다음 난이도가 열리면 업그레이드 버튼을 바로
+   활성화한다. 창을 닫았다 열지 않아도 잠김이 풀린 게 보인다 */
+function refreshUpgradeButtons(){
+ if(typeof sheet==='undefined'||!sheet.classList.contains('open'))return;
+ sheet.querySelectorAll('[data-building-upgrade]').forEach(function(btn){
+  var id=btn.dataset.buildingUpgrade,lv=buildingLevel(id),
+   maxLv=buildingMaxLevel(id),lock=buildingUpgradeLockText(id);
+  btn.disabled=lv>=maxLv||!!lock;
+  var html=lv>=maxLv?'최고 레벨'
+   :lock?'업그레이드 잠김<small>난이도 조건 미달</small>'
+   :'업그레이드<small>골드 '+fmt(buildingUpCost(id))+'</small>';
+  if(btn.innerHTML!==html)btn.innerHTML=html;
+ });
+}
 function buildingUpgradeLockText(id){
  var lv=buildingLevel(id);
  if(lv>=buildingMaxLevel(id))return '';
@@ -2890,6 +2907,7 @@ function accrueTax(){
 setInterval(function(){
  accrueTax();
  if(sheetView==='hall'&&sheet.classList.contains('open'))refreshHall();
+ refreshUpgradeButtons();
 },1000);
 addEventListener('beforeunload',function(){accrueTax();saveHall()});
 document.addEventListener('visibilitychange',function(){
@@ -6219,7 +6237,7 @@ function renderHall(){
   (upLack?' · <span class="hallReason">골드 '+fmt(upCost-currency.gold)+' 부족</span>':'')+
   (upLock?' · <span class="hallReason">'+upLock+'</span>':'')+
   '</div></div>'+
-  '<button class="hallBtn" id="hallUpgrade"'+(hall.lv>=5||upLack||upLock?' disabled':'')+'>'+
+  '<button class="hallBtn" id="hallUpgrade"'+(hall.lv>=5||upLock?' disabled':'')+'>'+
   (hall.lv>=5?'최고 레벨':upLock?'업그레이드 잠김<small>난이도 조건 미달</small>'
    :'업그레이드<small>골드 '+fmt(upCost)+'</small>')+
   '</button></div></div>','hall','hall');
@@ -6248,7 +6266,7 @@ function refreshHall(){
   btn.disabled=stage>=BLESS_MAX||currency.gold<blessCost(b);
  });
  var up=$('#hallUpgrade');
- if(up)up.disabled=hall.lv>=5||currency.gold<HALL_UP_COST[hall.lv]||!!buildingUpgradeLockText('village-hall');
+ if(up)up.disabled=hall.lv>=5||!!buildingUpgradeLockText('village-hall');
 }
 function collectTax(){
  accrueTax();
@@ -6528,13 +6546,15 @@ Object.keys(SHOP_ITEMS).forEach(function(id){
 });
 var townItemsAtlasImg=new Image();
 townItemsAtlasImg.src='assets/items/town-items-atlas.webp';
-var GOODS_STOCK_MAX=99;
-/* 생산 아이템 재고 제한 (작업자: 그늘이 직접, 사용자 지시):
-   식당·병원·여관·주점·부활석은 품목마다 9999개까지 쌓을 수 있고,
-   나머지는 기존 99개다 */
+/* 제작·생산 수량 상한 없음 (작업자: 그늘이 직접, 사용자 지시):
+   제작 수량 최대를 두지 않는다. 수량은 재료·골드가 닿는 만큼만
+   오르고, 재고도 99/9999 같은 상한 없이 쌓인다. 저장 복원 때도
+   재고를 상한으로 잘라내지 않는다. STOCK_9999는 상한이 아니라
+   ±100 대량 버튼을 보여줄 건물 표시로만 남긴다 */
+var GOODS_STOCK_MAX=Infinity;
 var STOCK_9999={'restaurant':1,'hospital':1,'inn':1,'tavern':1,
  'resurrection-fountain':1};
-function stockMaxFor(id){return STOCK_9999[id]?9999:GOODS_STOCK_MAX}
+function stockMaxFor(id){return Infinity}
 function goodsDefaults(){
  var g={levels:{},stock:{},residents:{},gearV2:1,gearV3:1,gearV4:1,gearRandStock:{}};
  SHOP_BUILDINGS.forEach(function(id){
@@ -6668,9 +6688,6 @@ function makeGoods(id,tier,n,goldN){
  if(tier>=buildingLevel(id)){
   toast(it.name+'은(는) 건물 Lv.'+(tier+1)+'에서 해금돼요');return false}
  var cost=it.make*(goldN||n);
- if(itemStock(id,tier)+n>stockMaxFor(id)){
-  toast(it.name+'은(는) 더 비치할 수 없어요 · 최대 '+fmt(stockMaxFor(id))+'개');
-  return false}
  if(currency.gold<cost){toast('골드가 부족합니다');return false}
  currency.gold-=cost;
  fac.goods.stock[id][tier]+=n;
@@ -6820,15 +6837,13 @@ function gearRecipe(id,diff){
  return[[pre+'_essence',1],[pre+'_bone',1]]; /* 포션 */
 }
 /* 제작 수량은 재료가 될 때만 올릴 수 있다 (작업자: 그늘이 직접):
-   재료 보유량으로 만들 수 있는 개수까지만 수량이 오른다. 한 번에
-   20개 상한은 장비 랜덤 능력치를 개체별로 굴리는 제작이 한 번에
-   너무 많이 쌓이지 않게 둔 것이고, 재고 제한 9999인 생산 아이템
-   (병원 붕대·부활석)은 9999 제한에 맞춰 상한도 9999로 연다 */
+   제작 수량 상한은 없다. 재료 보유량으로 만들 수 있는 개수까지만
+   수량이 오르고, 장비도 20개 같은 한 번 제작 상한을 두지 않는다 */
 function craftMaxQty(id,diff,stock){
  var byMat=gearRecipe(id,diff).reduce(function(m,pair){
   return Math.min(m,Math.floor(warehouseMatCount(pair[0])/pair[1]));
  },Infinity);
- return Math.max(0,Math.min(STOCK_9999[id]?9999:20,stockMaxFor(id)-(stock||0),byMat));
+ return Math.max(0,byMat);
 }
 function craftLack(id,diff,n){
  return gearRecipe(id,diff).map(function(pair){
@@ -6840,9 +6855,6 @@ function makeGear(id,diff,n){
  var it=itemDef(id,diff);
  if(!it)return false;
  n=Math.max(1,Math.floor(n)||1);
- if(itemStock(id,diff)+n>stockMaxFor(id)){
-  toast(it.name+'은(는) 창고에 더 쌓을 수 없어요 · 최대 '+fmt(stockMaxFor(id))+'개');
-  return false}
  var lack=craftLack(id,diff,n);
  if(lack.length){
   toast('재료 부족 · '+lack.map(function(e){
@@ -7575,7 +7587,7 @@ function onQuestKill(m){
    교체 구매한다. 재고가 없거나 골드가 모자라면 사지 못한다.
    습득 표시는 배경 박스 없이 아이콘과 글자만 머리 위에 띄운다 */
 var BANDAGES=SHOP_ITEMS['hospital'];
-var BANDAGE_MAX_TIER=8,BANDAGE_STOCK_MAX=9999;
+var BANDAGE_MAX_TIER=8,BANDAGE_STOCK_MAX=Infinity; /* 붕대 재고 상한 없음 */
 var BANDAGE_BUY_HP=.75; /* 밸런스: 체력 75% 미만일 때만 붕대를 사러 간다 (방문 빈도 감소) */
 function bandageDef(tier){
  if(tier!==undefined)return itemDef('hospital',tier);
@@ -8457,7 +8469,7 @@ function facBottomHtml(id){
    '</div></div>';
  return note+'<div class="facBottom">'+
   '<button class="hallBtn facUpBtn" data-building-upgrade="'+id+'"'+
-  (lv>=maxLv||lack||lock?' disabled':'')+'>'+
+  (lv>=maxLv||lock?' disabled':'')+'>'+
   (lv>=maxLv?'최고 레벨':lock?'업그레이드 잠김':'업그레이드')+'</button>'+
   '<button class="hallBtn facCloseBtn" data-fac-close="1">닫기</button></div>';
 }
@@ -8472,7 +8484,7 @@ function levelCompactHtml(id,note){
    ' 부족</span>':'')+
   (lock?' · <span class="hallReason">'+lock+'</span>':'')+'</div></div>'+
   '<button class="hallBtn" data-building-upgrade="'+id+'"'+
-  (lv>=maxLv||lack||lock?' disabled':'')+'>'+
+  (lv>=maxLv||lock?' disabled':'')+'>'+
   (lv>=maxLv?'최고 레벨':lock?'업그레이드 잠김<small>난이도 조건 미달</small>'
    :'업그레이드<small>골드 '+fmt(cost)+'</small>')+
   '</button></div></div>';
@@ -8648,16 +8660,16 @@ function gearBodyHtml(id,mode){
  html+='<div class="craftQty"><span class="craftQtyLabel">제작 수량 : '+
   '<b>'+qty+'개</b></span>'+
   '<div class="craftQtyCtl">'+
-  (STOCK_9999[id]?'<button class="qtyBtn wide" data-craft-qty="-100"'+
-   ' aria-label="수량 100 줄이기"'+(qty<=0?' disabled':'')+'>-100</button>':'')+
+  '<button class="qtyBtn wide" data-craft-qty="-100"'+
+   ' aria-label="수량 100 줄이기"'+(qty<=0?' disabled':'')+'>-100</button>'+
   '<button class="qtyBtn" data-craft-qty="-1" aria-label="수량 줄이기"'+
   (qty<=0?' disabled':'')+'>−</button>'+
   '<input type="range" min="0" max="'+maxQty+'" step="1" value="'+qty+
   '" data-craft-range="1" aria-label="제작 수량">'+
   '<button class="qtyBtn" data-craft-qty="1" aria-label="수량 늘리기"'+
   (qty>=maxQty?' disabled':'')+'>+</button>'+
-  (STOCK_9999[id]?'<button class="qtyBtn wide" data-craft-qty="100"'+
-   ' aria-label="수량 100 늘리기"'+(qty>=maxQty?' disabled':'')+'>+100</button>':'')+
+  '<button class="qtyBtn wide" data-craft-qty="100"'+
+   ' aria-label="수량 100 늘리기"'+(qty>=maxQty?' disabled':'')+'>+100</button>'+
   '</div>'+
   '</div>';
  html+='<div class="facNote">건물 Lv.'+buildingLevel(slot?'forge':id)+
@@ -8753,7 +8765,7 @@ function levelRowHtml(id){
     ' 부족</span>':'')+
    (lock?' · <span class="hallReason">'+lock+'</span>':''))+'</div></div>'+
   '<button class="hallBtn'+(lv<maxLv?' main':'')+
-  '" data-building-upgrade="'+id+'"'+(lv>=maxLv||lack||lock?' disabled':'')+'>'+
+  '" data-building-upgrade="'+id+'"'+(lv>=maxLv||lock?' disabled':'')+'>'+
   (lv>=maxLv?'최고 레벨':lock?'업그레이드 잠김<small>난이도 조건 미달</small>'
    :'업그레이드<small>골드 '+fmt(cost)+'</small>')+
   '</button></div></div>';
@@ -8826,10 +8838,8 @@ function produceMaxQty(){
  var it=itemDef(produceSel.id,produceSel.tier);
  var mat=produceSel.mats[produceSel.matIdx];
  var byMat=Math.floor(warehouseMatCount(mat.id)/mat.per);
- var byGold=it.make>0?Math.floor(currency.gold/it.make):9999;
- var byStock=Math.floor((stockMaxFor(produceSel.id)-
-  itemStock(produceSel.id,produceSel.tier))/(mat.yield||1));
- return Math.max(0,Math.min(byMat,byGold,byStock));
+ var byGold=it.make>0?Math.floor(currency.gold/it.make):Infinity;
+ return Math.max(0,Math.min(byMat,byGold)); /* 생산 수량 상한 없음 */
 }
 function renderProduce(){
  if(!produceSel)return;
@@ -8858,8 +8868,7 @@ function renderProduce(){
   esc(it.name)+' 1회당 '+mat.per+'개 소모'+
   ((mat.yield||1)>1?' · 석영 계열 재료라 생산량 '+(mat.yield)+'배':'')+
   '<div class="produceCount">생산수량 '+(qty*(mat.yield||1))+'개'+
-  ((mat.yield||1)>1?' ('+qty+'회 × '+(mat.yield)+'배)':'')+
-  ' / 최대 '+(maxQty*(mat.yield||1))+'개</div>'+
+  ((mat.yield||1)>1?' ('+qty+'회 × '+(mat.yield)+'배)':'')+'</div>'+
   '<div class="produceGold">생산 비용 골드 '+fmt(it.make*qty)+
   ' · 보유 골드 '+fmt(currency.gold)+'</div></div>'+
   '<div class="produceMatTitle">재료 선택</div>'+
