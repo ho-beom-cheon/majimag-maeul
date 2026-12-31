@@ -7337,7 +7337,7 @@ function onQuestKill(m){
 /* ---------- 주민 구매 소비 (작업자: 그늘이 직접) ----------
    주민은 마을에 있을 때 필요한 품목이 재고로 비치돼 있으면 그 건물까지
    걸어가 골드를 내고 사서 쓴다. 배고프면 식당 음식, 다치면 병원 붕대,
-   배고프면 식당 음식, 지치면 여관 침대, 용기는 주점 술, 사냥 전에는 회복약과 부활석을
+   배고프면 식당 음식, 지치면 여관 침대, 용기는 주점 술, 사냥 전에는 회복약을
    챙기고, 무기·방어구·장신구·강화석은 더 좋은 단계가 비치됐을 때
    교체 구매한다. 재고가 없거나 골드가 모자라면 사지 못한다.
    습득 표시는 배경 박스 없이 아이콘과 글자만 머리 위에 띄운다 */
@@ -7523,7 +7523,8 @@ function heroNeedShop(h){
  if(needsMeal(h)){n=need('restaurant',true);if(n)return n}
  if(r.energy<=55||(h.recovering&&r.energy<ENERGY_OK)){n=need('inn',true);if(n)return n}
  if(carriedPotionCount(r)<2){n=need('potion-shop',true);if(n)return n}
- n=need('resurrection-fountain',true);if(n)return n;
+ /* 부활석은 살아있는 주민이 요구하지 않는다 (작업자: 그늘이 직접):
+    죽어서 혼이 샘에 왔을 때만 재고 부활석을 쓰고, 없으면 그때 기다린다 */
  /* 장비는 자동 구매하지 않는다 (작업자: 그늘이 직접): 사용자가 주민을
     클릭해 상점으로 보내야 주민이 가서 대기하고, 말풍선을 누르면
     진열 목록에서 골라 셋팅한다 */
@@ -11301,6 +11302,11 @@ function stepHero(h,dtMs){
  /* 마을 주민 구매 (작업자: 그늘이 직접): 필요한 품목이 비치돼 있으면
     건물로 걸어가 골드를 내고 사서 쓴다. 재고가 없으면 사러 가지 않는다.
     레이드 보스가 떠 있으면 회복 중인 주민만 쇼핑하고 나머지는 합류한다 */
+ if(h.phase==='village'&&h.shopTrip&&
+    h.shopTrip.id==='resurrection-fountain'&&heroAlive(h)){
+  /* 옛 세이브에서 부활석 요구 중이던 살아있는 주민은 바로 풀어준다 */
+  clearShopTrip(h);h.shopNotice=null;
+ }
  if(h.phase==='village'&&h.shopTrip){
   /* 건물 수용인원·웨이팅 (작업자: 그늘이 직접): 도착하면 수용인원이
      남았을 때만 건물 앞에서 이용해 구매하고, 다 차면 건물 앞에 줄
@@ -16805,8 +16811,9 @@ function runAutotest(){
   openCheck('resurrection-fountain','부활석 제작');
   clickSel('[data-make-goods="resurrection-fountain:0:1"]');
   var reviveNeed=tripBuy();
-  if(!(reviveNeed&&reviveNeed.id==='resurrection-fountain'&&
-   residentGoods(res0).revive===0)){actions--;fails.push('F18');}
+  /* 살아있는 주민은 부활석을 요구하지 않는다: 재고만 쌓이고 사러 가지 않음 */
+  if(!((!reviveNeed||reviveNeed.id!=='resurrection-fountain')&&
+   itemStock('resurrection-fountain',0)>0)){actions--;fails.push('F18');}
   /* 게시판: 의뢰서 재고가 있어야 보상 수령 */
   openCheck('notice-board','게시판');
   clickSel('[data-make-goods="notice-board:0:5"]');
