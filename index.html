@@ -6165,13 +6165,21 @@ function mkItems(icons,names,makes,prices,effects,fields){
  });
 }
 var SHOP_ITEMS={
+ /* 병원 붕대도 난이도별 9종이다 (작업자: 그늘이 직접): 쉬움~헬3
+    난이도 재료로 제작하고, 난이도가 높을수록 회복량·속도가 오른다.
+    옛 건물 단계 5종 재고는 같은 인덱스 난이도 붕대로 이어진다 */
  'hospital':mkItems('🩹',
-  ['천 붕대','소독 붕대','약초 붕대','고급 붕대','성수 붕대'],
-  [150,240,360,520,900],[320,520,780,1120,1900],
+  ['천 붕대','소독 붕대','약초 붕대','고급 붕대','성수 붕대',
+   '원초 붕대','지옥 붕대','심연 붕대','창세 붕대'],
+  [320,520,780,1120,1900,2600,3600,6000,10000],
+  [320,520,780,1120,1900,2600,3600,6000,10000],
   ['체력 25%를 10초에 회복','체력 35%를 8초에 회복',
    '체력 45%를 7초에 회복','체력 55%를 6초에 회복',
-   '체력 85%를 4초에 회복'],
-  {heal:[.25,.35,.45,.55,.85],sec:[10,8,7,6,4]}),
+   '체력 85%를 4초에 회복','체력 95%를 3초에 회복',
+   '체력 100%를 3초에 회복','체력 100%를 2초에 회복',
+   '체력 100%를 1초에 회복'],
+  {heal:[.25,.35,.45,.55,.85,.95,1,1,1],
+   sec:[10,8,7,6,4,3,3,2,1]}),
  'restaurant':mkItems(['🍞','🍲','🍲','🍖','🍽️'],
   ['보리빵','야채 스튜','고기 스튜','구운 고기','연회 음식'],
   [120,260,480,850,1500],[280,600,1100,1900,3400],
@@ -6180,10 +6188,10 @@ var SHOP_ITEMS={
  'tavern':mkItems(['🍺','🍺','🍷','🍷','🍷'],
   ['보리 맥주','진한 맥주','포도주','숙성 포도주','왕실 포도주'],
   [140,280,520,900,1600],[320,640,1200,2050,3600],
-  ['용기 · 전체 능력치 +2% · 5분','용기 · 전체 능력치 +3% · 6분',
-   '용기 · 전체 능력치 +4% · 7분','용기 · 전체 능력치 +5% · 8분',
-   '용기 · 전체 능력치 +7% · 10분'],
-  {courage:[.02,.03,.04,.05,.07],min:[5,6,7,8,10]}),
+  ['용기 · 전체 능력치 +2% · 10분','용기 · 전체 능력치 +3% · 12분',
+   '용기 · 전체 능력치 +4% · 14분','용기 · 전체 능력치 +5% · 16분',
+   '용기 · 전체 능력치 +7% · 20분'],
+  {courage:[.02,.03,.04,.05,.07],min:[10,12,14,16,20]}),
  /* 난이도 장비·포션 (작업자: 그늘이 직접): 무기·방어구·장신구·포션은
     건물 단계 품목이 아니라 전체난이도 쉬움~헬3 8종이다. 재료만 있으면
     창고 재료로 제작해 창고에 쌓고, 장비는 사용자가 골라 셋팅하며
@@ -6473,12 +6481,12 @@ function carriedPotionCount(r){
    공격·방어·체력·치명타·경험치·골드 배율에 실제로 반영되고,
    바꾼 옛 장비는 창고로 돌아온다 */
 var GEAR_SHOPS=['weapon-shop','armor-shop','accessory-shop','potion-shop',
- 'resurrection-fountain']; /* 부활석도 난이도별 제작 품목 */
+ 'resurrection-fountain','hospital']; /* 부활석·붕대도 난이도별 제작 품목 */
 var GEAR_SLOT={'weapon-shop':'weapon','armor-shop':'armor',
  'accessory-shop':'accessory'};
 var GEAR_SLOT_NAME={'weapon-shop':'무기','armor-shop':'방어구',
  'accessory-shop':'장신구','potion-shop':'포션',
- 'resurrection-fountain':'부활석'};
+ 'resurrection-fountain':'부활석','hospital':'붕대'};
 /* 장비 개편 (작업자: 그늘이 직접): 쉬움~극한2 6난이도 × 페어 2종 =
    슬롯별 12종, 헬은 분류 없이 기본무기만 헬1·헬2·헬3 단일로 둔다.
    인덱스 = 난이도*2+페어(0 공격/방어/치명형, 1 속도/생존/유지형),
@@ -6581,6 +6589,8 @@ function gearRecipe(id,diff){
   [pre+'_bone',1]];
  if(id==='resurrection-fountain')
   return[[pre+'_gem',1],[pre+'_essence',1]]; /* 부활석: 그 난이도 보석·정수 */
+ if(id==='hospital')
+  return[['herb',1],[pre+'_cloth',1]]; /* 붕대: 약초·그 난이도 천 */
  return[[pre+'_essence',1],[pre+'_bone',1]]; /* 포션 */
 }
 /* 제작 수량은 재료가 될 때만 올릴 수 있다 (작업자: 그늘이 직접):
@@ -7274,8 +7284,8 @@ function onQuestKill(m){
    교체 구매한다. 재고가 없거나 골드가 모자라면 사지 못한다.
    습득 표시는 배경 박스 없이 아이콘과 글자만 머리 위에 띄운다 */
 var BANDAGES=SHOP_ITEMS['hospital'];
-var BANDAGE_MAX_TIER=4,BANDAGE_STOCK_MAX=GOODS_STOCK_MAX;
-var BANDAGE_BUY_HP=.95; /* 마을 자동 회복이 없어 체력 95% 미만이면 붕대를 사러 간다 */
+var BANDAGE_MAX_TIER=8,BANDAGE_STOCK_MAX=GOODS_STOCK_MAX;
+var BANDAGE_BUY_HP=.75; /* 밸런스: 체력 75% 미만일 때만 붕대를 사러 간다 (방문 빈도 감소) */
 function bandageDef(tier){
  if(tier!==undefined)return itemDef('hospital',tier);
  var t=bestStockTier('hospital',0);
@@ -7307,7 +7317,7 @@ function applyGoodsEffect(h,id,tier){
  }else if(id==='tavern'){
   fac.tavern.drinks++;
   g.drinkTier=tier; /* 술집은 용기(전체 능력치)만 */g.drinkUntil=now+it.min*60000;
-  g.cd[id]=now+180000;
+  g.cd[id]=now+600000; /* 술집 재방문 10분 쿨타임 */
  }else if(id==='inn'){
   fac.inn.rests++;
   r.energy=Math.min(100,r.energy+it.energy); /* 여관은 에너지만 */
@@ -7334,7 +7344,7 @@ function applyGoodsEffect(h,id,tier){
   fac.training.trains++;
   if(r.lv<LEVEL_MAX)gainExp(r,Math.round(needExp(r.lv,r.rebirth)*it.expPct));
   g.trainTier=tier;g.trainUntil=now+it.min*60000;
-  g.cd[id]=now+240000;
+  g.cd[id]=now+600000; /* 훈련장 재방문 10분 쿨타임 */
  }else if(id==='class-change'){
   if(r.lv<LEVEL_MAX)gainExp(r,Math.round(needExp(r.lv,r.rebirth)*it.expPct));
   g.scrollTier=tier;g.scrollUntil=now+it.min*60000;
@@ -7390,7 +7400,7 @@ function shopNoticeText(id,min){
 }
 function drawReviveWaitBubble(h,hy,scale){
  var now=Date.now();
- if(now>=(h.noticeNext||0)){h.noticeUntil=now+2800;h.noticeNext=now+12000+Math.random()*4000}
+ if(now>=(h.noticeNext||0)){h.noticeUntil=now+2800;h.noticeNext=now+45000+Math.random()*15000}
  if(now>=h.noticeUntil)return;
  gtx.save();gtx.translate(h.soulX,hy-26*scale);gtx.scale(scale,scale);
  gtx.font='bold 14px "Noto Sans KR",sans-serif';
@@ -7407,7 +7417,7 @@ function drawShopNotice(h,hy,scale){
  if(!n||h.phase!=='village'||!heroAlive(h)||h.fxT>0)return;
  if(now>=(h.noticeNext||0)){
   h.noticeUntil=now+2800;
-  h.noticeNext=now+12000+Math.random()*4000;
+  h.noticeNext=now+45000+Math.random()*15000;
  }
  if(now>=h.noticeUntil)return;
  var built=placedBuilding(n.id);
@@ -7429,7 +7439,7 @@ function heroNeedShop(h){
  if(!h||!heroAlive(h)||h.phase!=='village'||h.shopTrip)return null;
  var r=h.resident,g=residentGoods(r),now=Date.now();
  h.shopNotice=null;
- function need(id){
+ function need(id,essential){
   var hungry=id==='restaurant'&&needsMeal(h);
   var recoveryNeed=hungry||(id==='hospital'&&h.hp<BANDAGE_BUY_HP)||
    (id==='inn'&&r.energy<ENERGY_OK);
@@ -7438,19 +7448,24 @@ function heroNeedShop(h){
    return null;
   }
   var min=shopMinTier(h,id),t=bestStockTier(id,min,g);
-  if(t<0&&(recoveryNeed||!h.shopNotice))shopComplaint(h,id,min);
-  return t>=0?{id:id,tier:t}:null;
+  if(t>=0)return{id:id,tier:t};
+  if(recoveryNeed||!h.shopNotice)shopComplaint(h,id,min);
+  /* 본인에게 모자란 필수 품목은 해당 건물 앞에서 요구한다
+     (작업자: 그늘이 직접): 재고·골드가 채워질 때까지 건물 앞에
+     서서 말풍선으로 요구하고, 채워지면 그 자리에서 산다 */
+  if(essential)return{id:id,tier:-1,request:true};
+  return null;
  }
  function cooled(id){return !(g.cd[id]&&g.cd[id]>now)}
  var n=null;
  if(h.hp<BANDAGE_BUY_HP&&!h.bandageHeal&&
     !(h.bandageCd&&h.bandageCd>now)){
-  n=need('hospital');if(n)return n;
+  n=need('hospital',true);if(n)return n;
  }
- if(needsMeal(h)){n=need('restaurant');if(n)return n}
- if(r.energy<=55||(h.recovering&&r.energy<ENERGY_OK)){n=need('inn');if(n)return n}
- if(carriedPotionCount(r)<2){n=need('potion-shop');if(n)return n}
- n=need('resurrection-fountain');if(n)return n;
+ if(needsMeal(h)){n=need('restaurant',true);if(n)return n}
+ if(r.energy<=55||(h.recovering&&r.energy<ENERGY_OK)){n=need('inn',true);if(n)return n}
+ if(carriedPotionCount(r)<2){n=need('potion-shop',true);if(n)return n}
+ n=need('resurrection-fountain',true);if(n)return n;
  /* 장비는 자동 구매하지 않는다 (작업자: 그늘이 직접): 사용자가 주민을
     클릭해 상점으로 보내야 주민이 가서 대기하고, 말풍선을 누르면
     진열 목록에서 골라 셋팅한다 */
@@ -7487,7 +7502,8 @@ function heroGoShop(h,need){
   residentGoods(h.resident).cd[need.id]=Date.now()+5000;
   return false;
  }
- h.shopTrip={id:need.id,tier:need.tier};h.shopTripAt=Date.now();h.escape=null;
+ h.shopTrip={id:need.id,tier:need.tier,request:!!need.request};
+ h.shopTripAt=Date.now();h.escape=null;
  h.bandageTrip=need.id==='hospital';
  h.waypoints=path;h.wpIdx=0;
  h.tx=tx;h.ty=ty;h.target=null;h.fightPath=null;
@@ -7880,7 +7896,7 @@ var FAC_META={
  'material-shop':['재료상점','주민이 모아 온 재료를 골드로 사서 마을 창고로 옮긴다.'],
  'restaurant':['식당','음식을 비치하면 배고픈 주민이 사 먹고 허기가 찬다.'],
  'inn':['여관','침대를 비치하면 지친 주민이 돈을 내고 쉬어 에너지가 찬다.'],
- 'hospital':['병원','붕대를 비치하면 다친 주민이 사서 회복한다.'],
+ 'hospital':['병원','창고 재료로 난이도별 붕대를 제작해 쌓으면 다친 주민이 사서 회복한다.'],
  'notice-board':['게시판','의뢰서를 비치하면 주민이 의뢰를 완료하고 보상을 받는다.'],
  'forge':['대장간','무기·방어구·장신구를 제작해 각 상점에 진열한다. 제작 시 랜덤 능력치 1개가 붙는다.'],
  'weapon-shop':['무기상점','대장간에서 제작한 무기가 진열된다. 주민을 클릭해 보내면 대기 말풍선이 뜬다.'],
@@ -8026,6 +8042,9 @@ function gearStatLines(id,it,selR){
  if(id==='resurrection-fountain')
   return[['부활 속도',pct(it.speed)],
    ['부활 후 체력',pct(it.hpBonus)]];
+ if(id==='hospital')
+  return[['회복','체력 '+pct(it.heal).slice(1)],
+   ['회복 시간',it.sec+'초']];
  return[['회복','체력 '+pct(it.heal).slice(1)],
   ['에너지','+'+it.energy]];
 }
@@ -8145,7 +8164,11 @@ function gearBodyHtml(id,mode){
      보내고 셋팅하는 방식이 아니라, 보유 포션이 2개 미만이면 주민이
      알아서 포션상점에 가서 자기 골드로 산다 */
   html+='<div class="facSec"><div class="facSecTitle">주민 자율구매</div>'+
-   '<div class="facNote">'+(id==='resurrection-fountain'
+   '<div class="facNote">'+(id==='hospital'
+   ?'붕대는 다친 주민이 알아서 사요. 체력이 75% 미만이면 병원에 '+
+    '가서 자기 골드로 가장 좋은 난이도 붕대를 사서 회복하고, '+
+    '재고나 골드가 부족하면 말풍선으로 알려요.'
+   :id==='resurrection-fountain'
    ?'부활석은 주민이 알아서 사요. 더 좋은 난이도 부활석이 있으면 '+
     '부활의 샘에 가서 자기 골드로 사서 지니고, 부활할 때 1개가 '+
     '소모돼요. 재고나 골드가 부족하면 말풍선으로 알려요.'
@@ -8156,7 +8179,7 @@ function gearBodyHtml(id,mode){
  }
  html+='<div class="facNote">건물 Lv.'+buildingLevel(slot?'forge':id)+
   '/5 · '+(slot?'장비는 대장간에서 제작해 각 상점에 진열해요 · 제작 시 '+
-   '랜덤 능력치 1개가 붙어요':'난이도 '+(id==='resurrection-fountain'?'부활석':'포션')+'은 건물 레벨과 무관하게 '+
+   '랜덤 능력치 1개가 붙어요':'난이도 '+(id==='resurrection-fountain'?'부활석':id==='hospital'?'붕대':'포션')+'은 건물 레벨과 무관하게 '+
    '재료만 있으면 제작해요')+
   ' · 재료는 재료상점에서 주민 재료를 골드로 사서 창고로 옮겨요</div>';
  return html;
@@ -8384,7 +8407,7 @@ function renderProduce(){
 }
 var classSelId=null;
 function facilityBodyHtml(id){
- if(id==='potion-shop'||id==='resurrection-fountain')
+ if(id==='potion-shop'||id==='resurrection-fountain'||id==='hospital')
   return levelCompactHtml(id,
   '건물 레벨이 오르면 수용인원이 늘어요')+gearBodyHtml(id,'craft');
  if(GEAR_SLOT[id])return gearBodyHtml(id,'display');
@@ -8608,9 +8631,10 @@ function renderFacility(id){
  if(!b||placing||!FAC_META[id])return;
  regionCard.classList.remove('open');currentMenu=null;syncMenu();
  var meta=FAC_META[id],gear=id==='potion-shop'||id==='forge'||
-  id==='resurrection-fountain';
+  id==='resurrection-fountain'||id==='hospital';
  var title=id==='potion-shop'?'포션 제작'
   :id==='resurrection-fountain'?'부활석 제작'
+  :id==='hospital'?'붕대 제작'
   :id==='forge'?'대장간 · 장비 제작'
   :GEAR_SLOT[id]?GEAR_SLOT_NAME[id]+' 진열'
   :'<span class="facTitleLv">Lv.'+facilityLevel(id)+'</span>'+meta[0];
@@ -8818,6 +8842,7 @@ function residentStatus(r){
  }
  if(h.shopTrip){
   var facName=FAC_META[h.shopTrip.id]?FAC_META[h.shopTrip.id][0]:'건물';
+  if(h.shopTrip.request)return facName+' 앞에서 요구 중';
   if(h.shopTrip.using)return facName+' 이용 중';
   if(h.shopTrip.queued)return facName+' 대기 줄 '+
    (buildingQueue(h.shopTrip.id).indexOf(r)+1)+'번째';
@@ -9358,9 +9383,9 @@ function updateResidentEnergy(sec){
   var h=r.hero;if(!h||!heroAlive(h))return;
   var active=h.phase==='fight'||h.phase==='travel',back=h.phase==='return';
   var drain=sec*statDrainMult(r)*(traitIs(r,'patient')?.8:1);
-  r.hunger=Math.max(0,r.hunger-(active ? .10 : back ? .05 : .025)*drain*
+  r.hunger=Math.max(0,r.hunger-(active ? .06 : back ? .03 : .015)*drain*
    (1-Math.min(.8,gearStatTotal(r,'hunger'))));
-  var d=-(active ? .14 : back ? .06 : .03)*drain*
+  var d=-(active ? .09 : back ? .04 : .02)*drain*
    (1-Math.min(.8,gearStatTotal(r,'energy')));
   r.energy=Math.max(0,Math.min(100,r.energy+d));
  });
@@ -10682,7 +10707,7 @@ function raidBossAlive(){
  return b&&b.state!=='death'&&b.state!=='respawn'?b:null;
 }
 function needsMeal(h){
- return h.resident.hunger<=40||(h.recovering&&h.resident.hunger<60);
+ return h.resident.hunger<=25||(h.recovering&&h.resident.hunger<40); /* 밸런스: 식당 방문 빈도 감소 */
 }
 function canBuyMeal(h){
  return !!placedBuilding('restaurant')&&bestStockTier('restaurant',0,residentGoods(h.resident))>=0;
@@ -10693,8 +10718,8 @@ function heroNeedsRecovery(h){
 }
 function heroRecovered(h){
  /* 시설로 못 채우면 회복 완료가 아니다: 마을에서 계속 요청하며 대기 */
- return h.hp>=.95&&h.resident.energy>=ENERGY_OK&&
-  h.resident.hunger>=60;
+ return h.hp>=.75&&h.resident.energy>=ENERGY_OK&&
+  h.resident.hunger>=40;
 }
 function heroGoRaid(h){
  clearShopTrip(h);
@@ -11049,8 +11074,9 @@ function heroWaypointArrived(h){
   h.phase='fight';combatDecide(h); /* 도착한 지역에서 바로 전투 */
  }else if(h.phase==='village'){
   h.state='idle';h.idleLeft=IDLE_CYCLE_MS;setHeroMotion(h,'idle');
-  if(h.shopTrip&&!h.shopTrip.using&&!h.shopTrip.queued)
-   heroBuyShop(h); /* 건물 도착: 품목 구매·사용 (이용·대기 중은 제외) */
+  if(h.shopTrip&&!h.shopTrip.using&&!h.shopTrip.queued&&
+     !h.shopTrip.request)
+   heroBuyShop(h); /* 건물 도착: 품목 구매·사용 (이용·대기·요구 중은 제외) */
  }else{ /* return: 마을에 닿으면 회복 후 배치 구역으로 다시 나가고,
              마을 배치면 마을에 머물며 배회한다 */
   h.phase='village';h.state='idle';h.idleLeft=900;setHeroMotion(h,'idle');
@@ -11207,7 +11233,20 @@ function stepHero(h,dtMs){
   var shopB=placedBuilding(h.shopTrip.id);
   var shopDist=shopB?Math.hypot(h.x-shopB.x,h.y-shopB.y):Infinity;
   var trip=h.shopTrip;
-  if(trip.gearWait){
+  if(trip.request){
+   var reqMin=shopMinTier(h,trip.id);
+   var reqTier=bestStockTier(trip.id,reqMin,residentGoods(h.resident));
+   if(reqTier>=0){trip.request=0;trip.tier=reqTier;h.shopNotice=null}
+   else{
+    shopComplaint(h,trip.id,reqMin);
+    if(shopDist<185&&h.state!=='walk'){
+     h.state='idle';h.idleLeft=900;setHeroMotion(h,'idle')}
+    else if(h.shopTripAt&&Date.now()-h.shopTripAt>45000&&
+       h.state!=='idle'){
+     residentGoods(h.resident).cd[trip.id]=Date.now()+10000;
+     clearShopTrip(h);heroGoVillageWalk(h)}
+   }
+  }else if(trip.gearWait){
    if(shopDist<185){
     var waitId=trip.id;clearShopTrip(h);
     h.gearWait={id:waitId};
@@ -11482,10 +11521,11 @@ function stepHero(h,dtMs){
    }else if(h.phase==='village'&&h.waypoints&&h.wpIdx<h.waypoints.length){
     h.state='walk';setHeroMotion(h,'walk');
    }else if(h.gearWait){h.idleLeft=900} /* 상점 앞에서 말풍선 대기 */
-   else if(h.shopTrip&&(h.shopTrip.queued||h.shopTrip.using)){
-    h.idleLeft=900} /* 건물 이용·대기 줄 유지 */
-   else if(heroCanDepart(h)&&h.hp>=.95&&!h.recovering&&!h.bandageHeal&&!h.shopTrip)heroStartTravel(h);
-   else if(h.hp<.95||h.recovering||h.bandageHeal){h.idleLeft=900} /* 회복 완료까지 대기 */
+   else if(h.shopTrip&&(h.shopTrip.queued||h.shopTrip.using||
+      h.shopTrip.request)){
+    h.idleLeft=900} /* 건물 이용·대기 줄·요구 유지 */
+   else if(heroCanDepart(h)&&h.hp>=.75&&!h.recovering&&!h.bandageHeal&&!h.shopTrip)heroStartTravel(h);
+   else if(h.hp<.75||h.recovering||h.bandageHeal){h.idleLeft=900} /* 회복 완료까지 대기 */
    else heroGoVillageWalk(h);
   }
  }else if(h.state==='skill'){
@@ -16498,8 +16538,9 @@ function runAutotest(){
   fac.goods=goodsDefaults();
   /* 난이도 장비 제작용 창고 재료 (작업자: 그늘이 직접) */
   fac.warehouse={materials:{easy_ore:10,easy_wood:5,easy_leather:10,
-   easy_cloth:5,easy_reinforcement_stone:10,easy_gem:5,easy_essence:10,
-   easy_bone:10,normal_ore:4,normal_wood:2,normal_reinforcement_stone:2}};
+   easy_cloth:10,easy_reinforcement_stone:10,easy_gem:5,easy_essence:10,
+   easy_bone:10,herb:10,normal_cloth:5,normal_ore:4,normal_wood:2,
+   normal_reinforcement_stone:2}};
   gearSelDiff={};gearSelResident=null;matShopSel=null;facTab={};gearCraftQty={};
   fac.arena.stage=1;fac.arena.active=null;fac.arena.nextAt=0;
   fac.arena.wins=0;fac.potion.count=0;ensureQuests();
@@ -16522,7 +16563,7 @@ function runAutotest(){
    maxOverflow=Math.max(maxOverflow,overflowBy[id]);
    if(GEAR_SHOPS.indexOf(id)>=0){
     /* 장비 상점은 진열 목록, 포션은 제작 창이 보인다 */
-    var gearOk=(id==='potion-shop'||id==='resurrection-fountain')
+    var gearOk=(id==='potion-shop'||id==='resurrection-fountain'||id==='hospital')
      ?sheet.textContent.indexOf('헬3')>=0&&
       sheet.textContent.indexOf('필요한 재료 목록')>=0&&
       sheet.textContent.indexOf('제작하기')>=0
@@ -16543,12 +16584,13 @@ function runAutotest(){
     actions--;fails.push('F2');}
   });
   /* 병원: 제작·레벨업 해금·주민 구매 회복·재고 없을 때 미구매 */
-  openCheck('hospital','병원');
+  openCheck('hospital','붕대 제작');
   var gold0=currency.gold;
   clickSel('[data-make-goods="hospital:0:5"]');
   if(!(itemStock('hospital',0)===5&&
-   currency.gold===gold0-SHOP_ITEMS.hospital[0].make*5)){actions--;fails.push('F3');}
+   currency.gold===gold0)){actions--;fails.push('F3');}
   clickSel('[data-building-upgrade="hospital"]');
+  setDiffSel('hospital',1);
   if(!(buildingLevel('hospital')===2&&
    sheet.querySelector('[data-make-goods="hospital:1:1"]'))){actions--;fails.push('F4');}
   clickSel('[data-make-goods="hospital:1:1"]');
