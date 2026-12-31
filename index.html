@@ -11152,6 +11152,26 @@ var heroes=[],gameLast=0,heroesReduced=false;
    않고 십자 길 중심에 기존 샘 외형 그대로 또렷이 둔다. 혼이
    닿는 지점·부활 위치(reviveX/reviveY)는 기존 그대로 샘 앞이다 */
 var FOUNTAIN={x:4032,y:2304,reviveX:mapX(4096),reviveY:mapY(2420),flash:null}; /* 십자 길 중심 (31,31) */
+/* 부활 자리 끼임 방지 (작업자: 그늘이 직접): 샘 앞 기본 자리가
+   사용자가 지은 건물·꾸미기에 막혀 있으면 그 안에 부활해 끼었다.
+   샘 앞 후보들을 가까운 순으로 검사해 걸을 수 있고 막히지 않은
+   첫 자리에 부활시킨다. 후보가 전부 막히면 십자 길 위 넓은
+   반경까지 넓혀 찾는다 */
+function safeRevivePoint(h){
+ var off=heroOff(h)*1.3,cands=[[FOUNTAIN.reviveX+off,FOUNTAIN.reviveY+26]];
+ for(var ring=1;ring<=6;ring++)
+  for(var a=0;a<12;a++){
+   var ang=a*Math.PI/6+ring*.35;
+   cands.push([FOUNTAIN.reviveX+off+Math.cos(ang)*ring*56,
+    FOUNTAIN.reviveY+26+Math.sin(ang)*ring*28]);
+  }
+ for(var i=0;i<cands.length;i++){
+  var c=cands[i];
+  if(pointWalkable(c[0],c[1])&&!pointBlocked(c[0],c[1],(h.r||KNIGHT_R)*.6))
+   return c;
+ }
+ return cands[0];
+}
 function createFountain(){
  var ff=buildingFoot('resurrection-fountain');
  /* 샘도 자기 받침만큼만 차지한다 (작업자: 그늘이 직접). 받침 폭은
@@ -12278,6 +12298,26 @@ function stepHero(h,dtMs){
    h.soulY-=SOUL_SPEED*dtMs/1000;
    if(h.phaseT>=900)h.soulStage='fly';
   }else if(h.soulStage==='fly'){
+   /* 혼 끼임 재발 방지 (작업자: 그늘이 직접): 3초 동안 거의
+      움직이지 못하면 경로를 다시 잡고, 그래도 또 끼이면 샘으로
+      바로 도착시켜 부활 흐름이 영원히 멈추지 않게 한다 */
+   h.soulFlyT=(h.soulFlyT||0)+dtMs;
+   if(h.soulAnchorT===undefined||h.soulFlyT-h.soulAnchorT>=3000){
+    if(h.soulAnchorT!==undefined&&
+     Math.hypot(h.soulX-h.soulAnchorX,h.soulY-h.soulAnchorY)<10){
+     h.soulStuckN=(h.soulStuckN||0)+1;
+     if(h.soulStuckN>=2){
+      h.soulX=FOUNTAIN.reviveX+heroOff(h)*1.06;
+      h.soulY=FOUNTAIN.reviveY-70;h.soulStage='flash';h.phaseT=0;
+      h.soulStuckN=0;
+      FOUNTAIN.flash={x:h.soulX,y:FOUNTAIN.reviveY-74,
+       until:performance.now()+600};
+     }else{h.soulPath=null;h.soulWp=0}
+    }
+    h.soulAnchorX=h.soulX;h.soulAnchorY=h.soulY;h.soulAnchorT=h.soulFlyT;
+   }
+   if(h.soulStage!=='fly'){/* 위에서 도착 처리됨 */}
+   else{
    var fx=FOUNTAIN.reviveX+heroOff(h)*1.06,fy=FOUNTAIN.reviveY-70;
    /* 경로가 없으면 지금 혼 위치에서 샘까지 다시 잡는다 (그늘이 직접).
       예전에는 거리 520px 초과면 목표로 순간이동했는데, 마법진 짝
@@ -12319,6 +12359,7 @@ function stepHero(h,dtMs){
     var fmove=Math.min(fstep,fd);
     h.soulX+=fdx/fd*fmove;h.soulY+=fdy/fd*fmove;
    }
+   }
   }else if(h.soulStage==='wait'){
    /* 부활석이 없으면 혼이 샘에서 기다리며 요청한다 (작업자: 그늘이 직접).
       지닌 부활석이나 샘 재고 부활석이 생기면 그때 부활한다 */
@@ -12335,7 +12376,10 @@ function stepHero(h,dtMs){
     }else{
     FOUNTAIN.flash=null;
     /* 샘 앞에서 체력 가득 찬 상태로 부활 */
-    h.x=FOUNTAIN.reviveX+heroOff(h)*1.3;h.y=FOUNTAIN.reviveY+26;
+    var rp=safeRevivePoint(h);h.x=rp[0];h.y=rp[1];
+    h.tx=h.x;h.ty=h.y;h.waypoints=[];h.wpIdx=0;h.escape=null;
+    h.stuckT=0;h.escapeCount=0;h.stuckAnchorX=h.x;h.stuckAnchorY=h.y;
+    h.stuckAnchorT=0;h.soulFlyT=0;h.soulStuckN=0;
     h.hp=1;h.resident.energy=100;h.resident.hunger=100;h.hpRegenDelay=0;h.opacity=0;h.phase='village';
     /* 부활석 1개가 소모되고, 3분간 최대 체력 보너스가 붙는다.
        지닌 부활석을 먼저 쓰고, 없으면 샘 재고에서 쓴다 */
@@ -12350,6 +12394,7 @@ function stepHero(h,dtMs){
    }
   }
  }else if(h.state==='revive'){
+  resolveCollisions(h,dtMs); /* 부활 직후 막힌 자리에 끼지 않게 */
   h.phaseT+=dtMs;
   var reviveMs=500;
   h.opacity=Math.min(1,h.phaseT/reviveMs);
