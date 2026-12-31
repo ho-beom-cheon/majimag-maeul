@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <!-- 배포할 때 version.txt와 이 game-build 값을 같은 새 값으로 함께 바꾼다 -->
-<meta name="game-build" content="20270101-0805-fun-growth">
+<meta name="game-build" content="20270101-0820-fun-collect">
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2b2014">
@@ -2600,9 +2600,20 @@ function spawnDropFx(x,y,id,count,note,delay){
 function grantDrops(m,killer,drops){
  var full=false;
  drops.forEach(function(d,i){
+  if(d.id.indexOf('souvenir:')===0){
+   var parts=d.id.split(':'),key=parts[1]+':'+parts[2];
+   var ff=funState();ff.collection[key]=(ff.collection[key]||0)+1;
+   var sname=souvenirName(parts[1],+parts[2]);
+   funRecentRare('기념품 · '+sname);
+   showNotice('✦ 기념품 획득 · '+sname,6000);
+   spawnDropFx(m.x,m.y-(m.dispH||67)-24,'shiny_loot',1,sname,i*190);
+   return;
+  }
   if(d.id==='rare_shard'||d.id==='shiny_loot'){
    var f=funState();
-   if(d.id==='rare_shard')f.shards+=d.count;else f.shiny+=d.count;
+   if(d.id==='rare_shard')f.shards+=d.count;
+   else{f.shiny+=d.count;funRecentRare('반짝이는 전리품');
+    showNotice('✦ 반짝이는 전리품 획득!',6000)}
    spawnDropFx(m.x+(i-(drops.length-1)/2)*56,m.y-(m.dispH||67)-24,
     d.id,d.count,'',i*190);
    return;
@@ -2641,6 +2652,9 @@ function rollMonsterDrops(m){
   if(Math.random()<.8+bonus)drops.push({id:diffId+'_meat',count:cnt()});
   if(Math.random()<.8+bonus)drops.push({id:diffId+'_sap',count:cnt()});
   drops.push({id:'rare_shard',count:3+Math.floor(Math.random()*3)});
+  if(rollShiny(.025))drops.push({id:'shiny_loot',count:1});
+  if(Math.random()<.08)drops.push({id:'souvenir:'+m.region+':'+
+   DIFFS.indexOf(globalDiff),count:1});
  }else{
   if(Math.random()<.6+bonus)drops.push({id:pickMat(common),count:cnt()});
   if(region.length&&Math.random()<.5+bonus)
@@ -2650,6 +2664,9 @@ function rollMonsterDrops(m){
   if(Math.random()<.4+bonus)drops.push({id:diffId+'_meat',count:cnt()});
   if(Math.random()<.4+bonus)drops.push({id:diffId+'_sap',count:cnt()});
   if(Math.random()<.008)drops.push({id:'rare_shard',count:1});
+  if(rollShiny(.0025))drops.push({id:'shiny_loot',count:1});
+  if(Math.random()<.0005)drops.push({id:'souvenir:'+m.region+':'+
+   DIFFS.indexOf(globalDiff),count:1});
  }
  return drops;
 }
@@ -2668,6 +2685,9 @@ function rollBossDrops(m){
   return{id:id,count:c}});
  f.raidFirst[diffId]=1;
  drops.push({id:'rare_shard',count:10});
+ if(first||Math.random()<.2)drops.push({id:'shiny_loot',count:1});
+ if(Math.random()<.25)drops.push({id:'souvenir:demon:'+
+  DIFFS.indexOf(m.def.diff),count:1});
  var common=COMMON_MATS[diffId];
  drops.push({id:pickMat(common),count:2});
  drops.push({id:diffId+'_herb',count:2}); /* 보스도 난이도 약초를 남긴다 */
@@ -7154,6 +7174,67 @@ function raidResultCard(m,killer){
  }
  showGrowthCard('레이드 승리',rows,'',null);
 }
+/* 5단계: 기념품 수집 45종 + 반짝이는 전리품.
+   전투 보너스는 없다. 모으는 재미와 장비 재굴림 1회에 쓴다 */
+var SOUVENIR_REGIONS=[['forest','숲'],['deep_forest','깊은숲'],
+ ['frost','혹한'],['lava','용암'],['demon','마계']];
+var SOUVENIR_ITEMS={forest:'도토리 부적',deep_forest:'고목 씨앗',
+ frost:'얼음 꽃',lava:'용암 유리',demon:'검은 깃털'};
+function souvenirName(region,diffIdx){
+ var r=SOUVENIR_REGIONS.filter(function(x){return x[0]===region})[0];
+ return DIFFS[diffIdx]+' '+(r?r[1]:region)+' '+
+  (SOUVENIR_ITEMS[region]||'기념품');
+}
+function shinyChance(base){
+ var f=funState(),pity=f.shinyPity||0;
+ if(pity>=400)return 1;
+ var bonus=pity>=150?Math.floor((pity-150)/25+1)*.001:0;
+ return base+bonus;
+}
+function rollShiny(base){
+ var f=funState();
+ if(Math.random()<shinyChance(base)){f.shinyPity=0;return true}
+ f.shinyPity=Math.min(400,(f.shinyPity||0)+1);
+ return false;
+}
+function collectionHtml(){
+ if(!FEATURES.funCollect)return'';
+ var f=funState();
+ var owned=Object.keys(f.collection).filter(function(k){
+  return f.collection[k]>0}).length;
+ var cells=SOUVENIR_REGIONS.map(function(rg){
+  return '<div class="facRow"><span class="grow t1">'+rg[1]+'</span>'+
+   DIFFS.map(function(d,di){
+    var n=f.collection[rg[0]+':'+di]||0;
+    return '<span class="funChip" title="'+esc(souvenirName(rg[0],di))+
+     '" style="opacity:'+(n?1:.35)+'">'+(n?'✦':'·')+'</span>';
+   }).join('')+'</div>';
+ }).join('');
+ var recent=f.recentRare.length?
+  '<div class="t2" style="margin-top:6px">최근 희귀 획득 · '+
+  f.recentRare.map(function(x){return esc(x.text)}).join(' · ')+'</div>':'';
+ return '<div class="facSec"><div class="facSecTitle">기념품 수집 '+
+  owned+'/45 · 반짝이는 전리품 '+f.shiny+'개</div>'+
+  '<div class="t2" style="margin-bottom:6px">사냥터×난이도 기념품 · '+
+  '반짝이는 전리품 천장 '+f.shinyPity+'/400 · 장비 재굴림에 1개 사용</div>'+
+  cells+recent+'</div>';
+}
+/* 반짝이는 전리품으로 진열 장비 랜덤 능력치 재굴림 (장비당 1회) */
+function rerollGear(id,idx){
+ var f=funState();
+ if(f.shiny<1){toast('반짝이는 전리품이 없어요');return false}
+ var arr=fac.goods.gearRandStock[id][idx]||[];
+ var cur=gearRandNorm(arr[0]);
+ if(!cur||itemStock(id,idx)<=0)return false;
+ if(cur.rr){toast('이 장비는 이미 재굴림했어요');return false}
+ f.shiny--;
+ var next=gearRandNorm(rollGearRand(idx,false));
+ next.rr=1;arr[0]=next;
+ toast('재굴림 · '+gearRandText(next,idx));
+ saveFacilities();
+ if(sheetView==='facility:'+id)renderFacility(id);
+ return true;
+}
 /* 품목 제작·비치: 해금된 품목만, 제작 골드를 내고 재고로 쌓는다.
    무기·방어구·장신구·포션은 난이도 장비라 골드가 아니라 창고 재료를
    소모해 제작하고 창고 재고로 쌓인다 (작업자: 그늘이 직접) */
@@ -9244,7 +9325,9 @@ function gearBodyHtml(id,mode){
     '<div class="fee">주민 구매가 <b>골드 '+fmt(dit.price)+
     '</b></div></div><div class="goodsMakeCol">'+
     '<button class="hallBtn" data-dismantle="'+id+':'+i+'">분해'+
-    '<small>강화석 30% 환급</small></button></div></div>';
+    '<small>강화석 30% 환급</small></button>'+
+    '<button class="hallBtn" data-reroll="'+id+':'+i+'">재굴림'+
+    '<small>전리품 1개 · 장비당 1회</small></button></div></div>';
   }).join('');
   html+='<div class="facSec"><div class="facSecTitle">진열 목록</div>'+
    (rows||'<p>진열된 장비가 없어요 · 대장간에서 제작하세요.</p>')+
@@ -9917,6 +10000,10 @@ function bindFacility(id){
  }
  sheet.querySelectorAll('[data-synth-shard]').forEach(function(btn){
   btn.onclick=function(){synthShard(btn.dataset.synthShard)}});
+ sheet.querySelectorAll('[data-reroll]').forEach(function(btn){
+  btn.onclick=function(){
+   var parts=btn.dataset.reroll.split(':');
+   rerollGear(parts[0],+parts[1])}});
  sheet.querySelectorAll('[data-dismantle]').forEach(function(btn){
   btn.onclick=function(){
    var parts=btn.dataset.dismantle.split(':');
@@ -11440,7 +11527,7 @@ function renderStorage(){
    return '<button data-storage-tab="'+t[0]+'"'+
     (storageTab===t[0]?' class="on" aria-pressed="true"':' aria-pressed="false"')+
     '>'+t[1]+'</button>'}).join('')+'</div>'+
-  '<div class="storageGrid">'+cells+'</div>'+
+  '<div class="storageGrid">'+cells+'</div>'+collectionHtml()+
   (sel?'<div class="storageDetail">'+
    storageItemIcon(sel)+
    '<div class="grow"><div class="t1">'+esc(sel.name)+' × '+fmt(sel.count)+
@@ -16208,8 +16295,12 @@ function settleOffline(){
  });
  if(!kills&&!gold)return;
  currency.gold+=gold;
+ var shinyGain=Math.min(3,Math.floor(kills*.0025));
+ if(shinyGain){funState().shiny+=shinyGain;
+  funRecentRare('오프라인 · 반짝이는 전리품 '+shinyGain+'개')}
+ funState().shinyPity=Math.min(400,(funState().shinyPity||0)+kills);
  offlineReport={awayMs:away,capped:away>OFFLINE.MAX_MS,
-  gold:gold,kills:kills,mats:mats,levels:levels};
+  gold:gold,kills:kills,mats:mats,levels:levels,shiny:shinyGain};
 }
 function showOfflineReport(){
  if(!offlineReport)return;var r=offlineReport;offlineReport=null;
@@ -16226,6 +16317,8 @@ function showOfflineReport(){
   fmt(r.kills)+'마리</b></div>'+
   '<div class="facRow"><span class="grow t1">재료</span><b>'+
   fmt(r.mats)+'개</b></div>'+
+  (r.shiny?'<div class="facRow"><span class="grow t1">반짝이는 전리품</span><b>+'+
+   r.shiny+'개</b></div>':'')+
   (r.levels.length?'<div class="facRow"><span class="grow t1">'+
    '레벨업</span><b>'+esc(r.levels.join(' · '))+'</b></div>':'')+
   '<button class="actBtn" id="offlineOk" '+
