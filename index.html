@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <!-- 배포할 때 version.txt와 이 game-build 값을 같은 새 값으로 함께 바꾼다 -->
-<meta name="game-build" content="20261231-1953-user-assign-only">
+<meta name="game-build" content="20261231-2002-build-loop-fix">
 <link rel="icon" href="data:,">
 <title>마지막 마을</title>
 <!-- 숲 몬스터 대기·걷기 격자 시트 우선 로딩 (가로 4096px 넘는 한 줄 시트는 모바일 캔버스에서 몸이 투명해진다) -->
@@ -17829,7 +17829,18 @@ function checkGameBuild(){
   return res.ok?res.text():null;
  }).then(function(text){
   var latest=(text||'').trim();
-  if(!latest||!GAME_BUILD||latest===GAME_BUILD)return;
+  if(!latest||!GAME_BUILD)return;
+  if(latest===GAME_BUILD){
+   try{sessionStorage.removeItem('buildReloadAttempt')}catch(e){}
+   return;
+  }
+  /* 무한 업데이트 방지 (작업자: 그늘이 직접): 같은 새 버전으로
+     이미 새로고침했는데도 옛 index가 다시 오면(캐시·배포 지연)
+     또 새로고침하지 않는다. 다음 배포 버전이 오면 다시 동작한다 */
+  try{
+   if(sessionStorage.getItem('buildReloadAttempt')===latest)return;
+   sessionStorage.setItem('buildReloadAttempt',latest);
+  }catch(e){}
   buildReloadPending=true;
   (function reloadWhenIdle(){
    var busy=(sheet&&sheet.classList.contains('open'))||placing||DRAGGING||
