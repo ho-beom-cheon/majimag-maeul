@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <!-- 배포할 때 version.txt와 이 game-build 값을 같은 새 값으로 함께 바꾼다 -->
-<meta name="game-build" content="20261231-2130-nonessential-no-wait">
+<meta name="game-build" content="20261231-2132-tavern-no-wait">
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2b2014">
@@ -7840,7 +7840,20 @@ function heroNeedShop(h){
     클릭해 상점으로 보내야 주민이 가서 대기하고, 말풍선을 누르면
     진열 목록에서 골라 셋팅한다 */
  n=need('forge');if(n)return n;
- if(!tavernBuff(r)&&cooled('tavern')){n=need('tavern');if(n)return n}
+ /* 술집도 필수템이 아니다 (작업자: 그늘이 직접, 사용자 지시):
+    술이 있고 본인 골드와 자리가 닿을 때만 사러 가고, 없으면
+    없다고 말만 하고 사냥 등 다음 일을 하러 그냥 간다. 건물 앞
+    요구 대기·대기 줄로 재고·골드·자리가 채워지길 기다리지 않는다 */
+ if(!tavernBuff(r)&&cooled('tavern')){
+  n=need('tavern',false,true);
+  if(n&&buildingUsers('tavern').length+buildingQueue('tavern').length<
+     buildingCapacity('tavern'))return n;
+  g.cd['tavern']=now+45000;
+  var tStocked=placedBuilding('tavern')&&
+   fac.goods.stock['tavern'].some(function(x){return x>0});
+  heroSay(h,!placedBuilding('tavern')?'주점 없어요':
+   n?'주점 자리 없어요':tStocked?'술 골드 부족':'술 없어요');
+ }
  if(!goodsBuff(r,'scrollTier','scrollUntil')&&cooled('class-change')){
   n=need('class-change');if(n)return n;
  }
@@ -7891,6 +7904,15 @@ function heroBuyShop(h){
  var min=shopMinTier(h,trip.id);
  var tier=bestStockTier(trip.id,min,residentGoods(h.resident));
  if(tier<0){
+  /* 술집은 필수템이 아니다: 도착했을 때 술이 떨어졌거나 골드가
+     모자라면 요구 말풍선으로 기다리지 않고 없다고 말하고 간다 */
+  if(trip.id==='tavern'){
+   h.shopNotice=null;
+   residentGoods(h.resident).cd[trip.id]=Date.now()+45000;
+   heroSay(h,fac.goods.stock['tavern'].some(function(x){return x>0})
+    ?'술 골드 부족':'술 없어요');
+   return false;
+  }
   shopComplaint(h,trip.id,min);
   residentGoods(h.resident).cd[trip.id]=Date.now()+5000;
   return false;
@@ -12176,6 +12198,16 @@ function stepHero(h,dtMs){
   heroSay(h,'포션 없어요');
   h.state='idle';h.idleLeft=0;setHeroMotion(h,'idle');
  }
+ /* 술집 대기 해제 (작업자: 그늘이 직접, 사용자 지시): 술집은
+    필수템이 아니라 옛 화면·세이브에서 요구·대기 줄로 기다리던
+    주민도 없다고 말하고 바로 풀어준다 */
+ if(h.phase==='village'&&h.shopTrip&&heroAlive(h)&&
+    h.shopTrip.id==='tavern'&&(h.shopTrip.request||h.shopTrip.queued)){
+  clearShopTrip(h);h.shopNotice=null;
+  residentGoods(h.resident).cd['tavern']=Date.now()+45000;
+  heroSay(h,'술 없어요');
+  h.state='idle';h.idleLeft=0;setHeroMotion(h,'idle');
+ }
  /* 장비 대기 해제: 기다리는 동안 진열이 사라지거나 살 골드가
     없어지면 무기·방어구·장신구도 기다리지 않고 그냥 간다 */
  if(h.phase==='village'&&h.gearWait&&heroAlive(h)&&
@@ -12288,6 +12320,13 @@ function stepHero(h,dtMs){
     var uSpot=buildingFrontSpot(shopB,
      buildingUsers(trip.id).length-1,buildingCapacity(trip.id));
     heroMoveToSpot(h,uSpot[0],uSpot[1]);
+   }else if(trip.id==='tavern'){
+    /* 술집은 필수템이 아니다: 가는 사이 자리가 차도 대기 줄에
+       서지 않고 자리 없다고 말하고 그냥 간다 */
+    clearShopTrip(h);h.shopNotice=null;
+    residentGoods(h.resident).cd['tavern']=Date.now()+45000;
+    heroSay(h,'주점 자리 없어요');
+    h.state='idle';h.idleLeft=0;setHeroMotion(h,'idle');
    }else{
     trip.queued=1;trip.queueAt=Date.now();
     var nSpot=buildingQueueSpot(shopB,buildingQueue(trip.id).length-1);
@@ -18098,6 +18137,18 @@ function runAutotest(){
   var drinkNeed=tripBuy();
   if(!(drinkNeed&&drinkNeed.id==='tavern'&&tavernBuff(res0)&&
    courageMult(res0)>1)){actions--;fails.push('F10');}
+  /* 술집도 필수템 아님: 재고 없으면 요구 대기로 가지 않는다 */
+  residentGoods(res0).drinkUntil=0;residentGoods(res0).cd['tavern']=0;
+  fac.goods.stock.tavern=fac.goods.stock.tavern.map(function(){return 0});
+  hero0.phase='village';hero0.hp=1;res0.hunger=90;res0.energy=90;
+  clearShopTrip(hero0);
+  var noDrinkNeed=heroNeedShop(hero0);
+  if(noDrinkNeed&&noDrinkNeed.id==='tavern'){
+   actions--;fails.push('F10b');}
+  /* 옛 대기 줄 상태도 바로 풀린다 */
+  hero0.shopTrip={id:'tavern',tier:0,queued:1,queueAt:Date.now()};
+  stepHero(hero0,16);
+  if(hero0.shopTrip){actions--;fails.push('F10c');}
   /* 포션상점: 사냥 전 구매·자동 사용 */
   openCheck('potion-shop','포션 제작');
   clickSel('[data-make-goods="potion-shop:0:1"]');
