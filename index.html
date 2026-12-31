@@ -2062,6 +2062,26 @@ function bfsPath(sx,sy,tx,ty,deferrable,noPortal,allow){
  }
  return pts;
 }
+/* 혼 경로 (작업자: 그늘이 직접, 사용자 지시): 마법진으로 마을에
+   들어온 혼이 최단 BFS를 따라 마을 바깥 울타리 쪽 열(c=41)을
+   타고 내려오던 것을, 패드에서 십자 길(열 31)로 먼저 들어와
+   길 따라 샘으로 가게 꺾는다 */
+function soulPathToFountain(sx,sy,tx,ty){
+ var path=bfsPath(sx,sy,tx,ty);
+ if(!path)return path;
+ for(var i=0;i<path.length-1;i++){
+  if(!path[i][2])continue;
+  var dest=path[i+1],cell=cellAt(dest[0],dest[1]);
+  var tail=[dest,cellXY(cell[0],31),cellXY(33,31),path[path.length-1]];
+  var out=path.slice(0,i+1);
+  tail.forEach(function(pt){
+   var last=out[out.length-1];
+   if(!last||Math.hypot(pt[0]-last[0],pt[1]-last[1])>8)out.push(pt);
+  });
+  return out;
+ }
+ return path;
+}
 /* 막힌 칸(해자·오브젝트·건물)으로는 들어가지 않는다: 축별로 미끄러지며 우회.
    끼임 수정 (작업자: 그늘이 직접): 경계 벽은 화면 축이 아니라 아이소
    대각선(r축·c축) 방향으로 이어져 있어, 화면 x/y 슬라이드만으로는
@@ -11786,7 +11806,7 @@ function onHeroMotionEnd(h){
   h.soulX=h.x;h.soulY=h.y-116*h.tagScale;
   /* 혼도 막힌 칸(해자·오브젝트)을 통과하지 않는다: 지상 투영이 BFS
      경로를 따라 다리를 건너 부활의 샘으로 간다 */
-  h.soulPath=bfsPath(h.x,h.y,FOUNTAIN.reviveX+heroOff(h)*1.06,FOUNTAIN.reviveY);
+  h.soulPath=soulPathToFountain(h.x,h.y,FOUNTAIN.reviveX+heroOff(h)*1.06,FOUNTAIN.reviveY);
   h.soulWp=0;
  }
 }
@@ -12272,7 +12292,7 @@ function stepHero(h,dtMs){
       웨이포인트(표시 1)에 닿으면 짝 패드로 건너고, 목적지(샘)와
       남은 경로는 그대로 유지해 샘까지 이어서 날아간다 */
    if(!h.soulPath||!h.soulPath.length){
-    h.soulPath=bfsPath(h.soulX,h.soulY+70,
+    h.soulPath=soulPathToFountain(h.soulX,h.soulY+70,
      FOUNTAIN.reviveX+heroOff(h)*1.06,FOUNTAIN.reviveY);
     h.soulWp=0;
    }
@@ -14904,7 +14924,7 @@ function restoreHeroesState(){
     }
     /* 경로는 몸 위치가 아니라 지금 혼 위치에서 잡는다: 마법진을
        이미 건넌 혼이 사냥터로 되돌아가 사라지지 않게 (그늘이 직접) */
-    h.soulPath=bfsPath(h.soulX,h.soulY+70,
+    h.soulPath=soulPathToFountain(h.soulX,h.soulY+70,
      FOUNTAIN.reviveX+heroOff(h)*1.06,FOUNTAIN.reviveY);
     h.soulWp=0;h.opacity=0;setHeroMotion(h,'death');
     return;
@@ -16532,7 +16552,7 @@ function runAutotest(){
     h.hp=0;h.state='soul';h.phase='village';h.target=null;h.cast=null;
     h.soulStage='fly';h.phaseT=900;h.soulT=900;h.opacity=0;
     h.soulX=sx;h.soulY=sy-70;
-    h.soulPath=bfsPath(sx,sy,FOUNTAIN.reviveX+heroOff(h)*1.06,
+    h.soulPath=soulPathToFountain(sx,sy,FOUNTAIN.reviveX+heroOff(h)*1.06,
      FOUNTAIN.reviveY);
     h.soulWp=0;
     var portal=!!(h.soulPath&&h.soulPath.some(function(w){return !!w[2]}));
