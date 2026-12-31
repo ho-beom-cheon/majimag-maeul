@@ -1120,6 +1120,8 @@ select{min-height:44px;border-radius:10px;border:2px solid #c9a86f;background:#3
  border:2px solid var(--frame-hi);background:var(--btn-bg);color:#ffeec4;
  font-size:20px;font-weight:900;box-shadow:var(--double)}
 .craftQtyCtl .qtyBtn:disabled{opacity:.4}
+.craftQtyCtl .qtyBtn.wide,.produceQty .qtyBtn.wide{width:58px;flex:0 0 58px;
+ font-size:15px;padding:0;white-space:nowrap;letter-spacing:-.5px}
 .craftQtyCtl input[type=range]{flex:1;min-width:0;accent-color:#dfae52;
  height:44px}
 .craftWarehouse{margin-top:8px;text-align:center;font-size:15.5px;
@@ -4080,7 +4082,7 @@ function drawBuildingSprite(src,w,x,y,alpha){
   var bid=(src.split('/').pop()||'').replace(/-(se|sw|nw|ne)\.webp$/,'');
   /* 그림자 폭은 충돌 footprint(.62w)가 아니라 그림 밑동 실제 폭(약 .76w)에
      맞춘다. footprint 폭으로 잡으면 접지선이 밑동 안에 숨어 안 보인다 */
-  var VISUAL_BASE={'resurrection-fountain':.82,'arena':.88,'training-ground':.84,
+  var VISUAL_BASE={'resurrection-fountain':.75,'arena':.75,'training-ground':.75,
    'notice-board':.64,'class-change':.68,'village-hall':.68,'inn':.70};
   var baseRatio=VISUAL_BASE[bid]||(w>=190?.76:.62);
   var dhw=w*baseRatio/2*1.04;              /* 그림자 다이아몬드 반폭 */
@@ -4770,9 +4772,15 @@ function drawHeroTag(h){
  }
 }
 function drawSoul(h){
- var st=heroSheetState[h.job+'-soul'];
+ /* 혼은 공용 시트 하나다 (작업자: 그늘이 직접): 'knight-soul'로만
+    불러 두는데 직업별 키로 찾으면 기사 외 주민 혼이 안 보이고
+    이름표와 빨간 X만 떠 있었다 */
+ var st=heroSheetState['knight-soul']||loadHeroSheet('knight-soul');
  if(!st||!st.img.complete||!st.img.naturalWidth)return;
- var sc=h.scale,frame=Math.floor(h.soulT/50)%12; /* 혼: 6열 12프레임, 600ms 루프 */
+ /* 혼 그림은 셀 안에서 18x28px뿐이라 주민 배율 그대로면 너무 작아
+    안 보인다 (작업자: 그늘이 직접, 사용자 지시). 2.4배로 키워
+    주민 키의 2/3쯤 되는 혼으로 보이게 한다 */
+ var sc=h.scale*2.4,frame=Math.floor(h.soulT/50)%12; /* 혼: 6열 12프레임, 600ms 루프 */
  gtx.save();
  gtx.globalAlpha=h.soulT<200?h.soulT/200:1;
  /* 셀 128x128, 혼 그림은 셀 안 y~42~70이라 그 아래끝을 soulY에 맞춘다.
@@ -4960,12 +4968,18 @@ function drawGhost(){
  ghostState.sv*=.66;ghostState.scale+=ghostState.sv;
  /* footprint 네 모서리(칸 좌표 ±halfR/±halfC)를 월드 평행사변형으로 그린다.
     정사각형 건물은 기존 다이아몬드와 같고, 게시판은 회전 방향대로 기운다 */
+ /* 초록 사각형은 건물 받침과 정확히 겹쳐야 한다 (작업자: 그늘이 직접):
+    칸 한 변은 월드에서 64*MAP_SCALE라 배율을 빼면 사각형이 받침보다
+    18% 크고, 중심을 앵커(받침 앞꼭짓점)에 두면 아래로 밀려 보였다.
+    배율을 넣고 중심을 받침 중심(앞꼭짓점+sink에서 반높이 위)으로 올린다 */
  var corners=[[bf.halfR,bf.halfC],[bf.halfR,-bf.halfC],
   [-bf.halfR,-bf.halfC],[-bf.halfR,bf.halfC]];
+ var sinkG=bf.w>=190?.05:.035;
+ var cyG=p[1]+bf.w*sinkG-32*MAP_SCALE*(bf.halfR+bf.halfC);
  gtx.beginPath();
  for(var ci=0;ci<4;ci++){
-  var wx=p[0]+64*(corners[ci][0]+corners[ci][1]),
-      wy=p[1]+32*(corners[ci][0]-corners[ci][1]);
+  var wx=p[0]+64*MAP_SCALE*(corners[ci][0]+corners[ci][1]),
+      wy=cyG+32*MAP_SCALE*(corners[ci][0]-corners[ci][1]);
   if(ci===0)gtx.moveTo(wx,wy);else gtx.lineTo(wx,wy);
  }
  gtx.closePath();
@@ -7571,6 +7585,7 @@ function buyGoods(h,id,tier,manual){
 function shopComplaint(h,id,min){
  var items=SHOP_ITEMS[id];
  if(min>=items.length)return;
+ if(!h.shopNotice||h.shopNotice.id!==id){h.noticeNext=0;h.noticeUntil=0}
  h.shopNotice={id:id,min:min};
 }
 function shopNoticeText(id,min){
@@ -7601,11 +7616,25 @@ function drawReviveWaitBubble(h,hy,scale){
 function drawShopNotice(h,hy,scale){
  var n=h.shopNotice,now=Date.now();
  if(!n||h.phase!=='village'||!heroAlive(h)||h.fxT>0)return;
- if(now>=(h.noticeNext||0)){
-  h.noticeUntil=now+2800;
-  h.noticeNext=now+45000+Math.random()*15000;
+ /* 골드 부족은 계속 말한다 (작업자: 그늘이 직접, 사용자 지시):
+    예전에는 45~60초에 한 번 2.8초만 떠서 골드가 없어도
+    말 안 하는 것처럼 보였다. 훈련 골드가 모자란 동안은
+    말풍선을 계속 띄우고, 채워지면 아래 판정에서 바로 지운다 */
+ /* 훈련 골드뿐 아니라 주민 본인 골드로 사려는데 소지금이 모자란
+    경우도 마찬가지다: 재고는 있는데 본인 골드가 모자라면
+    shopNoticeText가 '골드가 부족해요'로 말하고, 그 말풍선을
+    채워질 때까지 계속 띄운다 (장비 대기는 gearWait 말풍선이
+    이미 골드 부족을 계속 보여준다) */
+ var goldLack=placedBuilding(n.id)&&
+  shopNoticeText(n.id,n.min).indexOf('골드가 부족')>=0;
+ if(goldLack)h.noticeUntil=now+1000; /* 활동 말풍선과 겹치지 않게 */
+ if(!goldLack){
+  if(now>=(h.noticeNext||0)){
+   h.noticeUntil=now+2800;
+   h.noticeNext=now+45000+Math.random()*15000;
+  }
+  if(now>=h.noticeUntil)return;
  }
- if(now>=h.noticeUntil)return;
  var built=placedBuilding(n.id);
  if(built&&n.id==='training-ground'&&
     currency.gold>=TRAIN_GOLD[diffEntryIdx()]){
@@ -7812,6 +7841,28 @@ function sendResidentToGearShop(r,id){
   heroSay(h,FAC_META[id][0]+'!');
   toast(r.name+' · '+FAC_META[id][0]+'으로 가요');
  }else toast(r.name+' · 지금은 갈 수 없어요');
+ return ok;
+}
+/* 캐릭터별 훈련소 보내기 (작업자: 그늘이 직접, 사용자 지시):
+   사냥제한(난이도 조건 미달) 상태에서만 보낼 수 있다. 버튼도
+   그때만 주민 정보에 뜬다 */
+function sendResidentToTraining(r){
+ var h=r&&r.hero;
+ if(!h||!heroAlive(h)){toast('지금은 보낼 수 없어요');return false}
+ if(!residentDiffBlocked(r)){toast(r.name+' · 사냥제한 상태가 아니에요');return false}
+ if(!placedBuilding('training-ground')){toast('훈련장이 없어요');return false}
+ h.gearWait=null;
+ if(h.phase!=='village'){
+  h.pendingTraining=1;
+  if(h.phase==='fight'||h.phase==='travel')heroStartReturn(h);
+  heroSay(h,'훈련장!');
+  toast(r.name+' · 마을로 돌아온 뒤 훈련장으로 가요');
+  return true;
+ }
+ var ok=heroGoShop(h,{id:'training-ground',tier:-1,training:true,
+  request:currency.gold<TRAIN_GOLD[diffEntryIdx()]});
+ if(ok){heroSay(h,'훈련장!');toast(r.name+' · 훈련장으로 가요')}
+ else toast(r.name+' · 지금은 갈 수 없어요');
  return ok;
 }
 function gearWaitAffordable(h){
@@ -8519,7 +8570,7 @@ function gearBodyHtml(id,mode){
  html+='<div class="craftQty"><span class="craftQtyLabel">제작 수량 : '+
   '<b>'+qty+'개</b></span>'+
   '<div class="craftQtyCtl">'+
-  (STOCK_9999[id]?'<button class="qtyBtn" data-craft-qty="-100"'+
+  (STOCK_9999[id]?'<button class="qtyBtn wide" data-craft-qty="-100"'+
    ' aria-label="수량 100 줄이기"'+(qty<=0?' disabled':'')+'>-100</button>':'')+
   '<button class="qtyBtn" data-craft-qty="-1" aria-label="수량 줄이기"'+
   (qty<=0?' disabled':'')+'>−</button>'+
@@ -8527,7 +8578,7 @@ function gearBodyHtml(id,mode){
   '" data-craft-range="1" aria-label="제작 수량">'+
   '<button class="qtyBtn" data-craft-qty="1" aria-label="수량 늘리기"'+
   (qty>=maxQty?' disabled':'')+'>+</button>'+
-  (STOCK_9999[id]?'<button class="qtyBtn" data-craft-qty="100"'+
+  (STOCK_9999[id]?'<button class="qtyBtn wide" data-craft-qty="100"'+
    ' aria-label="수량 100 늘리기"'+(qty>=maxQty?' disabled':'')+'>+100</button>':'')+
   '</div>'+
   '</div>';
@@ -8709,7 +8760,7 @@ function renderProduce(){
  showSheet(
   '<div class="facTitle">'+esc(it.name)+' 생산</div>'+
   '<div class="produceQty'+(STOCK_9999[id]?' many':'')+'">'+
-  (STOCK_9999[id]?'<button class="qtyBtn" data-produce-qty="-100"'+
+  (STOCK_9999[id]?'<button class="qtyBtn wide" data-produce-qty="-100"'+
    (qty<=0?' disabled':'')+'>-100</button>':'')+
   '<button class="qtyBtn" data-produce-qty="-10"'+(qty<=0?' disabled':'')+'>-10</button>'+
   '<button class="qtyBtn" data-produce-qty="-1"'+(qty<=0?' disabled':'')+'>−</button>'+
@@ -8717,7 +8768,7 @@ function renderProduce(){
   '<span class="goodsStockBadge">'+stock+'</span></div>'+
   '<button class="qtyBtn" data-produce-qty="1"'+(qty>=maxQty?' disabled':'')+'>+</button>'+
   '<button class="qtyBtn" data-produce-qty="10"'+(qty>=maxQty?' disabled':'')+'>+10</button>'+
-  (STOCK_9999[id]?'<button class="qtyBtn" data-produce-qty="100"'+
+  (STOCK_9999[id]?'<button class="qtyBtn wide" data-produce-qty="100"'+
    (qty>=maxQty?' disabled':'')+'>+100</button>':'')+
   '</div>'+
   '<div class="produceInfo">보유 <b>'+fmt(stock)+'개</b> · '+
@@ -10149,6 +10200,8 @@ function charPanelHtml(r){
   }).join('')+'</div>'+
   '<div style="display:flex;gap:5px;margin-top:7px">'+
    '<button class="rebMini" id="matSellBtn" style="flex:1;margin-top:0;min-height:36px;padding:4px 8px">재료판매</button>'+
+   (residentDiffBlocked(r)
+    ?'<button class="rebMini" id="trainSendBtn" style="flex:1;margin-top:0;min-height:36px;padding:4px 8px">훈련소</button>':'')+
    '<button class="rebMini" id="donateBtn" style="flex:1;margin-top:0;min-height:36px;padding:4px 8px">기부</button>'+
    '<button class="rebMini" id="releaseBtn" style="flex:1;margin-top:0;min-height:36px;padding:4px 8px">방출</button></div>'+
   (releaseConfirmId===r.id
@@ -10201,6 +10254,9 @@ function renderCharacter(){
  var matSellBtn=$('#matSellBtn');
  if(matSellBtn)matSellBtn.onclick=function(){
   if(sendResidentToMaterialShop(r))closeSheet();};
+ var trainSendBtn=$('#trainSendBtn');
+ if(trainSendBtn)trainSendBtn.onclick=function(){
+  if(sendResidentToTraining(r))closeSheet();};
  var donateBtn=$('#donateBtn');
  if(donateBtn)donateBtn.onclick=function(){
   setText($('#donationBalance'),donationBalance(r));
@@ -11955,6 +12011,10 @@ function stepHero(h,dtMs){
  if(h.phase==='village'&&h.pendingMaterialSell&&!h.shopTrip&&!h.gearWait){
   h.pendingMaterialSell=null;
   sendResidentToMaterialShop(h.resident);
+ }
+ if(h.phase==='village'&&h.pendingTraining&&!h.shopTrip&&!h.gearWait){
+  h.pendingTraining=null;
+  sendResidentToTraining(h.resident);
  }
  if(h.phase==='village'&&h.pendingGearShop&&!h.shopTrip&&!h.gearWait){
   var pendId=h.pendingGearShop;h.pendingGearShop=null;
