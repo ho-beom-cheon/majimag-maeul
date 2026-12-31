@@ -3996,26 +3996,53 @@ function drawBuildingSprite(src,w,x,y,alpha){
   c.width=Math.round((w+pad*2)*bs);c.height=Math.round((w+pad*2)*bs);
   var b=c.getContext('2d');b.scale(bs,bs);
   b.imageSmoothingEnabled=false; /* 픽셀랩 도트 nearest 유지 */
-  /* 건물 접지 강화 (작업자: 그늘이 직접): 아직 떠 보인다는 지적에
-     건물을 더 내려 앉히고(건물 .07w·꾸미기 .045w), 접지 그림자를
-     바닥 앞모서리 아래에 넓고 짙게 두 겹으로 붙인다. 그림자가
-     건물 밑동 양옆과 앞쪽으로 확실히 삐져나와 땅에 닿아 보인다 */
-  var sink=w>=190?.07:.045;
-  paintGroundShadow(b,pad+w/2,pad+w*(.8594+sink-.01),w*1.02,w*.24,1,mode==='low');
-  paintGroundShadow(b,pad+w/2,pad+w*(.8594+sink+.005),w*.8,w*.17,1,mode==='low');
-  /* 받침 다이아몬드 그림자: 타원 그림자는 건물에 가려져 가장자리
-     옅은 부분만 보여 접지가 안 읽혔다. 받침보다 살짝 큰 다이아몬드를
-     바닥에 깔아 밑동 둘레로 그림자가 확실히 드러나게 한다 */
-  var dcx=pad+w/2+w*.025,dcy=pad+w*(.711+sink+.03),dhw=w*(w>=190?.405:.30);
-  b.save();b.shadowColor='rgba(24,18,10,.45)';b.shadowBlur=16;
-  b.shadowOffsetX=4;b.shadowOffsetY=5;
-  b.fillStyle='rgba(24,18,10,.24)';
-  b.beginPath();b.moveTo(dcx,dcy-dhw/2);b.lineTo(dcx+dhw,dcy);
-  b.lineTo(dcx,dcy+dhw/2);b.lineTo(dcx-dhw,dcy);b.closePath();b.fill();b.fill();
+  /* 건물 접지 재수정 (작업자: 그늘이 직접): 스크린샷 기준으로 다시 보니
+     떠 보이는 원인은 그림자가 없어서가 아니라, 받침보다 훨씬 큰
+     다이아몬드 그림자판이 아래·오른쪽으로 밀려 깔려 건물이
+     그 판 위에 떠 있는 것처럼 읽힌 것이었다. 그림자를 받침 다이아몬드에
+     정확히 맞춰(받침 폭+10% 여백, 중심=받침 중심, 오프셋 없음) 깔고,
+     앞쪽 두 모서리에 짙은 접지선을 그어 밑동이 땅에 닿아 보이게 한다.
+     건물 자체의 드롭섀도(아래로 밀린 실루엣)도 떠 보임을 키워 뺐다 */
+  var sink=w>=190?.05:.035;
+  var bid=(src.split('/').pop()||'').replace(/-(se|sw|nw|ne)\.webp$/,'');
+  /* 그림자 폭은 충돌 footprint(.62w)가 아니라 그림 밑동 실제 폭(약 .76w)에
+     맞춘다. footprint 폭으로 잡으면 접지선이 밑동 안에 숨어 안 보인다 */
+  var VISUAL_BASE={'resurrection-fountain':.82,'arena':.88,'training-ground':.84,
+   'notice-board':.64,'class-change':.68,'village-hall':.68,'inn':.70};
+  var baseRatio=VISUAL_BASE[bid]||(w>=190?.76:.62);
+  var dhw=w*baseRatio/2*1.04;              /* 그림자 다이아몬드 반폭 */
+  var dcx=pad+w/2;
+  var dcy=pad+w*(.8594+sink)-dhw/2;        /* 받침 중심: 앞꼭짓점=스프라이트 바닥 */
+  /* 옅은 바깥 그늘 한 겹(받침보다 16% 크게) + 받침 크기의 짙은 코어 */
+  b.save();b.fillStyle='rgba(24,18,10,.17)';
+  b.beginPath();b.moveTo(dcx,dcy-dhw*.58);b.lineTo(dcx+dhw*1.16,dcy);
+  b.lineTo(dcx,dcy+dhw*.58);b.lineTo(dcx-dhw*1.16,dcy);b.closePath();b.fill();
+  b.strokeStyle='rgba(16,11,5,.30)';b.lineWidth=Math.max(2,w*.012);b.stroke();
   b.restore();
-  b.shadowColor='rgba(24,18,10,.45)';b.shadowBlur=10;
-  b.shadowOffsetX=5;b.shadowOffsetY=6;
+  b.save();
+  b.shadowColor='rgba(24,18,10,.40)';b.shadowBlur=Math.max(4,w*.03);
+  b.shadowOffsetX=0;b.shadowOffsetY=0;
+  b.fillStyle='rgba(24,18,10,.38)';
+  b.beginPath();b.moveTo(dcx,dcy-dhw/2);b.lineTo(dcx+dhw,dcy);
+  b.lineTo(dcx,dcy+dhw/2);b.lineTo(dcx-dhw,dcy);b.closePath();b.fill();
+  b.restore();
   b.drawImage(sp.img,pad,pad+w*sink,w,w);
+  /* 앞쪽 두 모서리 접지선: 건물 그린 뒤 밑동 모서리를 따라 짙게 그어야
+     가려지지 않고 접지가 읽힌다. 모서리보다 살짝 아래에 깔아
+     밑동이 땅을 누르는 그늘로 보인다 */
+  b.save();
+  b.strokeStyle='rgba(16,11,5,.50)';b.lineWidth=Math.max(3,w*.036);
+  b.lineJoin='round';b.lineCap='round';
+  b.shadowColor='rgba(16,11,5,.35)';b.shadowBlur=Math.max(3,w*.02);
+  b.beginPath();
+  if(bid==='resurrection-fountain'){ /* 둥근 샘은 타원 아랫호로 접지 */
+   b.ellipse(dcx,dcy+dhw*.06,dhw*.97,dhw*.46,0,Math.PI*.08,Math.PI*.92);
+  }else{
+   b.moveTo(dcx-dhw*.97,dcy+dhw*.03);
+   b.lineTo(dcx,dcy+dhw/2+w*.012);b.lineTo(dcx+dhw*.97,dcy+dhw*.03);
+  }
+  b.stroke();
+  b.restore();
   sp.bakedByMode[mode]=c;sp.pad=pad;
  }
  if(alpha!==undefined)gtx.globalAlpha=alpha;
