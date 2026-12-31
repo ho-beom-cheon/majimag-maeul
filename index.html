@@ -4507,7 +4507,15 @@ function drawSkillFxCell(img,frame,sc){
   -112*sc,-132*sc,224*sc,192*sc,false,true);
 }
 function drawHeroBody(h){
- var flip=h.face*h.faceNative,tsc=h.tagScale;
+ /* 모션별 원본 방향 (작업자: 그늘이 직접): 270모습 idle·walk·hit·death
+    시트는 기준 원본과 같은 SW(왼쪽 전방, 무기 든 손이 화면 왼쪽)이라
+    native=-1, attack·skill·ultimate 시트는 오른쪽으로 베고 쏘는
+    SE라 native=1이다. 한 값으로 통일하면 걷는 방향과 바라보는
+    방향이 어긋나 거꾸로 걷는 것처럼 보인다 */
+ var shown=h.shownMotion;
+ var native=((shown==='idle'||shown==='walk'||shown==='hit'||
+   shown==='death')&&!h.cast&&!h.advFx)?-1:1;
+ var flip=h.face*native,tsc=h.tagScale;
  var sc=h.scale*(h.buffs&&h.buffs.giant&&h.buffs.giant.left>0?1.35:1);
  drawGroundShadow(h.x,h.y-5*tsc,52*tsc,11*tsc,h.opacity); /* 그림자는 발 위치 기준 */
  var cast=h.cast;
@@ -10439,18 +10447,18 @@ var SOUL_FRAME_MS=50;   /* 혼 12프레임 × 50ms = 600ms 루프 */
    쓰고, dt에 실제 배율(표시 1배속=1.3·2배속=2.3)이 이미 들어 있어
    배속은 걷기와 마찬가지로 한 번만 적용된다 */
 var SOUL_SPEED=KNIGHT_WALK_SPEED;
-/* 배치된 주민 전원 6명: 270모습 시트 원본이 SE(오른쪽 전방)라 faceNative=1 공통.
-   h.face=지금 바라봐야 할 방향(1 오른쪽·-1 왼쪽)이라 왼쪽으로 갈 때는
+/* 배치된 주민 전원 6명: 270모습 idle·walk 시트 원본이 SW(왼쪽 전방)라 faceNative=-1 공통.
+   h.face=지금 바라봐야 할 방향(1 오른쪽·-1 왼쪽)이라 오른쪽으로 갈 때는
    발 앵커(64,108) 기준으로 좌우 반전만 한다. 셀 128x128·8열 격자 공통이라
    createHeroes가 일괄로 넣는다. tagScale=이름표·그림자·충돌 배율(기존 크기 유지,
    성직자만 100/120). ranged=원거리 직업(사거리에서 멈춰 쏘고 투사체가 닿을 때 피해) */
 var HERO_JOBS=[
- {job:'knight',residentId:'leon',faceNative:1,x:3968,y:2528} /* (34,27): 광장 옆 빈 칸 */,
- {job:'berserker',residentId:'kar',faceNative:1,x:3584,y:2400},
- {job:'rogue',residentId:'noa',faceNative:1,x:4224,y:2080},
- {job:'cleric',residentId:'lua',faceNative:1,x:4544,y:2368,tagScale:CLERIC_TAG_SCALE},
- {job:'mage',residentId:'serin',faceNative:1,x:3776,y:2240,ranged:true},
- {job:'archer',residentId:'mira',faceNative:1,x:4224,y:2144,ranged:true}
+ {job:'knight',residentId:'leon',faceNative:-1,x:3968,y:2528} /* (34,27): 광장 옆 빈 칸 */,
+ {job:'berserker',residentId:'kar',faceNative:-1,x:3584,y:2400},
+ {job:'rogue',residentId:'noa',faceNative:-1,x:4224,y:2080},
+ {job:'cleric',residentId:'lua',faceNative:-1,x:4544,y:2368,tagScale:CLERIC_TAG_SCALE},
+ {job:'mage',residentId:'serin',faceNative:-1,x:3776,y:2240,ranged:true},
+ {job:'archer',residentId:'mira',faceNative:-1,x:4224,y:2144,ranged:true}
 ];
 HERO_JOBS.forEach(function(j){var pt=mapPt([j.x,j.y]);j.x=pt[0];j.y=pt[1]});
 var HERO_CFG={};
@@ -10486,8 +10494,8 @@ var HERO_GRID_COLS=8;
    8열 행 우선으로 기본형과 규격이 같아 표시 크기 108px·발 위치·
    이름표·체력바가 그대로다. idle 32/2400ms·walk 24/840ms·
    attack 16/700ms·hit 10/380ms·death 20/1300ms 시간표(HERO_FRAMES)도
-   팩 규격과 같다. 기본 방향 SE, SW 이동·공격은 현재 셀만 flipX
-   (faceNative=1 공통), 수직 이동은 이전 방향 유지, 배속은 dt에
+   팩 규격과 같다. 기본 방향 SW, SE 이동은 현재 셀만 flipX
+   (faceNative=-1 공통, attack·skill 시트만 SE라 drawHeroBody에서 모션별 적용), 수직 이동은 이전 방향 유지, 배속은 dt에
    한 번만 들어간다 — 전부 기존 주민 모션 규칙 그대로다 */
 var ADVANCE_SHEET_IDS={}; /* 1차 12+2차 24+3차 48 전직 직업 시트 */
 Object.keys(ADV_CLASS_DEFS).forEach(function(id){ADVANCE_SHEET_IDS[id]=1});
@@ -11386,7 +11394,7 @@ function stepHero(h,dtMs){
      h.x+=vx*step;h.y+=vy*step;
     }else tryMove(h,vx*step,vy*step); /* 해자·오브젝트 칸으로는 들어가지 않는다 */
     resolveCollisions(h,dtMs);
-    if(Math.abs(vx)>.25)h.face=vx>0?1:-1; /* 이동 방향을 바라본다 */
+    if(Math.abs(vx)>.08)h.face=vx>0?1:-1; /* 걷는 방향을 바라본다 (거의 수직 이동만 이전 방향 유지) */
     advanceHeroFrames(h,dtMs);
     /* 끼임 감지 (작업자: 그늘이 직접): 프레임마다 조금씩 움직여도
        순이동이 없으면(벽에 붙어 진동·밀려나기 반복) 끼인 것으로 본다.
