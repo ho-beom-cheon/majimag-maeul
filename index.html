@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <!-- 배포할 때 version.txt와 이 game-build 값을 같은 새 값으로 함께 바꾼다 -->
-<meta name="game-build" content="20270101-0710-ui-remodel">
+<meta name="game-build" content="20270101-0720-fun-gear-grade">
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2b2014">
@@ -1656,7 +1656,7 @@ select{background:linear-gradient(180deg,#2c474a,#21383b);border-color:rgba(227,
  background:linear-gradient(180deg,rgba(49,84,87,.94),rgba(29,50,53,.94));
  border-color:rgba(227,192,122,.8)}
 #zoomCtl button{border-radius:10px}
-#toast{border-radius:14px;background:linear-gradient(180deg,#315457,#1d3235)}
+#toast{white-space:normal;text-align:center;line-height:1.4;border-radius:14px;background:linear-gradient(180deg,#315457,#1d3235)}
 .hint,.facNote,.gfxDesc,.facDesc{color:#cfe0d8}
 .facDesc{background:rgba(10,24,26,.45);border:1px solid rgba(227,192,122,.35);border-radius:12px}
 input[type=range]{accent-color:#dfae52}
@@ -6890,24 +6890,49 @@ function gearDiffOf(idx){idx=Math.max(0,idx);if(idx>=15)idx=weaponBaseIdx(idx);r
 function gearPairOf(idx){if(idx>=15)idx=weaponBaseIdx(idx);return idx<12?idx%2:0}
 function gearIdxOf(diff,pair,jobOff){return (diff<6?diff*2+pair:12+(diff-6))+(jobOff||0)}
 function gearLabel(idx){return DIFFS[gearDiffOf(idx)]}
-function rollGearRand(idx){
+function rollGearRand(idx,craft){
  var pool=GEAR_RAND_STATS;
- return pool[Math.floor(Math.random()*pool.length)][0];
+ var k=pool[Math.floor(Math.random()*pool.length)][0];
+ if(typeof FEATURES==='undefined'||!FEATURES.funGear)return k;
+ var g=rollGearGrade(craft);
+ var out={k:k,g:g};
+ if(g===4){ /* 전설은 부옵션 1개 추가 */
+  var others=pool.filter(function(p){return p[0]!==k});
+  out.k2=others[Math.floor(Math.random()*others.length)][0];
+ }
+ return out;
 }
 function gearRandDef(key){
  for(var i=0;i<GEAR_RAND_STATS.length;i++)
   if(GEAR_RAND_STATS[i][0]===key)return GEAR_RAND_STATS[i];
  return null;
 }
-function gearRandValue(key,idx){
- var d=gearRandDef(key);return d?d[2][gearDiffOf(idx)]:0;
+function gearRandValue(rand,idx){
+ var n=typeof rand==='string'?{k:rand,g:0}:gearRandNorm(rand);
+ if(!n)return 0;
+ var d=gearRandDef(n.k);if(!d)return 0;
+ var mult=(typeof GEAR_GRADES!=='undefined'&&GEAR_GRADES[n.g])?
+  GEAR_GRADES[n.g].mult:1;
+ return d[2][gearDiffOf(idx)]*mult;
 }
-function gearRandText(key,idx){
+function gearRandOneText(key,idx,mult){
  var d=gearRandDef(key);if(!d)return'';
- var v=d[2][gearDiffOf(idx)];
- if(d[3]===1)return'랜덤 · '+d[1]+' +'+Math.round(v*100)+'%';
- if(d[3]===-1)return'랜덤 · '+d[1]+' -'+Math.round(v*100)+'%';
- return'랜덤 · '+d[1]+' +'+v+'%';
+ var v=d[2][gearDiffOf(idx)]*(mult||1);
+ if(d[3]===1)return d[1]+' +'+Math.round(v*100)+'%';
+ if(d[3]===-1)return d[1]+' -'+Math.round(v*100)+'%';
+ return d[1]+' +'+(Math.round(v*10)/10)+'%';
+}
+function gearRandText(rand,idx){
+ var n=gearRandNorm(rand);if(!n)return'';
+ var grade=GEAR_GRADES[n.g],mult=grade?grade.mult:1;
+ var t='['+(grade?grade.name:'일반')+'] '+
+  gearRandOneText(n.k,idx,mult);
+ if(n.k2)t+=' · '+gearRandOneText(n.k2,idx,mult);
+ return t;
+}
+function gearRandHtml(rand,idx){
+ var n=gearRandNorm(rand);if(!n)return'';
+ return '<span class="grade'+n.g+'">'+esc(gearRandText(n,idx))+'</span>';
 }
 /* 착용 장비 3슬롯 기본+랜덤 능력치 합산 */
 function gearStatTotal(r,field){
@@ -6918,8 +6943,10 @@ function gearStatTotal(r,field){
   if(idx===undefined||idx<0)return;
   var it=itemDef(id,idx);
   if(it)sum+=(+it[field]||0);
-  var rand=g.gearRand?g.gearRand[slot]:null;
-  if(rand===field)sum+=gearRandValue(rand,idx);
+  var rand=gearRandNorm(g.gearRand?g.gearRand[slot]:null);
+  if(rand&&rand.k===field)sum+=gearRandValue(rand,idx);
+  if(rand&&rand.k2===field)
+   sum+=gearRandValue({k:rand.k2,g:rand.g},idx);
  });
  return sum;
 }
@@ -7021,9 +7048,10 @@ function makeGear(id,diff,n){
  fac.goods.stock[id][diff]+=n;
  var rolled=[];
  if(GEAR_SLOT[id])for(var ri=0;ri<n;ri++){
-  var rk=rollGearRand(diff);
+  var rk=rollGearRand(diff,true);
   fac.goods.gearRandStock[id][diff].push(rk);rolled.push(rk);
  }
+ if(GEAR_SLOT[id]&&FEATURES.funGear)gearAlertCheck(rolled,id,diff);
  gearCraftQty[id]=0; /* 제작한 뒤에는 제작수량을 0으로 초기화한다 */
  updateHud();saveFacilities();
  toast(GEAR_SLOT[id]
@@ -7176,7 +7204,8 @@ function facDefaults(){
   training:{eff:0,trains:0,sel:null},
   potion:{count:0,bought:0,used:0},
   fountain:{speed:0,hp:0,revives:0},
-  arena:{stage:1,clears:0,wins:0,losses:0,best:0,active:null,last:'',nextAt:0}};
+  arena:{stage:1,clears:0,wins:0,losses:0,best:0,active:null,last:'',nextAt:0},
+  fun:null};
 }
 var fac=facDefaults();
 function facNum(v,max){return Math.max(0,Math.min(max||9999,Math.floor(+v)||0))}
@@ -7343,7 +7372,7 @@ function applyFacilities(data){
      }
      g.gearRandStock[id]=mapped.map(function(list){
       return Array.isArray(list)?list.filter(function(k){
-       return !!gearRandDef(k)}).slice(0,GOODS_STOCK_MAX):[]});
+       return !!gearRandNorm(k)}).slice(0,GOODS_STOCK_MAX):[]});
     });
    }
    if(src.residents)RESIDENTS.forEach(function(r){
@@ -7368,7 +7397,7 @@ function applyFacilities(data){
       gr[slot]+=weaponJobIdx(r.job)*15;
      var rk=sr.gearRand?sr.gearRand[slot]:null;
      gr.gearRand[slot]=gr[slot]>=0
-      ?(gearRandDef(rk)?rk:rollGearRand(gr[slot])):null;
+      ?(gearRandNorm(rk)?gearRandNorm(rk):rollGearRand(gr[slot])):null;
     });
     if(Array.isArray(sr.potions))
      for(var i2=0;i2<sr.potions.length;i2++){
@@ -7461,6 +7490,9 @@ function applyFacilities(data){
   d.hospital.bandage=g.stock['hospital'].reduce(function(a,n){
    return a+n},0);
  })();
+ if(data.fun&&typeof data.fun==='object'){
+  try{d.fun=JSON.parse(JSON.stringify(data.fun))}catch(e){d.fun=null}
+ }
  d.savedAt=+data.savedAt||0;
  fac=d;
  ensureGoods();
@@ -8860,9 +8892,11 @@ function gearBodyHtml(id,mode){
     (id==='weapon-shop'?dit.job+' · ':'')+
     ((id==='weapon-shop'?weaponBaseIdx(i):i)<12?gearPairName(id,gearPairOf(i)):'기본형')+'</span></div><div class="t2">'+
     esc(dit.effect)+'</div><div class="t2">'+
-    esc(gearRandText(rand,i))+' · 진열 '+itemStock(id,i)+'개</div>'+
+    gearRandHtml(rand,i)+' · 진열 '+itemStock(id,i)+'개</div>'+
     '<div class="fee">주민 구매가 <b>골드 '+fmt(dit.price)+
-    '</b></div></div></div>';
+    '</b></div></div><div class="goodsMakeCol">'+
+    '<button class="hallBtn" data-dismantle="'+id+':'+i+'">분해'+
+    '<small>강화석 30% 환급</small></button></div></div>';
   }).join('');
   html+='<div class="facSec"><div class="facSecTitle">진열 목록</div>'+
    (rows||'<p>진열된 장비가 없어요 · 대장간에서 제작하세요.</p>')+
@@ -8901,7 +8935,9 @@ function gearBodyHtml(id,mode){
   (slot?'장비는 대장간에서 제작해 각 상점에 진열해요 · 제작 시 '+
    '랜덤 능력치 1개가 붙어요':'난이도 '+(id==='resurrection-fountain'?'부활석':id==='hospital'?'붕대':id==='restaurant'?'음식':id==='tavern'?'술':'포션')+'은 '+
    '업그레이드한 건물 레벨까지만 제작해요')+
-  ' · 재료는 재료상점에서 주민 재료를 골드로 사서 창고로 옮겨요</div>';
+  ' · 재료는 재료상점에서 주민 재료를 골드로 사서 창고로 옮겨요'+
+  (slot?' · 굴림 등급 일반 70% · 우수 22% · 희귀 6.5% · 영웅 1.3% · 전설 0.2%'+
+   ' · 전설 천장 '+funState().gearPity+'/300회':'')+'</div>';
  return html;
 }
 function gearBottomHtml(id){
@@ -9516,6 +9552,10 @@ function bindFacility(id){
    };
   });
  }
+ sheet.querySelectorAll('[data-dismantle]').forEach(function(btn){
+  btn.onclick=function(){
+   var parts=btn.dataset.dismantle.split(':');
+   dismantleGear(parts[0],+parts[1])}});
  sheet.querySelectorAll('[data-quest]').forEach(function(btn){
   btn.onclick=function(){
    var idx=-1;
@@ -15101,7 +15141,103 @@ var saveCorruptRaw=null;
    롤백은 재배포가 아니라 스위치 끄기다. 새 세이브 필드는 전부
    선택 필드라 플래그를 꺼도 옛 세이브가 그대로 읽힌다 */
 var FEATURES={saveGuard:true,offline:true,hint:true,bulk:true,
- aiTune:true,uiV2:true,pwa:true,onboarding:true,fx:true,daily:true};
+ aiTune:true,uiV2:true,pwa:true,onboarding:true,fx:true,daily:true,
+ funGear:true,funShard:true,funQuest:true,funFx:true,funCollect:true};
+/* ---------- 재미·중독성 기획 (그늘이 직접 총괄) ----------
+   보상 간격을 30초→3분→10분→30분→하루로 메운다. 일일 숙제·
+   연속 접속·놓치면 사라지는 보상은 넣지 않는다. 상태는 fac.fun
+   선택 필드라 옛 세이브가 그대로 읽히고, 단계마다 플래그로 끈다 */
+function funDefaults(){
+ return{gearPity:0,gearAlerts:[],shards:0,shiny:0,shinyPity:0,
+  collection:{},recentRare:[],journal:{},quest:null,questChoices:[],
+  questDone:0,goalCool:{},fxOn:true,vibeOn:true,raidFirst:{},
+  epicPity:0,rerolled:{},rewardIds:{},offlineSeq:0};
+}
+function funState(){
+ if(!fac.fun||typeof fac.fun!=='object')fac.fun=funDefaults();
+ var d=funDefaults();
+ Object.keys(d).forEach(function(k){
+  if(fac.fun[k]===undefined)fac.fun[k]=d[k]});
+ return fac.fun;
+}
+function funSave(){saveFacilities(false)}
+function funRecentRare(text){
+ var f=funState();
+ f.recentRare.unshift({text:text,at:Date.now()});
+ f.recentRare=f.recentRare.slice(0,10);
+}
+/* 1단계: 장비 굴림 등급. 기존 랜덤 능력치 1개에 등급을 입힌다.
+   옛 세이브의 문자열 랜덤은 일반 등급으로 읽는다 */
+var GEAR_GRADES=[
+ {name:'일반',mult:1,prob:.70},
+ {name:'우수',mult:1.25,prob:.22},
+ {name:'희귀',mult:1.5,prob:.065},
+ {name:'영웅',mult:1.9,prob:.013},
+ {name:'전설',mult:2.4,prob:.002}];
+function gearRandNorm(rand){
+ if(!rand)return null;
+ if(typeof rand==='string')
+  return gearRandDef(rand)?{k:rand,g:0}:null;
+ if(typeof rand==='object'&&gearRandDef(rand.k))
+  return{k:rand.k,g:Math.max(0,Math.min(4,Math.round(rand.g)||0)),
+   k2:gearRandDef(rand.k2)?rand.k2:null,
+   rr:rand.rr?1:0};
+ return null;
+}
+function gearGradeOf(rand){
+ var n=gearRandNorm(rand);return n?n.g:0;
+}
+function rollGearGrade(craft){
+ var f=funState();
+ if(craft){
+  f.gearPity=(f.gearPity||0)+1;
+  if(f.gearPity>=300){f.gearPity=0;return 4} /* 제작 300회 천장 */
+ }
+ var roll=Math.random(),acc=0;
+ for(var i=0;i<GEAR_GRADES.length;i++){
+  acc+=GEAR_GRADES[i].prob;
+  if(roll<acc){if(craft&&i===4)f.gearPity=0;return i}
+ }
+ return 0;
+}
+function gearAlertCheck(rolled,id,diff){
+ var best=null;
+ rolled.forEach(function(rk){
+  var n=gearRandNorm(rk);
+  if(n&&n.g>=2&&(!best||n.g>best.g))best=n;
+ });
+ if(!best)return;
+ var f=funState(),now=Date.now();
+ f.gearAlerts=(f.gearAlerts||[]).filter(function(t){
+  return now-t<3600000});
+ if(f.gearAlerts.length>=3)return; /* 알림 시간당 최대 3회 */
+ f.gearAlerts.push(now);
+ var it=itemDef(id,diff);
+ showNotice('✦ '+GEAR_GRADES[best.g].name+' 장비! '+
+  (it?it.name:'장비')+' · '+gearRandText(best,diff),7000);
+ if(best.g>=3&&navigator.vibrate&&funState().vibeOn)
+  navigator.vibrate(60);
+}
+/* 진열 장비 분해: 전설 미만은 강화석 30% 환급 */
+function dismantleGear(id,idx){
+ if(!GEAR_SLOT[id]||itemStock(id,idx)<=0)return false;
+ var arr=fac.goods.gearRandStock[id][idx]||[];
+ var rand=gearRandNorm(arr[0]);
+ if(rand&&rand.g>=4){toast('전설 장비는 분해할 수 없어요');return false}
+ fac.goods.stock[id][idx]--;
+ if(arr.length)arr.shift();
+ var diff=gearDiffOf(idx),pre=MAT_DIFF_ID[DIFFS[diff]]||'easy';
+ var back=Math.max(1,Math.round(1*.3*10)/10)>=1?1:0;
+ /* 제작에 쓴 강화석 1개의 30%는 확률로 돌려준다 */
+ back=Math.random()<.3?1:0;
+ if(back)addWarehouseMat(pre+'_reinforcement_stone',1);
+ toast(itemDef(id,idx).name+' 분해'+
+  (back?' · '+matName(pre+'_reinforcement_stone')+' +1':''));
+ updateHud();saveFacilities();
+ if(sheetView==='facility:'+id)renderFacility(id);
+ return true;
+}
+
 var SAVE_VERSION=1,saveRecoveredFrom=null,saveFailed=false;
 function saveChecksum(str){var h=0x811c9dc5;
  for(var i=0;i<str.length;i++){h^=str.charCodeAt(i);
