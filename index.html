@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <!-- 배포할 때 version.txt와 이 game-build 값을 같은 새 값으로 함께 바꾼다 -->
-<meta name="game-build" content="20270101-0735-fun-shards">
+<meta name="game-build" content="20270101-0750-fun-quest">
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2b2014">
@@ -6873,6 +6873,125 @@ function shardHtml(diffName){
   esc(diffName)+'"'+(f.shards<30?' disabled':'')+'>합성<small>'+
   f.shards+'/30</small></button></div></div></div>';
 }
+/* 3단계: 선택 의뢰 3지선다 + 보상 3지선다.
+   20~40분짜리 목표 하나를 골라 끝까지 들고 간다. 기한 없이
+   남고, 무료로 바꿀 수 있다. 보상은 골드/파편/필수 재고 중 택1 */
+var FUN_QUEST_TARGETS={
+ kill:[300,400,550,750,1000,1400,1900,2600,3500],
+ craft:[60,80,110,150,200,280,380,520,700],
+ named:[2,2,3,3,4,4,5,5,6],
+ raid:[1,1,1,1,1,1,1,1,1],
+ train:[1,1,1,1,1,1,1,1,1]};
+var FUN_QUEST_NAMES={kill:'몬스터 처치',craft:'제작 포인트',
+ named:'네임드 처치',raid:'레이드 처치',train:'훈련 보내기'};
+function funQuestMake(type){
+ var di=DIFFS.indexOf(globalDiff);
+ return{type:type,diff:globalDiff,
+  target:FUN_QUEST_TARGETS[type][di],progress:0,done:false};
+}
+function funQuestChoices(){
+ var f=funState();
+ if(!f.questChoices||f.questChoices.length!==3){
+  var types=['kill','craft','named','raid','train']
+   .sort(function(){return Math.random()-.5}).slice(0,3);
+  f.questChoices=types.map(funQuestMake);
+ }
+ return f.questChoices;
+}
+function funQuestPick(i){
+ var f=funState(),choices=funQuestChoices();
+ if(!choices[i])return false;
+ f.quest=choices[i];f.questChoices=[];
+ toast('의뢰 수락 · '+FUN_QUEST_NAMES[f.quest.type]+' '+
+  fmt(f.quest.target)+(f.quest.type==='craft'?'점':''));
+ saveFacilities();
+ if(sheetView==='facility:notice-board')renderFacility('notice-board');
+ refreshNextGoal();
+ return true;
+}
+function funQuestDrop(){
+ var f=funState();f.quest=null;f.questChoices=[];
+ saveFacilities();
+ if(sheetView==='facility:notice-board')renderFacility('notice-board');
+ refreshNextGoal();
+}
+function funQuestProgress(type,amount){
+ if(!FEATURES.funQuest)return;
+ var f=funState(),q=f.quest;
+ if(!q||q.done||q.type!==type)return;
+ q.progress=Math.min(q.target,(q.progress||0)+amount);
+ if(q.progress>=q.target){
+  q.done=true;
+  showNotice('의뢰 완료 · 게시판에서 보상을 골라 받으세요',6000);
+  if(navigator.vibrate&&f.vibeOn)navigator.vibrate(50);
+ }
+ refreshNextGoal();
+}
+function funQuestRewardGold(){
+ var di=DIFFS.indexOf(globalDiff);
+ return Math.round(3000*Math.pow(2.1,di)/100)*100; /* 30분 사냥 기대치 */
+}
+function funQuestClaim(kind){
+ var f=funState(),q=f.quest;
+ if(!q||!q.done)return false;
+ var msg='';
+ if(kind==='gold'){
+  var g=funQuestRewardGold();currency.gold+=g;
+  msg='골드 +'+fmt(g);
+ }else if(kind==='shard'){
+  f.shards+=10;msg='희귀 파편 +10';
+ }else{
+  /* 필수 재고 중 가장 모자란 것 한 상자 */
+  var di=DIFFS.indexOf(globalDiff);
+  var opts=[['hospital',Math.min(4,di),'붕대'],
+   ['restaurant',Math.min(4,di),'음식'],
+   ['resurrection-fountain',Math.min(4,di),'부활석']];
+  opts.sort(function(a,b){
+   return itemStock(a[0],a[1])-itemStock(b[0],b[1])});
+  fac.goods.stock[opts[0][0]][opts[0][1]]+=5;
+  msg=opts[0][2]+' +5';
+ }
+ f.quest=null;f.questChoices=[];f.questDone=(f.questDone||0)+1;
+ toast('의뢰 보상 · '+msg);
+ updateHud();saveFacilities();
+ if(sheetView==='facility:notice-board')renderFacility('notice-board');
+ refreshNextGoal();
+ return true;
+}
+function funQuestHtml(){
+ if(!FEATURES.funQuest)return'';
+ var f=funState(),q=f.quest;
+ var html='<div class="facSec"><div class="facSecTitle">선택 의뢰</div>';
+ if(!q){
+  html+='<div class="t2" style="margin-bottom:6px">하나를 골라요 · 기한 없음 · 언제든 교체</div>'+
+   funQuestChoices().map(function(c,i){
+    return '<div class="goodsCard"><div class="grow"><div class="t1">'+
+     FUN_QUEST_NAMES[c.type]+' '+fmt(c.target)+
+     (c.type==='craft'?'점':'')+'</div><div class="t2">'+c.diff+
+     ' 난이도 기준 · 보상 골드 '+fmt(funQuestRewardGold())+
+     ' / 파편 10 / 필수 재고 중 택1</div></div>'+
+     '<div class="goodsMakeCol"><button class="hallBtn main" '+
+     'data-fun-quest-pick="'+i+'">수락</button></div></div>';
+   }).join('');
+ }else{
+  var pct=Math.min(100,Math.round(q.progress/q.target*100));
+  html+='<div class="goodsCard"><div class="grow"><div class="t1">'+
+   FUN_QUEST_NAMES[q.type]+' '+fmt(q.progress)+' / '+fmt(q.target)+
+   '</div><div class="funBar"><i style="width:'+pct+'%"></i></div>'+
+   '<div class="t2">'+q.diff+' · '+(q.done?'완료! 보상을 골라요':'진행 중')+
+   '</div></div></div>';
+  if(q.done){
+   html+='<div class="matWantBtns">'+
+    '<button class="hallBtn main" data-fun-quest-claim="gold">골드 '+
+    fmt(funQuestRewardGold())+'</button>'+
+    '<button class="hallBtn main" data-fun-quest-claim="shard">파편 10</button>'+
+    '<button class="hallBtn main" data-fun-quest-claim="stock">필수 재고</button></div>';
+  }else{
+   html+='<button class="hallBtn" data-fun-quest-drop="1">의뢰 바꾸기 (무료)</button>';
+  }
+ }
+ return html+'</div>';
+}
 /* 품목 제작·비치: 해금된 품목만, 제작 골드를 내고 재고로 쌓는다.
    무기·방어구·장신구·포션은 난이도 장비라 골드가 아니라 창고 재료를
    소모해 제작하고 창고 재고로 쌓인다 (작업자: 그늘이 직접) */
@@ -6889,6 +7008,8 @@ function makeGoods(id,tier,n,goldN){
  if(currency.gold<cost){toast('골드가 부족합니다');return false}
  currency.gold-=cost;
  fac.goods.stock[id][tier]+=n;
+ if(typeof funQuestProgress==='function')
+  funQuestProgress('craft',(tier+1)*n);
  updateHud();saveFacilities();
  toast(it.name+' '+n+'개 제작했어요');
  if(sheetView==='facility:'+id)renderFacility(id);
@@ -7107,6 +7228,7 @@ function makeGear(id,diff,n){
   fac.goods.gearRandStock[id][diff].push(rk);rolled.push(rk);
  }
  if(GEAR_SLOT[id]&&FEATURES.funGear)gearAlertCheck(rolled,id,diff);
+ if(GEAR_SLOT[id])funQuestProgress('craft',5*(gearDiffOf(diff)+1)*n);
  gearCraftQty[id]=0; /* 제작한 뒤에는 제작수량을 0으로 초기화한다 */
  updateHud();saveFacilities();
  toast(GEAR_SLOT[id]
@@ -7794,7 +7916,7 @@ function makeQuest(){
  var seq=fac.board.seq++,tier=Math.floor(seq/3);
  var type=['kill','deliver','named'][seq%3],q={id:seq,type:type,progress:0};
  if(type==='kill'){
-  q.target=10+tier*5;
+  q.target=Math.min(55,10+tier*5);
   q.rewardGold=1200+tier*700;q.rewardCrystal=3+tier*2;
   q.rewardExp=250+tier*150;
  }else if(type==='deliver'){
@@ -7803,7 +7925,7 @@ function makeQuest(){
   q.rewardGold=Math.round(materialSellPrice(q.mat)*q.target*2.4)+400;
   q.rewardCrystal=2+tier;q.rewardExp=180+tier*100;
  }else{
-  q.target=1+Math.floor(tier/2);
+  q.target=Math.min(2,1+Math.floor(tier/2));
   q.rewardGold=2200+tier*1000;q.rewardCrystal=5+tier*3;
   q.rewardExp=450+tier*220;
  }
@@ -7829,6 +7951,11 @@ function onQuestKill(m){
   if(q.type==='named'&&m.named&&q.progress<q.target){q.progress++;changed=true}
  });
  if(changed)saveFacilities(false);
+ if(typeof funQuestProgress==='function'){
+  funQuestProgress('kill',1);
+  if(m.named)funQuestProgress('named',1);
+  if(m.boss)funQuestProgress('raid',1);
+ }
 }
 /* ---------- 주민 구매 소비 (작업자: 그늘이 직접) ----------
    주민은 마을에 있을 때 필요한 품목이 재고로 비치돼 있으면 그 건물까지
@@ -9322,7 +9449,7 @@ function facilityExtraHtml(id){
  if(id==='notice-board'){
   ensureQuests();
   var boardStock=totalStock('notice-board');
-  html+='<div class="facSec"><div class="facSecTitle">진행 중 의뢰</div>'+
+  html+=funQuestHtml()+'<div class="facSec"><div class="facSecTitle">진행 중 의뢰</div>'+
    fac.board.quests.map(function(q){
     var prog=questProgress(q),done=prog>=q.target;
     var canClaim=done&&boardStock>0;
@@ -9628,6 +9755,12 @@ function bindFacility(id){
   btn.onclick=function(){
    var parts=btn.dataset.dismantle.split(':');
    dismantleGear(parts[0],+parts[1])}});
+ sheet.querySelectorAll('[data-fun-quest-pick]').forEach(function(btn){
+  btn.onclick=function(){funQuestPick(+btn.dataset.funQuestPick)}});
+ sheet.querySelectorAll('[data-fun-quest-claim]').forEach(function(btn){
+  btn.onclick=function(){funQuestClaim(btn.dataset.funQuestClaim)}});
+ sheet.querySelectorAll('[data-fun-quest-drop]').forEach(function(btn){
+  btn.onclick=function(){funQuestDrop()}});
  sheet.querySelectorAll('[data-quest]').forEach(function(btn){
   btn.onclick=function(){
    var idx=-1;
@@ -9647,9 +9780,15 @@ function bindFacility(id){
    fac.goods.stock['notice-board'][tier]--;
    var gold=Math.round(q.rewardGold*mult),
        crystal=Math.round(q.rewardCrystal*mult),
-       exp=Math.round(q.rewardExp*mult);
+       exp=Math.round(q.rewardExp*Math.min(1.5,mult));
    currency.gold+=gold;currency.crystal+=crystal;
-   RESIDENTS.forEach(function(r){gainExp(r,exp)});
+   /* 경험치는 총량을 사냥 배치 주민끼리 나눈다 (전원 개별 지급 아님) */
+   var hunters=RESIDENTS.filter(function(r){
+    return r.assign&&r.assign!=='village'&&
+     !(r.hero&&(r.hero.state==='soul'||r.trainUntil))&&
+     !residentDiffBlocked(r)});
+   if(hunters.length)hunters.forEach(function(r){
+    gainExp(r,Math.round(exp/hunters.length))});
    fac.board.done++;
    fac.board.quests.splice(idx,1);
    ensureQuests();
@@ -9679,8 +9818,8 @@ function bindFacility(id){
     조건 미달 주민이 훈련장으로 간다 */
  sheet.querySelectorAll('[data-train-send]').forEach(function(btn){
   btn.onclick=function(){
-   if(sendResidentToTraining(residentById(btn.dataset.trainSend)))
-    renderFacility(id);
+   if(sendResidentToTraining(residentById(btn.dataset.trainSend))){
+    funQuestProgress('train',1);renderFacility(id)}
   }});
 }
 function facilityAction(act,id){
@@ -15930,6 +16069,12 @@ function nextGoalInfo(){
   (blockedList.length>1?' 외 '+(blockedList.length-1)+'명':'')+
   ' 사냥제한 · '+trainReqText()+' · 훈련소 버튼으로 보낼 수 있어요',
   menu:'residents'};
+ var fq=FEATURES.funQuest?funState().quest:null;
+ if(fq&&fq.done)return{text:'다음 목표 · 선택 의뢰 완료 · 게시판에서 보상 고르기',
+  facility:'notice-board'};
+ if(fq&&fq.progress>=fq.target*.7)return{text:'다음 목표 · '+
+  FUN_QUEST_NAMES[fq.type]+' '+fmt(fq.progress)+'/'+fmt(fq.target)+
+  ' · 거의 다 왔어요',facility:'notice-board'};
  if(visitQueue.length&&RESIDENTS.length<residentCap())
   return{text:'다음 목표 · 새 주민 '+visitQueue.length+
    '명 대기 중 · 받으면 마을에 합류해요',menu:'visits'};
