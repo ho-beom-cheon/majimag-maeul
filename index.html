@@ -3990,18 +3990,32 @@ function drawBuildingSprite(src,w,x,y,alpha){
  var mode=gfxLow()?'low':'normal';
  if(!sp.bakedByMode)sp.bakedByMode={};
  if(!sp.bakedByMode[mode]){
-  var pad=26,bs=2,c=document.createElement('canvas');
+  /* pad를 그림자 폭만큼 넓힌다: 예전 pad 26에서는 접지 그림자
+     양옆이 베이크 캔버스 밖으로 잘려 그림자가 거의 안 보였다 */
+  var pad=Math.max(40,Math.round(w*.17)),bs=2,c=document.createElement('canvas');
   c.width=Math.round((w+pad*2)*bs);c.height=Math.round((w+pad*2)*bs);
   var b=c.getContext('2d');b.scale(bs,bs);
   b.imageSmoothingEnabled=false; /* 픽셀랩 도트 nearest 유지 */
-  /* 건물 접지 (작업자: 그늘이 직접): 그림자 중심이 건물 바닥(.8594w)보다
-     한참 아래(.9094w)에 있고 드롭섀도 오프셋도 커서 건물이 땅에서
-     떠 보였다. 그림자를 바닥 바로 아래에 붙이고 짙게 하며, 건물도
-     살짝 내려 앉힌다 */
-  paintGroundShadow(b,pad+w/2,pad+w*.845,w*.88,w*.19,.95,mode==='low');
-  b.shadowColor='rgba(24,18,10,.34)';b.shadowBlur=7;
-  b.shadowOffsetX=3;b.shadowOffsetY=3;
-  b.drawImage(sp.img,pad,pad+w*.018,w,w);
+  /* 건물 접지 강화 (작업자: 그늘이 직접): 아직 떠 보인다는 지적에
+     건물을 더 내려 앉히고(건물 .07w·꾸미기 .045w), 접지 그림자를
+     바닥 앞모서리 아래에 넓고 짙게 두 겹으로 붙인다. 그림자가
+     건물 밑동 양옆과 앞쪽으로 확실히 삐져나와 땅에 닿아 보인다 */
+  var sink=w>=190?.07:.045;
+  paintGroundShadow(b,pad+w/2,pad+w*(.8594+sink-.01),w*1.02,w*.24,1,mode==='low');
+  paintGroundShadow(b,pad+w/2,pad+w*(.8594+sink+.005),w*.8,w*.17,1,mode==='low');
+  /* 받침 다이아몬드 그림자: 타원 그림자는 건물에 가려져 가장자리
+     옅은 부분만 보여 접지가 안 읽혔다. 받침보다 살짝 큰 다이아몬드를
+     바닥에 깔아 밑동 둘레로 그림자가 확실히 드러나게 한다 */
+  var dcx=pad+w/2+w*.025,dcy=pad+w*(.711+sink+.03),dhw=w*(w>=190?.405:.30);
+  b.save();b.shadowColor='rgba(24,18,10,.45)';b.shadowBlur=16;
+  b.shadowOffsetX=4;b.shadowOffsetY=5;
+  b.fillStyle='rgba(24,18,10,.24)';
+  b.beginPath();b.moveTo(dcx,dcy-dhw/2);b.lineTo(dcx+dhw,dcy);
+  b.lineTo(dcx,dcy+dhw/2);b.lineTo(dcx-dhw,dcy);b.closePath();b.fill();b.fill();
+  b.restore();
+  b.shadowColor='rgba(24,18,10,.45)';b.shadowBlur=10;
+  b.shadowOffsetX=5;b.shadowOffsetY=6;
+  b.drawImage(sp.img,pad,pad+w*sink,w,w);
   sp.bakedByMode[mode]=c;sp.pad=pad;
  }
  if(alpha!==undefined)gtx.globalAlpha=alpha;
