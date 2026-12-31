@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <!-- 배포할 때 version.txt와 이 game-build 값을 같은 새 값으로 함께 바꾼다 -->
-<meta name="game-build" content="20261231-2110-gear-buff-gate">
+<meta name="game-build" content="20261231-2115-building-diff-gate">
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2b2014">
@@ -835,8 +835,9 @@ select{min-height:44px;border-radius:10px;border:2px solid #c9a86f;background:#3
  background:var(--grain),linear-gradient(180deg,#352619,#231810);
  box-shadow:var(--double);text-shadow:0 2px 3px rgba(0,0,0,.6)}
 .goodsIco img{width:30px;height:30px;object-fit:contain}
-/* 무기 아이콘은 기본 무기(헬 기본형) 빼고 조금씩 크게 (작업자: 그늘이 직접) */
-.goodsIco.weaponBig{transform:scale(1.16)}
+/* 무기 아이콘 확대 금지 (작업자: 그늘이 직접, 사용자 지시):
+   아틀라스 셀 안 무기 그림이 이미 셀을 거의 채워서, 요소를
+   확대하면 아이콘 상자가 감싼 칸 밖으로 나가 잘려 보인다 */
 .goodsIco.atlas{background-image:url(assets/items/town-items-atlas.webp);
  background-size:500% 1500%;background-repeat:no-repeat;
  image-rendering:pixelated}
@@ -6858,6 +6859,17 @@ function craftLack(id,diff,n){
 function makeGear(id,diff,n){
  var it=itemDef(id,diff);
  if(!it)return false;
+ /* 업그레이드해야 해당 난이도 생산이 열린다 (사용자 지시):
+    장비는 대장간, 붕대·음식·술·포션·부활석은 자기 건물 레벨까지만 */
+ var gateId=GEAR_SLOT[id]?'forge':id;
+ var diffIdx=GEAR_SLOT[id]?gearDiffOf(diff):diff;
+ if(diffIdx>buildingDiffCapIdx(gateId)){
+  toast((FAC_META[gateId]?FAC_META[gateId][0]:gateId)+
+   ' 업그레이드해야 '+DIFFS[diffIdx]+' 제작 가능 · 지금은 '+
+   buildingDiffCapText(gateId));
+  return false}
+ if(diffIdx>diffUnlockedIdx()){
+  toast(DIFFS[diffIdx]+' 난이도가 아직 열리지 않았어요');return false}
  n=Math.max(1,Math.floor(n)||1);
  var lack=craftLack(id,diff,n);
  if(lack.length){
@@ -6958,7 +6970,15 @@ function materialIdsForDiff(diff){
   .concat(NAMED_DIFF_MAT[key]?[NAMED_DIFF_MAT[key]]:[]);
  return ids.filter(function(id,i){return ids.indexOf(id)===i});
 }
+function materialDiffIdxOf(id){
+ for(var d=0;d<DIFFS.length;d++)
+  if(materialIdsForDiff(DIFFS[d]).indexOf(id)>=0)return d;
+ return -1; /* 지역 재료는 난이도 공유라 건물 레벨 게이트 제외 */
+}
 function setAllMaterialWant(on,diff){
+ if(DIFFS.indexOf(diff||globalDiff)>buildingDiffCapIdx('material-shop')){
+  toast('재료상점을 업그레이드해야 '+(diff||globalDiff)+
+   ' 난이도 재료 구매를 열 수 있어요');return}
  var want=ensureMaterialWant();
  materialIdsForDiff(diff||globalDiff).forEach(function(id){
   if(on)want[id]='inf';else delete want[id];
@@ -6972,6 +6992,8 @@ function autoBuyMaterials(){
  var want=ensureMaterialWant(),bought=0,shortage=false;
  Object.keys(want).forEach(function(id){
   if(!MATERIALS[id])return;
+  /* 재료상점 업그레이드 전 난이도 재료는 설정이 있어도 사지 않는다 */
+  if(materialDiffIdxOf(id)>buildingDiffCapIdx('material-shop'))return;
   var w=materialWant(id);
   if(!w)return;
   var price=materialSellPrice(id),have=countMaterial(id);
@@ -8547,25 +8569,43 @@ function craftStarsHtml(id,diff){
  return '<div class="craftStars" aria-hidden="true">'+
   '◆'.repeat(level)+'</div>';
 }
-/* 난이도 드롭박스 (작업자: 그늘이 직접, 사용자 지시): 열린
-   난이도까지만 활성화하고, 아직 안 열린 난이도는 보이되
-   비활성화로 표시한다. 병원·포션·부활석·장비·재료상점
-   드롭박스 전부 같은 기준이다 */
-function diffOptionDisabled(d){
- return d>diffUnlockedIdx()?' disabled':'';
+/* 난이도 드롭박스 (작업자: 그늘이 직접, 사용자 지시): 난이도가
+   열렸다고 바로 생산이 열리는 게 아니다. 각 건물을 업그레이드해야
+   해당 난이도 생산·드롭박스가 열린다. Lv.1 쉬움·Lv.2 보통·
+   Lv.3 어려움·Lv.4 매우 어려움·Lv.5(최고 레벨) 극한1 이상 전부.
+   열린 전체난이도와 건물 레벨 둘 다 닿는 난이도까지만 활성화하고,
+   나머지는 보이되 비활성화로 표시한다. 장비 제작은 대장간 레벨,
+   병원·식당·주점·포션·부활석·재료상점은 자기 건물 레벨,
+   장비 상점 진열 선택은 그 상점 레벨이 기준이다 */
+function buildingDiffCapIdx(id){
+ var lv=buildingLevel(id);
+ return lv>=buildingMaxLevel(id)?DIFFS.length-1
+  :Math.min(DIFFS.length-1,lv-1);
+}
+function buildingDiffCapText(id){
+ var cap=buildingDiffCapIdx(id);
+ return cap>=DIFFS.length-1?'전 난이도':DIFFS[cap]+'까지';
+}
+function diffOptionDisabled(d,gateId){
+ var cap=diffUnlockedIdx();
+ if(gateId)cap=Math.min(cap,buildingDiffCapIdx(gateId));
+ return d>cap?' disabled':'';
 }
 function gearBodyHtml(id,mode){
  var slot=GEAR_SLOT[id];
  var maxIdx=SHOP_ITEMS[id].length-1;
  var diff=gearSelDiff[id]||0;
  if(diff<0||diff>maxIdx)diff=0;
- /* 잠긴 난이도가 골라져 있으면 열린 최대 난이도로 내린다 */
+ /* 잠긴 난이도가 골라져 있으면 열린 최대 난이도로 내린다.
+    장비 제작은 대장간, 그 외는 자기 건물 업그레이드 레벨까지만 */
+ var gateId=slot&&mode==='craft'?'forge':id;
+ var diffCap=Math.min(diffUnlockedIdx(),buildingDiffCapIdx(gateId));
  if(slot){
-  var gd0=gearDiffOf(diff),unlocked0=diffUnlockedIdx();
-  if(gd0>unlocked0)
-   diff=gearIdxOf(unlocked0,gearPairOf(diff),
+  var gd0=gearDiffOf(diff);
+  if(gd0>diffCap)
+   diff=gearIdxOf(diffCap,gearPairOf(diff),
     id==='weapon-shop'?weaponJobIdx(itemDef(id,diff).job)*15:0);
- }else if(diff>diffUnlockedIdx())diff=diffUnlockedIdx();
+ }else if(diff>diffCap)diff=diffCap;
  gearSelDiff[id]=diff;
  var it=itemDef(id,diff),stock=itemStock(id,diff);
  if(!gearSelResident||!residentById(gearSelResident))
@@ -8590,7 +8630,7 @@ function gearBodyHtml(id,mode){
    '" aria-label="난이도 선택">'+
    DIFFS.slice(0,diffCount).map(function(dname,d){
     return '<option value="'+gearIdxOf(d,pair,jobOff)+'"'+
-     (d===gd?' selected':'')+diffOptionDisabled(d)+'>'+dname+'</option>';
+     (d===gd?' selected':'')+diffOptionDisabled(d,gateId)+'>'+dname+'</option>';
    }).join('')+'</select></label>';
   html+='<label class="facRow diffSelectRow">'+
    '<span class="grow t1">분류</span>'+
@@ -8608,7 +8648,7 @@ function gearBodyHtml(id,mode){
    '" aria-label="난이도 선택">'+
    DIFFS.map(function(dname,d){
     return '<option value="'+d+'"'+
-     (d===diff?' selected':'')+diffOptionDisabled(d)+'>'+dname+'</option>';
+     (d===diff?' selected':'')+diffOptionDisabled(d,gateId)+'>'+dname+'</option>';
    }).join('')+'</select></label>';
  }
  html+='<div class="craftHead"><div class="craftIcoWrap">'+
@@ -8676,10 +8716,12 @@ function gearBodyHtml(id,mode){
    ' aria-label="수량 100 늘리기"'+(qty>=maxQty?' disabled':'')+'>+100</button>'+
   '</div>'+
   '</div>';
- html+='<div class="facNote">건물 Lv.'+buildingLevel(slot?'forge':id)+
-  '/5 · '+(slot?'장비는 대장간에서 제작해 각 상점에 진열해요 · 제작 시 '+
-   '랜덤 능력치 1개가 붙어요':'난이도 '+(id==='resurrection-fountain'?'부활석':id==='hospital'?'붕대':id==='restaurant'?'음식':id==='tavern'?'술':'포션')+'은 건물 레벨과 무관하게 '+
-   '재료만 있으면 제작해요')+
+ html+='<div class="facNote">건물 Lv.'+buildingLevel(gateId)+
+  '/5 · '+buildingDiffCapText(gateId)+' 난이도 제작 가능 · '+
+  '업그레이드하면 다음 난이도가 열려요 · '+
+  (slot?'장비는 대장간에서 제작해 각 상점에 진열해요 · 제작 시 '+
+   '랜덤 능력치 1개가 붙어요':'난이도 '+(id==='resurrection-fountain'?'부활석':id==='hospital'?'붕대':id==='restaurant'?'음식':id==='tavern'?'술':'포션')+'은 '+
+   '업그레이드한 건물 레벨까지만 제작해요')+
   ' · 재료는 재료상점에서 주민 재료를 골드로 사서 창고로 옮겨요</div>';
  return html;
 }
@@ -8699,8 +8741,10 @@ function gearBottomHtml(id){
 var matShopDiff=null;
 function materialBodyHtml(){
  var diff=matShopDiff||globalDiff;
- if(DIFFS.indexOf(diff)>diffUnlockedIdx()){
-  diff=DIFFS[diffUnlockedIdx()];matShopDiff=diff;
+ var matCap=Math.min(diffUnlockedIdx(),
+  buildingDiffCapIdx('material-shop'));
+ if(DIFFS.indexOf(diff)>matCap){
+  diff=DIFFS[matCap];matShopDiff=diff;
  }
  var key=MAT_DIFF_ID[diff];
  var items=aggregateMaterials(),stock={};
@@ -8715,9 +8759,13 @@ function materialBodyHtml(){
   '')+
   '<label class="facRow"><span class="grow t1">구매 설정 · 난이도</span>'+
   '<select class="hallBtn" id="matShopDiff">'+DIFFS.map(function(d,di){
-   return '<option'+(diff===d?' selected':'')+diffOptionDisabled(di)+'>'+d+'</option>';
+   return '<option'+(diff===d?' selected':'')+
+    diffOptionDisabled(di,'material-shop')+'>'+d+'</option>';
   }).join('')+'</select></label>'+
-  '<div class="facNote">재료마다 살 개수를 정해요. 0/OFF는 안 사고, '+
+  '<div class="facNote">재료상점 Lv.'+buildingLevel('material-shop')+
+  '/5 · '+buildingDiffCapText('material-shop')+
+  ' 난이도 재료만 구매 설정을 열 수 있어요. 업그레이드하면 다음 '+
+  '난이도가 열려요. 재료마다 살 개수를 정해요. 0/OFF는 안 사고, '+
   '개수를 정하면 그만큼만, ∞는 들어오는 대로 계속 사요. 골드가 '+
   '부족하면 자동구매가 멈추고 재료는 주민에게 그대로 남아요.</div>'+
   '<div class="matWantBtns">'+
@@ -16634,6 +16682,7 @@ window.__game={heroes:function(){return heroes},monsters:function(){return monst
  DIFF_UNLOCK_REQ:DIFF_UNLOCK_REQ,diffUnlockedIdx:diffUnlockedIdx,
  isDiffUnlocked:isDiffUnlocked,diffUnlockText:diffUnlockText,clampGlobalDiff:clampGlobalDiff,
  buildingUpgradeLockText:buildingUpgradeLockText,
+ buildingDiffCapIdx:buildingDiffCapIdx,makeGear:makeGear,
  REGION_LEVEL_RANGE:REGION_LEVEL_RANGE,monsterCurve:monsterCurve,
  monsterStatsFor:monsterStatsFor,regionLevelFor:regionLevelFor,
  saveGame:saveGame,applySaveData:applySaveData,snapshotGame:snapshotGame,
@@ -17901,6 +17950,16 @@ function runAutotest(){
    easy_bone:10,easy_herb:10,easy_meat:10,easy_sap:10,normal_cloth:5,normal_ore:4,normal_wood:2,
    normal_reinforcement_stone:2}};
   gearSelDiff={};gearSelResident=null;matShopSel=null;gearCraftQty={};
+  /* 건물 업그레이드 게이트: Lv.1은 쉬움만, 최고 레벨은 전 난이도.
+     업그레이드 전 난이도는 제작 자체가 막힌다 */
+  var gateOk=SHOP_BUILDINGS.every(function(id){
+   return buildingDiffCapIdx(id)===0});
+  fac.goods.levels.hospital=5;
+  gateOk=gateOk&&buildingDiffCapIdx('hospital')===8;
+  fac.goods.levels.hospital=1;
+  gateOk=gateOk&&!makeGear('hospital',2,1)&&
+   itemStock('hospital',2)===0&&!makeGear('weapon-shop',4,1);
+  if(!gateOk){actions--;fails.push('GATE');}
   fac.arena.stage=1;fac.arena.active=null;fac.arena.nextAt=0;
   fac.arena.wins=0;fac.potion.count=0;ensureQuests();
   var hero0=heroes[0],res0=RESIDENTS[0];
@@ -18038,7 +18097,9 @@ function runAutotest(){
   if(!(forgeNeed&&forgeNeed.id==='forge'&&
    residentGoods(res0).forge===0)){actions--;fails.push('F13');}
   if(!(facAtkMult(res0)>1&&facDefMult(res0)>1)){actions--;fails.push('F14');}
-  /* 보통 무기(페어 A) 제작→보내기→셋팅: 공격력 상승·옛 무기 재진열 */
+  /* 보통 무기(페어 A) 제작→보내기→셋팅: 공격력 상승·옛 무기 재진열.
+     보통 난이도 제작은 대장간 Lv.2 업그레이드가 먼저다 */
+  fac.goods.levels.forge=2;
   openBuilding('forge');
   setForgeSlot('weapon-shop');
   setDiffSel('weapon-shop',2);
@@ -18067,7 +18128,9 @@ function runAutotest(){
    !pickGearForResident(hero0,'armor-shop',0)&&
    residentGoods(res0).armor===0)){actions--;fails.push('F26');}
   hero0.gearWait=null;residentGoods(res0).gold=1000000;
-  /* 재료 부족: 극한 무기 제작 버튼 비활성·부족 재료 표시 */
+  /* 재료 부족: 극한 무기 제작 버튼 비활성·부족 재료 표시.
+     어려움 제작 선택은 대장간 Lv.3 이상에서 열린다 */
+  fac.goods.levels.forge=5;
   openBuilding('forge');
   setForgeSlot('weapon-shop');
   setDiffSel('weapon-shop',8);
