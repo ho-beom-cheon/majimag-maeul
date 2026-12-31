@@ -5,8 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <!-- 배포할 때 version.txt와 이 game-build 값을 같은 새 값으로 함께 바꾼다 -->
-<meta name="game-build" content="20261231-2030-stage3-hint-bulk">
-<link rel="icon" href="data:,">
+<meta name="game-build" content="20261231-2040-stage4-ui-pwa">
+<link rel="icon" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#2b2014">
 <title>마지막 마을</title>
 <!-- 숲 몬스터 대기·걷기 격자 시트 우선 로딩 (가로 4096px 넘는 한 줄 시트는 모바일 캔버스에서 몸이 투명해진다) -->
 <link rel="preload" as="image" fetchpriority="high" href="assets/motion/forest-bandit-idle-px.webp">
@@ -78,7 +80,7 @@ button{font-family:inherit;cursor:pointer;color:inherit}
  border:1px solid rgba(0,0,0,.45)}
 #notice{margin-top:6px;font-size:12.5px;font-weight:700;color:#ffedbe;max-width:72vw}
 #topRight{position:fixed;right:10px;top:calc(8px + env(safe-area-inset-top,0px));z-index:30}
-#gear{width:38px;height:38px;border-radius:50%;border:1.5px solid rgba(232,216,182,.8);background:rgba(46,36,24,.88);font-size:17px;line-height:1;box-shadow:0 3px 10px rgba(0,0,0,.4)}
+#gear{width:48px;height:48px;border-radius:50%;border:1.5px solid rgba(232,216,182,.8);background:rgba(46,36,24,.88);font-size:17px;line-height:1;box-shadow:0 3px 10px rgba(0,0,0,.4)}
 
 /* zoom controls */
 #zoomCtl{position:fixed;right:10px;top:calc(54px + env(safe-area-inset-top,0px));z-index:25;display:flex;flex-direction:column;gap:6px}
@@ -91,14 +93,14 @@ button{font-family:inherit;cursor:pointer;color:inherit}
 #menu{position:fixed;left:0;right:0;bottom:0;z-index:40;display:grid;grid-template-columns:repeat(5,1fr);
  background:linear-gradient(180deg,#33261a,#211810);border-top:3px solid #7a5834;
  padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
-#menu button{background:none;border:0;border-right:1px solid rgba(222,192,138,.22);padding:8px 2px 7px;min-height:76px;
+#menu button{background:none;border:0;border-right:1px solid rgba(222,192,138,.22);padding:8px 2px 7px;min-height:64px;
  display:flex;flex-direction:column;align-items:center;gap:3px;font-size:14.5px;font-weight:900;color:#e9dcc0}
 #menu button:last-child{border-right:0}
 #menu button svg{width:34px;height:34px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 #menu button.on{background:#c9b89a;color:#352a1d}
 
 /* sheet / panel */
-#sheet{position:fixed;z-index:35;left:0;right:0;bottom:calc(76px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+#sheet{position:fixed;z-index:35;left:0;right:0;bottom:calc(64px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
  max-height:64dvh;overflow-y:auto;background:#241a12;border-top:4px solid #7a5834;box-shadow:0 -14px 40px rgba(0,0,0,.55);
  transform:translateY(112%);transition:transform .28s ease;padding:12px 12px 18px;overscroll-behavior:contain;
  scrollbar-width:none;-ms-overflow-style:none}
@@ -107,7 +109,7 @@ button{font-family:inherit;cursor:pointer;color:inherit}
 #sheet::-webkit-scrollbar,#sheet *::-webkit-scrollbar{display:none;width:0;height:0}
 #sheet *{scrollbar-width:none;-ms-overflow-style:none}
 @media(min-width:900px){
- #sheet{left:auto;right:16px;bottom:calc(92px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+ #sheet{left:auto;right:16px;bottom:calc(80px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
   width:min(600px,46vw);max-height:calc(100dvh - 210px);border:3px solid #7a5834;border-radius:16px;
   transform:translateY(24px);opacity:0;pointer-events:none;transition:transform .25s ease,opacity .25s ease}
  #sheet.open{transform:none;opacity:1;pointer-events:auto}
@@ -12464,7 +12466,16 @@ function measureFrame(now,rawDt){
     확보한다. 보통 모드에서도 효과와 해상도를 그대로 유지한다 */
  if(rawDt>0&&rawDt<100)frameMsAvg=frameMsAvg*.95+rawDt*.05;
 }
+var lastInputAt=Date.now();
+['pointerdown','wheel','keydown','touchstart'].forEach(function(ev){
+ addEventListener(ev,function(){lastInputAt=Date.now()},{passive:true})});
 function stepGame(now){
+ /* 저전력 (그늘이 직접, 구체안 ⑧): 무입력 60초 뒤 30FPS 캡,
+    입력하면 즉시 복귀. 해상도는 건드리지 않는다 */
+ if(FEATURES.pwa&&Date.now()-lastInputAt>60000&&
+    now-(stepGame._last||0)<33){
+  requestAnimationFrame(stepGame);return}
+ stepGame._last=now;
  bfsFrameCount=0; /* 드래그 중 연기 가능한 BFS 예산 */
  var rawDt=now-gameLast;
  var dtMs=Math.min(50,rawDt)*GAME_SPEED;gameLast=now;
@@ -14613,7 +14624,7 @@ var saveCorruptRaw=null;
    롤백은 재배포가 아니라 스위치 끄기다. 새 세이브 필드는 전부
    선택 필드라 플래그를 꺼도 옛 세이브가 그대로 읽힌다 */
 var FEATURES={saveGuard:true,offline:true,hint:true,bulk:true,
- aiTune:true,uiV2:false,pwa:false,onboarding:false,fx:false,daily:false};
+ aiTune:true,uiV2:true,pwa:true,onboarding:false,fx:false,daily:false};
 var SAVE_VERSION=1,saveRecoveredFrom=null,saveFailed=false;
 function saveChecksum(str){var h=0x811c9dc5;
  for(var i=0;i<str.length;i++){h^=str.charCodeAt(i);
@@ -18168,6 +18179,9 @@ function init(){
  autoBuyMaterials();setInterval(autoBuyMaterials,1000);
  startAutosave();startBuildWatcher();
  showOfflineReport();refreshNextGoal();
+ if(FEATURES.pwa&&'serviceWorker' in navigator&&
+    /^https?:$/.test(location.protocol))
+  navigator.serviceWorker.register('sw.js').catch(function(){});
  if(saveRecoveredFrom)showNotice(
   '세이브가 손상돼 백업 '+saveRecoveredFrom+'번으로 복구했어요',9000);
  /* 마이그레이션 결과를 통합 저장으로 확정하되, 읽지 못한 저장본이
