@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <!-- 배포할 때 version.txt와 이 game-build 값을 같은 새 값으로 함께 바꾼다 -->
-<meta name="game-build" content="20261231-2115-building-diff-gate">
+<meta name="game-build" content="20261231-2130-nonessential-no-wait">
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2b2014">
@@ -7790,17 +7790,17 @@ function heroNeedShop(h){
  if(!h||!heroAlive(h)||h.phase!=='village'||h.shopTrip)return null;
  var r=h.resident,g=residentGoods(r),now=Date.now();
  h.shopNotice=null;
- function need(id,essential){
+ function need(id,essential,quiet){ /* quiet=비필수: 없어도 요구하지 않는다 */
   var hungry=id==='restaurant'&&needsMeal(h);
   var recoveryNeed=hungry||(id==='hospital'&&h.hp<BANDAGE_BUY_HP)||
    (id==='inn'&&r.energy<ENERGY_OK);
   if(!placedBuilding(id)){
-   if(recoveryNeed)shopComplaint(h,id,0);
+   if(recoveryNeed&&!quiet)shopComplaint(h,id,0);
    return null;
   }
   var min=shopMinTier(h,id),t=bestStockTier(id,min,g);
   if(t>=0)return{id:id,tier:t};
-  if(recoveryNeed||!h.shopNotice)shopComplaint(h,id,min);
+  if(!quiet&&(recoveryNeed||!h.shopNotice))shopComplaint(h,id,min);
   /* 본인에게 모자란 필수 품목은 해당 건물 앞에서 요구한다
      (작업자: 그늘이 직접): 재고·골드가 채워질 때까지 건물 앞에
      서서 말풍선으로 요구하고, 채워지면 그 자리에서 산다 */
@@ -7824,7 +7824,18 @@ function heroNeedShop(h){
     뒤에도 건물 안으로 돌아가 남은 시간을 이어서 한다 */
  if(r.trainUntil>Date.now()&&placedBuilding('training-ground'))
   return{id:'training-ground',tier:-1,training:true};
- if(carriedPotionCount(r)<2){n=need('potion-shop',true);if(n)return n}
+ /* 포션은 필수템이 아니다 (작업자: 그늘이 직접, 사용자 지시):
+    재고가 있고 본인 골드가 닿을 때만 사러 가고, 없으면 없다고
+    말만 하고 사냥 등 다음 일을 하러 그냥 간다. 건물 앞에서
+    재고·골드가 채워질 때까지 기다리지 않는다 */
+ if(carriedPotionCount(r)<2&&cooled('potion-shop')){
+  n=need('potion-shop',false,true);if(n)return n;
+  g.cd['potion-shop']=now+45000;
+  var pStocked=placedBuilding('potion-shop')&&
+   fac.goods.stock['potion-shop'].some(function(x){return x>0});
+  heroSay(h,!placedBuilding('potion-shop')?'포션상점 없어요':
+   pStocked?'포션 골드 부족':'포션 없어요');
+ }
  /* 장비는 자동 구매하지 않는다 (작업자: 그늘이 직접): 사용자가 주민을
     클릭해 상점으로 보내야 주민이 가서 대기하고, 말풍선을 누르면
     진열 목록에서 골라 셋팅한다 */
@@ -7949,6 +7960,16 @@ function sendResidentToGearShop(r,id){
  if(!placedBuilding(id)){toast(FAC_META[id][0]+'이(가) 없어요');return false}
  if(!gearDisplayStock(id,r).length){
   toast(FAC_META[id][0]+'에 '+(id==='weapon-shop'?r.job+' 무기가':'진열된 장비가')+' 없어요 · 대장간에서 제작하세요');
+  if(h)heroSay(h,GEAR_SLOT_NAME[id]+' 없어요');
+  return false;
+ }
+ /* 무기·방어구·장신구도 필수템이 아니다 (작업자: 그늘이 직접,
+    사용자 지시): 본인 골드로 살 수 있는 진열이 하나도 없으면
+    상점 앞에서 기다리지 않고 없다고 말하고 그냥 간다 */
+ if(!gearDisplayStock(id,r).some(function(i){
+     return residentGoods(r).gold>=itemDef(id,i).price})){
+  toast(r.name+' · '+GEAR_SLOT_NAME[id]+' 살 골드가 부족해요 · 기다리지 않고 가요');
+  if(h)heroSay(h,GEAR_SLOT_NAME[id]+' 골드 부족');
   return false;
  }
  h.gearWait=null;
@@ -12145,6 +12166,25 @@ function stepHero(h,dtMs){
   /* 옛 세이브에서 부활석 요구 중이던 살아있는 주민은 바로 풀어준다 */
   clearShopTrip(h);h.shopNotice=null;
  }
+ /* 포션 요구 대기 해제 (작업자: 그늘이 직접, 사용자 지시): 포션은
+    필수템이 아니라 옛 화면·세이브에서 포션상점 앞에서 기다리던
+    주민도 없다고 말하고 바로 풀어준다 */
+ if(h.phase==='village'&&h.shopTrip&&heroAlive(h)&&
+    h.shopTrip.id==='potion-shop'&&h.shopTrip.request){
+  clearShopTrip(h);h.shopNotice=null;
+  residentGoods(h.resident).cd['potion-shop']=Date.now()+45000;
+  heroSay(h,'포션 없어요');
+  h.state='idle';h.idleLeft=0;setHeroMotion(h,'idle');
+ }
+ /* 장비 대기 해제: 기다리는 동안 진열이 사라지거나 살 골드가
+    없어지면 무기·방어구·장신구도 기다리지 않고 그냥 간다 */
+ if(h.phase==='village'&&h.gearWait&&heroAlive(h)&&
+    !gearDisplayStock(h.gearWait.id,h.resident).some(function(i){
+     return residentGoods(h.resident).gold>=itemDef(h.gearWait.id,i).price})){
+  heroSay(h,GEAR_SLOT_NAME[h.gearWait.id]+
+   (gearDisplayStock(h.gearWait.id,h.resident).length?' 골드 부족':' 없어요'));
+  h.gearWait=null;h.state='idle';h.idleLeft=0;setHeroMotion(h,'idle');
+ }
  if(h.phase==='village'&&h.shopTrip){
   /* 건물 수용인원·웨이팅 (작업자: 그늘이 직접): 도착하면 수용인원이
      남았을 때만 건물 앞에서 이용해 구매하고, 다 차면 건물 앞에 줄
@@ -12208,10 +12248,17 @@ function stepHero(h,dtMs){
   }else if(trip.gearWait){
    if(shopDist<185){
     var waitId=trip.id;clearShopTrip(h);
+    if(!gearDisplayStock(waitId,h.resident).some(function(i){
+        return residentGoods(h.resident).gold>=itemDef(waitId,i).price})){
+     heroSay(h,GEAR_SLOT_NAME[waitId]+
+      (gearDisplayStock(waitId,h.resident).length?' 골드 부족':' 없어요'));
+     h.state='idle';h.idleLeft=0;setHeroMotion(h,'idle');
+    }else{
     h.gearWait={id:waitId};
     h.state='idle';h.idleLeft=900;setHeroMotion(h,'idle');
     toast(h.resident.name+' · '+FAC_META[waitId][0]+
      ' 앞에서 대기 중 · 말풍선을 눌러 장비를 골라 주세요');
+    }
    }else if(h.shopTripAt&&Date.now()-h.shopTripAt>45000){
     residentGoods(h.resident).cd[trip.id]=Date.now()+10000;
     clearShopTrip(h);heroGoVillageWalk(h);
@@ -18061,6 +18108,11 @@ function runAutotest(){
   var potionUsed=tryAutoPotion(hero0);
   if(!(potionUsed&&carriedPotionCount(res0)===0&&hero0.hp>.49)){actions--;fails.push('F12');}
   hero0.phase='village';hero0.hp=1;
+  /* 포션은 필수템 아님: 재고 없으면 요구 대기로 가지 않는다 */
+  residentGoods(res0).cd['potion-shop']=0;
+  var noPotionNeed=heroNeedShop(hero0);
+  if(noPotionNeed&&noPotionNeed.id==='potion-shop'){
+   actions--;fails.push('F12b');}
   /* 장비 개편: 대장간 제작 → 상점 진열 → 주민 보내기 → 상점 앞
      대기 말풍선 → 목록에서 골라 셋팅 (주민 골드 차감) */
   residentGoods(res0).gold=1000000;
@@ -18114,18 +18166,17 @@ function runAutotest(){
    residentStats(res0).atk>atkBeforeEquip&&
    itemStock('weapon-shop',0)===1&&itemStock('weapon-shop',2)===0)){
    actions--;fails.push('F25');}
-  /* 골드 부족: 진열돼 있어도 못 사고 말풍선 상태로 남는다 */
+  /* 골드 부족: 장비도 필수템이 아니라 기다리지 않고 그냥 간다 */
   openBuilding('forge');
   setForgeSlot('armor-shop');
   setDiffSel('armor-shop',0);
   clickSel('[data-make-goods="armor-shop:0:1"]');
   residentGoods(res0).gold=0;
   hero0.phase='village';hero0.state='idle';clearShopTrip(hero0);
-  sendResidentToGearShop(res0,'armor-shop');
+  var gearSendOk=sendResidentToGearShop(res0,'armor-shop');
   var aB=placedBuilding('armor-shop');
   hero0.x=aB.x;hero0.y=aB.y+80;stepHero(hero0,16);
-  if(!(hero0.gearWait&&!gearWaitAffordable(hero0)&&
-   !pickGearForResident(hero0,'armor-shop',0)&&
+  if(!(!gearSendOk&&!hero0.gearWait&&!hero0.shopTrip&&
    residentGoods(res0).armor===0)){actions--;fails.push('F26');}
   hero0.gearWait=null;residentGoods(res0).gold=1000000;
   /* 재료 부족: 극한 무기 제작 버튼 비활성·부족 재료 표시.
