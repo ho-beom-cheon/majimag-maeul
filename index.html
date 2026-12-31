@@ -3968,7 +3968,7 @@ function pickLevel(){
 /* 정적 오브젝트: 발 위치 y 순 정렬본 + 가시 범위 이진 탐색 (createMapObjects가 채운다) */
 var staticObjects=[],staticCols=[],lastVisibleObjects=0,renderMsAvg=0,renderCount=0;
 var lastMapTiles=0,lastMapFallback=0; /* 검증용: 그린 맵 타일 수·폴백 단계로 그린 수 */
-var ghostState={visible:false,cx:0,cy:0,img:null,src:''};
+var ghostState={visible:false,cx:0,cy:0,wx:0,wy:0,img:null,src:''};
 var buildingSprites={}; /* src -> {img,baked,w} 건물 그림자 베이크 캐시 */
 function buildingSprite(src,w){
  var key=src+'@'+w,sp=buildingSprites[key];
@@ -4874,7 +4874,7 @@ function orbSprite(kind){
 }
 function drawGhost(){
  if(!placing||!ghostState.visible){ghostState.wasVisible=false;return}
- var p=toWorld(ghostState.cx,ghostState.cy);
+ var p=[ghostState.wx,ghostState.wy];
  var bf=placingFoot();
  var bad=!canPlaceAt(p,placing.id,placeDir);
  /* 유효/무효 전환은 색만 바꾸지 않고 scale·opacity가 스프링으로 따라간다.
@@ -5246,20 +5246,26 @@ setInterval(function(){if(Date.now()<noticeHoldUntil||noticeCdId)return;
 "use strict";
 /* ---------- 포인터: 드래그 / 핀치 / 탭 ---------- */
 var pointers=new Map(),downAt=0,downPos=null,moved=0,lastPinch=0,pinchPts=[null,null];
+var lastPinchMid=null;
 stage.addEventListener('pointerdown',function(e){
  try{stage.setPointerCapture(e.pointerId)}catch(err){}
  pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
  DRAGGING=true;markCamMoving();
- if(pointers.size===1){downAt=performance.now();downPos=[e.clientX,e.clientY];moved=0;cancelAnimationFrame(camAnim)}
+ if(pointers.size===1){downAt=performance.now();downPos=[e.clientX,e.clientY];moved=0;cancelAnimationFrame(camAnim);
+  /* 배치 중에는 누르는 순간 미리보기가 손가락에 붙는다(터치는 손가락
+     위로 살짝 띄워 받침이 가려지지 않게). 건설은 확정 버튼으로만 한다 */
+  if(placing)updateGhost(e.clientX,e.clientY,e.pointerType==='touch'?64:0)}
  if(pointers.size===2){var i=0;pointers.forEach(function(v){pinchPts[i++]=v});
-  lastPinch=Math.hypot(pinchPts[0].x-pinchPts[1].x,pinchPts[0].y-pinchPts[1].y)}
+  lastPinch=Math.hypot(pinchPts[0].x-pinchPts[1].x,pinchPts[0].y-pinchPts[1].y);
+  lastPinchMid=[(pinchPts[0].x+pinchPts[1].x)/2,(pinchPts[0].y+pinchPts[1].y)/2]}
 });
 stage.addEventListener('pointermove',function(e){
  /* 합쳐진(coalesced) 이벤트의 마지막 좌표까지 반영해 손가락 위치를 놓치지 않는다 */
  var ev=e;
  if(e.getCoalescedEvents){var ce=e.getCoalescedEvents();if(ce&&ce.length)ev=ce[ce.length-1]}
  var cx=ev.clientX,cy=ev.clientY;
- if(placing)updateGhost(cx,cy);
+ if(placing&&pointers.size<=1)
+  updateGhost(cx,cy,ev.pointerType==='touch'?64:0);
  if(e.pointerType==='mouse'&&pointers.size===0)
   stage.style.cursor=(statueAt(toWorld(cx,cy))||heroAt(toWorld(cx,cy)))?'pointer':'';
  var prev=pointers.get(e.pointerId);
@@ -5268,12 +5274,19 @@ stage.addEventListener('pointermove',function(e){
  prev.x=cx;prev.y=cy;
  if(pointers.size===1){
   moved+=Math.abs(dx)+Math.abs(dy);
-  /* 카메라 좌표를 이 핸들러 안에서 즉시 갱신한다 (rAF 큐·스무딩 없음) */
-  cam.x-=dx/cam.s;cam.y-=dy/cam.s;markCamMoving();applyCam();
+  /* 배치 중 한 손가락 드래그는 지도가 아니라 건물 미리보기를 옮긴다.
+     지도 이동은 두 손가락으로 한다 */
+  if(!placing){
+   /* 카메라 좌표를 이 핸들러 안에서 즉시 갱신한다 (rAF 큐·스무딩 없음) */
+   cam.x-=dx/cam.s;cam.y-=dy/cam.s;markCamMoving();applyCam();
+  }
  }else if(pointers.size===2){
   var i=0;pointers.forEach(function(v){pinchPts[i++]=v});
   var d=Math.hypot(pinchPts[0].x-pinchPts[1].x,pinchPts[0].y-pinchPts[1].y);
   var mx=(pinchPts[0].x+pinchPts[1].x)/2,my=(pinchPts[0].y+pinchPts[1].y)/2;
+  if(lastPinchMid){cam.x-=(mx-lastPinchMid[0])/cam.s;
+   cam.y-=(my-lastPinchMid[1])/cam.s}
+  lastPinchMid=[mx,my];
   if(lastPinch>0)zoomAt(mx,my,d/lastPinch);
   lastPinch=d;moved=99;
  }
@@ -5282,12 +5295,18 @@ function endPointer(e){
  var wasTap=pointers.size===1&&moved<9&&performance.now()-downAt<500;
  pointers.delete(e.pointerId);
  DRAGGING=pointers.size>0;
+ if(pointers.size<2)lastPinchMid=null;
  if(!DRAGGING){CAM_MOVING=false;applyCam()} /* 손을 떼면 high 스무딩으로 정지 화질 복원 */
+ /* 배치 중에는 손을 떼도 바로 건설되지 않는다. 미리보기만 그 자리에
+    남고, 아래 확정 버튼을 눌러야 지어진다 */
+ if(placing){if(wasTap)updateGhost(e.clientX,e.clientY,
+   e.pointerType==='touch'?64:0);return}
  if(wasTap)handleTap(e.clientX,e.clientY);
 }
 stage.addEventListener('pointerup',endPointer);
 stage.addEventListener('pointercancel',function(e){
  pointers.delete(e.pointerId);DRAGGING=pointers.size>0;
+ if(pointers.size<2)lastPinchMid=null;
  if(!DRAGGING){CAM_MOVING=false;applyCam()}});
 /* 휠: 평소에는 지도 확대/축소, 건물 배치 모드에서는 배치 중인 건물을
    네 방향으로 회전한다(아래로 굴리면 다음 방향, 위로 굴리면 이전 방향).
@@ -5513,7 +5532,7 @@ function openResidentDetail(r){
 }
 function handleTap(cx,cy){
  var p=toWorld(cx,cy);
- if(placing){tryPlace(p);return} /* 배치 모드 중에는 건물·주민 창이 열리지 않는다 */
+ if(placing){updateGhost(cx,cy);return} /* 탭은 미리보기 이동만, 건설은 확정 버튼 */
  if(buildEdit){var eb=buildingAt(p);
   if(eb&&!eb.fixed)startMoveBuilding(eb);
   else{var di=decorAt(p);
@@ -5635,7 +5654,7 @@ function renderBuild(){
  showSheet('<div class="sheetHead"><span class="sheetTitle">건설</span>'+
   '<span class="count">배치된 건물 '+placed.length+'/'+BUILDINGS.length+'채</span>'+
   '<button class="closeBtn" id="sheetClose" aria-label="닫기">✕</button></div>'+
-  '<p class="hint">종류마다 하나씩 · 이미 지은 건물은 비활성. 고른 뒤 마을 땅을 눌러 배치하세요. 도로·해자·다리·입구·오브젝트·다른 건물과 겹치면 지을 수 없고, 휠/회전 버튼으로 방향을 바꿉니다.</p>'+
+  '<p class="hint">종류마다 하나씩 · 이미 지은 건물은 비활성. 고른 뒤 손가락으로 끌어 위치를 정하고 「여기에 건설」을 누르세요. 도로·해자·다리·입구·오브젝트·다른 건물과 겹치면 지을 수 없고, 휠/회전 버튼으로 방향을 바꿉니다.</p>'+
   '<button class="actBtn" id="buildEditBtn" aria-pressed="'+buildEdit+'" style="width:100%;margin-bottom:8px;min-height:44px'+
   (buildEdit?';border-color:#ffd968;background:#7a5a2e':'')+'">'+
   (buildEdit?'건물 수정 모드 끄기':'건물 위치·방향 수정')+'</button>'+
@@ -5706,8 +5725,8 @@ function startMoveBuilding(b){
  placing={id:b.id,name:b.name,move:b};placeDir=b.dir||0;wheelAcc=0;
  closeSheet();regionCard.classList.remove('open');
  updatePlaceBar();
- updateGhost(VW/2+(b.x-cam.x)*cam.s,viewH/2+(b.y-cam.y)*cam.s);
- toast(b.name+' 수정 중 — 새 위치를 누르고 회전으로 방향을 바꾸세요');
+ ghostState.wx=b.x;ghostState.wy=b.y;ghostState.visible=true;refreshPlaceReason();
+ toast(b.name+' 수정 중 — 끌어 새 위치를 정하고 여기에 확정을 누르세요');
 }
 /* 배치 중 건물 회전: 방향을 바꾸고 미리보기 스프라이트를 교체한다.
    footprint·가능/불가 표시는 drawGhost/placeCheck가 placeDir를 읽어
@@ -5717,7 +5736,7 @@ function rotatePlacing(step){
  placeDir=((placeDir+step)%4+4)%4;
  ghostState.scale=Math.min(ghostState.scale||1,.95); /* 회전 팝 */
  updatePlaceBar();
- if(ghostState.visible)updateGhost(ghostState.cx,ghostState.cy);
+ refreshPlaceReason();
 }
 function startPlacing(id,name){
  if(isBuilt(id)){toast(name+'은(는) 이미 지어져 있습니다');return}
@@ -5725,15 +5744,17 @@ function startPlacing(id,name){
   toast('전직소는 극한2 난이도가 열리면 지을 수 있어요 · '+
    diffUnlockText('극한2'));return}
  buildEdit=false;buildEditSnapshot=null;placing={id:id,name:name};placeDir=0;wheelAcc=0;closeSheet();regionCard.classList.remove('open');
+ ghostState.wx=4032;ghostState.wy=2304;ghostState.visible=true;
  flyTo(4032,2304,Math.max(cam.s,villageScale()));
- updatePlaceBar();toast(name+' — 마을 땅을 눌러 배치하세요 · 휠/회전 버튼으로 방향 변경');
+ updatePlaceBar();toast(name+' — 끌어 위치를 정하고 여기에 건설을 누르세요 · 회전 버튼으로 방향 변경');
 }
 function startPlacingDecor(id,name){
  buildEdit=false;buildEditSnapshot=null;buildEditDecorSnapshot=null;
  placing={id:id,name:name,decor:true};placeDir=0;wheelAcc=0;
  closeSheet();regionCard.classList.remove('open');
+ ghostState.wx=4032;ghostState.wy=2304;ghostState.visible=true;
  flyTo(4032,2304,Math.max(cam.s,villageScale()));
- updatePlaceBar();toast(name+' — 마을 땅을 눌러 셋팅하세요 · 휠/회전 버튼으로 방향 변경 · 완료를 누르면 끝');
+ updatePlaceBar();toast(name+' — 끌어 위치를 정하고 여기에 놓기를 누르세요 · 완료를 누르면 끝');
 }
 /* 건설 취소 (작업자: 그늘이 직접): 미리보기·footprint를 지우고 배치
    모드만 종료한다. 건물 생성·재화 차감·건설됨 처리·저장 변경은 없고,
@@ -5751,9 +5772,9 @@ var PLACE_REASON={ok:'건설 가능',outside:'마을 밖',moat:'해자와 겹침
 function refreshPlaceReason(){
  var el=document.getElementById('pbReason');
  if(!el||!placing)return;
- if(!ghostState.visible){el.textContent='마을 땅을 눌러 배치하세요';
+ if(!ghostState.visible){el.textContent='끌어 위치를 정하세요';
   el.className='pbReason';return}
- var p=toWorld(ghostState.cx,ghostState.cy);
+ var p=[ghostState.wx,ghostState.wy];
  var code=placeCheck(p,placing.id,placeDir);
  el.textContent=PLACE_REASON[code]||code;
  el.className='pbReason'+(code==='ok'?' ok':'');
@@ -5777,7 +5798,9 @@ function updatePlaceBar(){
   (placing.decor&&placedDecor.length?'<button id="pbUndo">되돌리기</button>'
    :!placing.move&&placed.some(function(p){return !p.fixed})?'<button id="pbUndo">되돌리기</button>':'')+
   '<button id="pbCancel">취소</button>'+
-  '<button id="pbDone">완료</button>'+
+  (placing.decor||placing.move?'<button id="pbDone">완료</button>':'')+
+  '<button id="pbConfirm" style="border-color:#8ceb96;background:#2e6b34">'+
+  (placing.move?'여기에 확정':placing.decor?'여기에 놓기':'여기에 건설')+'</button>'+
   '<span class="pbReason" id="pbReason"></span>';
  placeBar.classList.add('open');
  ghostState.src=placing.decor?'assets/decorations/'+placing.id+'-'+DIRS[placeDir]+'.webp'
@@ -5786,14 +5809,17 @@ function updatePlaceBar(){
  $('#pbRotate').onclick=function(){rotatePlacing(1)};
  var u=$('#pbUndo');if(u)u.onclick=function(){if(placing.decor)undoDecor();else undoPlace();updatePlaceBar()};
  $('#pbCancel').onclick=function(){cancelPlacing()};
+ var pc=$('#pbConfirm');if(pc)pc.onclick=function(){
+  if(!placing||!ghostState.visible)return;
+  tryPlace([ghostState.wx,ghostState.wy])};
  var pd=$('#pbDone');if(pd)pd.onclick=function(){
   if(!placing)return;
+  if(placing.decor){placing=null;updatePlaceBar();
+   toast('배치를 마쳤습니다');return}
   if(!placing.move){placing=null;buildEdit=false;buildEditSnapshot=null;
    updatePlaceBar();toast('배치를 마쳤습니다');return}
-  var p=ghostState.visible?toWorld(ghostState.cx,ghostState.cy)
-   :[placing.move.x,placing.move.y];
-  tryPlace(p);
-  if(!placing)finishBuildEdit()};
+  /* 수정 중 완료는 확정 없이 수정 모드만 마친다(확정은 여기에 확정) */
+  placing=null;finishBuildEdit()};
  refreshPlaceReason();
 }
 addEventListener('keydown',function(e){
@@ -5873,9 +5899,11 @@ function placeCheck(p,id,dir){
  return 'ok';
 }
 function canPlaceAt(p,id,dir){return placeCheck(p,id,dir)==='ok'}
-function updateGhost(cx,cy){
+function updateGhost(cx,cy,lift){
  if(!placing)return;
- ghostState.visible=true;ghostState.cx=cx;ghostState.cy=cy;
+ var ey=cy-(lift||0);
+ ghostState.visible=true;ghostState.cx=cx;ghostState.cy=ey;
+ var p=toWorld(cx,ey);ghostState.wx=p[0];ghostState.wy=p[1];
  refreshPlaceReason();
 }
 function tryPlace(p){
