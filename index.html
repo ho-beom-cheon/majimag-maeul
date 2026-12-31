@@ -2673,6 +2673,15 @@ function trainRemainText(until){
  var sec=Math.max(0,Math.ceil((until-Date.now())/1000));
  return Math.floor(sec/60)+'분 '+String(sec%60).padStart(2,'0')+'초';
 }
+function heroInTraining(h){
+ return !!(h&&h.resident.trainUntil>Date.now()&&h.shopTrip&&
+  h.shopTrip.id==='training-ground'&&h.shopTrip.training&&h.shopTrip.using);
+}
+/* 훈련 남은시간 실시간 갱신 (작업자: 그늘이 직접) */
+setInterval(function(){
+ document.querySelectorAll('[data-train-until]').forEach(function(el){
+  el.textContent=trainRemainText(+el.dataset.trainUntil)});
+},1000);
 /* 모든 사냥터 사용 (작업자: 그늘이 직접): 사냥터에 배치된 주민은
    레벨 구간에 맞는 사냥터로 자동 이동한다. 숲 1~30 → 깊은숲
    31~45 → 혹한 46~70 → 용암 71~90 → 마계 91~100 순서로 다
@@ -5143,6 +5152,7 @@ function renderWorld(now){
  }
  if(window.heroes)for(i=0;i<heroes.length;i++){
   var h=heroes[i];if(!h.ready)continue;
+  if(heroInTraining(h))continue; /* 훈련 중에는 건물 안에 들어간 것으로 숨긴다 */
   var fx=h.state==='soul'?h.soulX:h.x,fy=h.state==='soul'?h.soulY:h.y;
   if(fx<left-220||fx>right+220||fy<top-260||fy>bottom+120)continue;
   pushDyn(h.y,2,h);pushDyn((h.state==='soul'?h.soulY:h.y)+2,3,h); /* 혼 이름표는 혼 깊이로 */
@@ -5621,7 +5631,7 @@ function heroAt(p){
  var best=null,bestY=-Infinity;
  var minHalfW=26/cam.s,minTop=54/cam.s; /* 축소 상태에서도 누르기 쉽게 */
  heroes.forEach(function(h){
-  if(!h.ready)return;
+  if(!h.ready||heroInTraining(h))return;
   var fx=h.state==='soul'?h.soulX:h.x;
   var fy=h.state==='soul'?h.soulY+70:h.y;
   var halfW=Math.max(56,minHalfW),top=Math.max(132,minTop);
@@ -8407,7 +8417,10 @@ function facUsersHtml(id){
    esc(r.job)+' Lv.'+r.lv+'</span></div>'+
    '<div class="t2">'+esc(residentStatus(r))+'</div></div>'+
    '<span class="facUserTag'+(using||queueIdx>=0?' on':'')+'">'+
-   (using?'이용 중':queueIdx>=0?'대기 줄 '+(queueIdx+1)+'번째':'대기')+
+   (using&&id==='training-ground'&&r.trainUntil>Date.now()
+    ?'훈련 중 · 남은 <span data-train-until="'+r.trainUntil+'">'+
+     trainRemainText(r.trainUntil)+'</span>'
+    :using?'이용 중':queueIdx>=0?'대기 줄 '+(queueIdx+1)+'번째':'대기')+
    '</span></div>';
  }).join('');
  return html;
@@ -8854,13 +8867,14 @@ function trainingBodyHtml(){
   blocked.length+'명</div>'+
   (blocked.length?blocked.map(function(r){
    var st=r.trainUntil>Date.now()
-    ?'훈련 중 · 남은 '+trainRemainText(r.trainUntil)
+    ?'훈련 중 · 남은 <span data-train-until="'+r.trainUntil+'">'+
+     trainRemainText(r.trainUntil)+'</span>'
     :r.lv>=LEVEL_MAX?'Lv.100 · 환생/전직 대기':residentStatus(r);
    return '<div class="facRow"><div class="grow"><div class="t1">'+
     esc(r.name)+'<span class="stage" style="font-size:11.5px;color:#ffd968;margin-left:5px">'+
     esc(r.job)+' Lv.'+r.lv+' · 환생 '+(r.rebirth||0)+'회'+
     ((r.stage||0)?' · '+r.stage+'차 전직':'')+'</span></div>'+
-    '<div class="t2">'+esc(st)+'</div></div></div>';
+    '<div class="t2">'+(r.trainUntil>Date.now()?st:esc(st))+'</div></div></div>';
   }).join(''):'<p>없어요 · 전 주민이 사냥터에 들어갈 수 있어요.</p>')+
   '</div>';
  html+='<div class="facNote">난이도별 훈련 시간·골드 · '+
@@ -11833,6 +11847,8 @@ function drawHero(h){}
 function completeTraining(h){
  var r=h.resident;
  r.lv=LEVEL_MAX;r.exp=0;r.trainUntil=0;h.manualTraining=null;
+ var trainB=placedBuilding('training-ground');
+ if(trainB){h.x=trainB.x+heroOff(h);h.y=trainB.y+(trainB.ry||23)+54}
  clearShopTrip(h);h.shopNotice=null;
  h.state='idle';h.idleLeft=900;setHeroMotion(h,'idle');
  heroFx(h,'Lv.100!','#ffd968',null,true);
@@ -11928,9 +11944,9 @@ function stepHero(h,dtMs){
     clearShopTrip(h);h.shopNotice=null;
     h.state='idle';h.idleLeft=900;setHeroMotion(h,'idle');
    }else if(tr.trainUntil>Date.now()){
-    /* 훈련 중: 인원 제한 없이 훈련장 앞에서 남은 시간을 기다린다 */
+    /* 훈련 중: 건물 안에 들어간 것으로 숨기고 남은 시간을 기다린다 */
     trip.request=0;trip.using=1;h.shopNotice=null;
-    if(shopDist<230&&h.state!=='walk'){
+    if(shopB&&shopDist<230){h.x=shopB.x;h.y=shopB.y;
      h.state='idle';h.idleLeft=900;setHeroMotion(h,'idle')}
    }else if(shopDist<230){
     if(currency.gold>=tCost){
@@ -11938,6 +11954,7 @@ function stepHero(h,dtMs){
      tr.trainUntil=Date.now()+TRAIN_MIN[tIdx]*60000;
      tr.trainDiff=tIdx;h.manualTraining=null;fac.training.trains++;
      trip.request=0;trip.using=1;h.shopNotice=null;
+     if(shopB){h.x=shopB.x;h.y=shopB.y} /* 건물 안으로 들어간다 */
      h.state='idle';h.idleLeft=900;setHeroMotion(h,'idle');
      heroFx(h,'훈련 시작 -'+fmt(tCost),'#ffeec4',null,true);
      toast(tr.name+' 훈련 시작 · '+globalDiff+' '+TRAIN_MIN[tIdx]+
