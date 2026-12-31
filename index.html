@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <!-- 배포할 때 version.txt와 이 game-build 값을 같은 새 값으로 함께 바꾼다 -->
-<meta name="game-build" content="20261231-2145-restaurant-tavern-diff-mats">
+<meta name="game-build" content="20261231-2155-exp-curve-rebirth4-adv">
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2b2014">
@@ -3193,25 +3193,32 @@ function initResidentItems(r,ri){
    전직 스킬은 환생해도 사라지지 않는다.
    필요 경험치는 옛 곡선의 두 배에서 시작해 뒤로 갈수록 더 가파르게
    늘어난다(Lv.1 약 2배 → Lv.50 약 2.6배 → Lv.99 약 3.4배). 여기에
-   환생 횟수 배율(0회 1 → 1회 2.5 → 2회 6 → 3회 14 → 4회 32,
-   5회 완료 후도 32)을 곱한다. (작업자: 그늘이 직접)
+   환생 횟수 배율(0회 1 → 1회 2.5 → 2회 6 → 3회 14 → 4회 26,
+   5회 완료 후 32)을 곱한다. 극한1(환생4) 벽 완화를 위해 4회만
+   32→26으로 낮췄고, 환생5 배율은 극한2까지 같이 느려지지 않게
+   그대로 둔다. 대신 헬 구간 속도 보정으로 전직 단계 전용 배율
+   (전직 전 1 → 1차 ×1.15 → 2차 ×1.35 → 3차 ×1.60)을 따로 곱한다.
+   임시 경험치 ×10(EXP_EVENT_MULT)은 끄지 않는다. (작업자: 그늘이 직접)
    레벨·경험치·환생 횟수·전직 단계는 localStorage에 저장돼 새로고침해도
    유지되고, 저장본이 없으면 지금 표시되던 레벨과 경험치 %(RESIDENTS의
    exp)를 초기값으로 삼는다. 외형은 바꾸지 않는다(환생 착장 확정본 없음) */
 var LEVEL_MAX=100,REBIRTH_MAX=5;
-var REBIRTH_EXP_MULT=[1,2.5,6,14,32,32];
-function needExp(lv,rebirth){
+var REBIRTH_EXP_MULT=[1,2.5,6,14,26,32];
+var ADV_EXP_MULT=[1,1.15,1.35,1.60]; /* 전직 단계 전용 필요 경험치 배율 */
+function needExp(lv,rebirth,stage){
  if(lv>=LEVEL_MAX)return 0;
- return Math.round((160+lv*44+lv*lv*2.4+lv*lv*lv*.02)*REBIRTH_EXP_MULT[Math.min(rebirth||0,5)]);
+ return Math.round((160+lv*44+lv*lv*2.4+lv*lv*lv*.02)*
+  REBIRTH_EXP_MULT[Math.min(rebirth||0,5)]*
+  ADV_EXP_MULT[Math.min(stage||0,3)]);
 }
 function expPct(r){
  if(r.lv>=LEVEL_MAX)return 100;
- var need=needExp(r.lv,r.rebirth);
+ var need=needExp(r.lv,r.rebirth,r.stage);
  return need?Math.max(0,Math.min(100,r.exp/need*100)):0;
 }
 function expText(r){
  if(r.lv>=LEVEL_MAX)return 'MAX';
- return fmt(Math.floor(r.exp))+'/'+fmt(needExp(r.lv,r.rebirth));
+ return fmt(Math.floor(r.exp))+'/'+fmt(needExp(r.lv,r.rebirth,r.stage));
 }
 function rebirthMult(r){return 1+.35*(r.rebirth||0)}
 /* 전직 스킬 구조 (작업자: 그늘이 직접): 1차 액티브·2차 액티브·
@@ -3488,7 +3495,7 @@ function saveResidents(){
    restoreClassChain(r,s); /* 선택 갈래 사슬 복원: 없으면 전직 탭에서 고른다 */
    syncSub(r);
    r.exp=r.lv>=LEVEL_MAX?0:Math.max(0,+s.exp||0);
-   var need=needExp(r.lv,r.rebirth);
+   var need=needExp(r.lv,r.rebirth,r.stage);
    if(need&&r.exp>=need)r.exp=need-1;
    /* 저장된 배치가 있으면 그대로 이어받고, 없으면 초기 분배를 유지한다 */
    if(isAssignZone(s.assign))r.assign=s.assign;
@@ -3523,8 +3530,8 @@ function gainExp(r,amount){
  if(!r||r.lv>=LEVEL_MAX||!(amount>0))return;
  r.exp+=amount;
  var leveled=false;
- while(r.lv<LEVEL_MAX&&r.exp>=needExp(r.lv,r.rebirth)){
-  r.exp-=needExp(r.lv,r.rebirth);r.lv++;leveled=true;
+ while(r.lv<LEVEL_MAX&&r.exp>=needExp(r.lv,r.rebirth,r.stage)){
+  r.exp-=needExp(r.lv,r.rebirth,r.stage);r.lv++;leveled=true;
  }
  if(r.lv>=LEVEL_MAX){
   r.exp=0;
@@ -7626,11 +7633,11 @@ function applyGoodsEffect(h,id,tier){
  else if(id==='material-shop'){return false} /* 재료는 사용자가 주민에게서 산다 */
  else if(id==='training-ground'){
   fac.training.trains++;
-  if(r.lv<LEVEL_MAX)gainExp(r,Math.round(needExp(r.lv,r.rebirth)*it.expPct));
+  if(r.lv<LEVEL_MAX)gainExp(r,Math.round(needExp(r.lv,r.rebirth,r.stage)*it.expPct));
   g.trainTier=tier;g.trainUntil=now+it.min*60000;
   g.cd[id]=now+600000; /* 훈련장 재방문 10분 쿨타임 */
  }else if(id==='class-change'){
-  if(r.lv<LEVEL_MAX)gainExp(r,Math.round(needExp(r.lv,r.rebirth)*it.expPct));
+  if(r.lv<LEVEL_MAX)gainExp(r,Math.round(needExp(r.lv,r.rebirth,r.stage)*it.expPct));
   g.scrollTier=tier;g.scrollUntil=now+it.min*60000;
   g.cd[id]=now+300000;
  }else if(id==='resurrection-fountain'){
@@ -10082,7 +10089,7 @@ function rebirthLineHtml(r){
  return (reb<REBIRTH_MAX
   ?'다음 조건 <b>Lv.100 달성</b> · 지금 Lv.'+r.lv+
    '<br>환생 시 <b>Lv.1</b> 재시작 · <b>능력치 +35%</b>'+
-   '<br>다음 필요 경험치 ×'+REBIRTH_EXP_MULT[Math.min(reb+1,5)]
+   '<br>다음 필요 경험치 ×'+(Math.round(REBIRTH_EXP_MULT[Math.min(reb+1,5)]*ADV_EXP_MULT[Math.min(r.stage||0,3)]*100)/100)
   :'환생을 모두 마쳤어요 · 능력치 +175% 누적')+
   '<br>스킬은 전직으로만 생겨요';
 }
@@ -15012,7 +15019,7 @@ function applySaveData(data){
     restoreClassChain(r,s);
    syncSub(r);
    if(isFinite(s.exp))r.exp=r.lv>=LEVEL_MAX?0:Math.max(0,+s.exp);
-   var need=needExp(r.lv,r.rebirth);
+   var need=needExp(r.lv,r.rebirth,r.stage);
    if(need&&r.exp>=need)r.exp=need-1;
    if(isAssignZone(s.assign))r.assign=s.assign;
    r.trainUntil=isFinite(s.trainUntil)?Math.max(0,+s.trainUntil):0;
@@ -15338,8 +15345,8 @@ function settleOffline(){
       return a+xs.atk*parseFloat(xs.spd)},0));
    var exp=expTotal*share*regionExpMult(r,region);
    var before=r.lv;r.exp+=exp;
-   while(r.lv<LEVEL_MAX&&r.exp>=needExp(r.lv,r.rebirth)){
-    r.exp-=needExp(r.lv,r.rebirth);r.lv++}
+   while(r.lv<LEVEL_MAX&&r.exp>=needExp(r.lv,r.rebirth,r.stage)){
+    r.exp-=needExp(r.lv,r.rebirth,r.stage);r.lv++}
    if(r.lv>=LEVEL_MAX)r.exp=0;
    if(r.lv>before)levels.push(r.name+' Lv.'+before+'→'+r.lv);
    /* 허기·에너지는 온라인 감소율×효율 시간만큼만 줄고 0 밑으로 안 간다.
@@ -17187,7 +17194,7 @@ function runAutotest(){
   out.push('residents '+RESIDENTS.length+' '+
    RESIDENTS.map(function(r){
    return r.name+' Lv.'+r.lv+' exp '+Math.floor(r.exp)+'/'+
-    (r.lv>=100?'MAX':needExp(r.lv,r.rebirth))+' reb '+(r.rebirth||0)+
+    (r.lv>=100?'MAX':needExp(r.lv,r.rebirth,r.stage))+' reb '+(r.rebirth||0)+
     ' stage '+(r.stage||0)+' '+(branchDef(r)?branchDef(r).name:'NONE')}
    ).join(' | '));
  })();
