@@ -1090,6 +1090,7 @@ select{min-height:44px;border-radius:10px;border:2px solid #c9a86f;background:#3
  background-size:500% 1500%;background-repeat:no-repeat}
 .craftStars{margin-top:3px;color:#ffd968;font-size:12px;letter-spacing:2px;
  text-shadow:0 1px 2px rgba(0,0,0,.8)}
+.craftStars.purple{color:#d94dff;text-shadow:0 0 6px rgba(217,77,255,.65),0 1px 2px rgba(0,0,0,.8)}
 .craftInfo{flex:1;min-width:0}
 .craftName{font-size:19px;font-weight:900;color:#fff3d6;line-height:1.25;
  word-break:keep-all}
@@ -5617,8 +5618,11 @@ var sheetView=null,syncTimer=null;
 function startSyncTimer(){if(!syncTimer)syncTimer=setInterval(function(){
  if(!DRAGGING)refreshResidentSheet()},600)}
 function stopSyncTimer(){if(syncTimer){clearInterval(syncTimer);syncTimer=null}}
-function closeSheet(){sheet.classList.remove('open','tall','full','hall','shop',
- 'facility','storageInv');currentMenu=null;
+/* 창 닫기 (작업자: 그늘이 직접): 크기 클래스(tall·full·hall·shop·
+   facility·storageInv)를 닫는 순간 같이 떼면 기본 크기로 한 번
+   커졌다가 사라진다. open만 떼서 지금 크기 그대로 내려가게 하고,
+   크기 클래스는 다음 showSheet가 갈아 끼울 때 정리한다 */
+function closeSheet(){sheet.classList.remove('open');currentMenu=null;
  var dim=document.getElementById('sheetDim');if(dim)dim.classList.remove('on');
  sheetView=null;stopSyncTimer();syncMenu()}
 function closeAll(){closeSheet();regionCard.classList.remove('open')}
@@ -6648,7 +6652,7 @@ function gearRecipe(id,diff){
  if(id==='resurrection-fountain')
   return[[pre+'_gem',1],[pre+'_essence',1]]; /* 부활석: 그 난이도 보석·정수 */
  if(id==='hospital')
-  return[['herb',1],[pre+'_cloth',1]]; /* 붕대: 약초·그 난이도 천 */
+  return[[pre+'_essence',1],[pre+'_cloth',1]]; /* 붕대: 그 난이도 정수·천 (작업자: 그늘이 직접) */
  return[[pre+'_essence',1],[pre+'_bone',1]]; /* 포션 */
 }
 /* 제작 수량은 재료가 될 때만 올릴 수 있다 (작업자: 그늘이 직접):
@@ -8193,11 +8197,30 @@ function gearPairName(id,pair){
 /* 장비 창 (작업자: 그늘이 직접): 제작은 대장간에서만 하고, 만든 장비는
    각 상점에 진열된다. 상점 창은 진열 목록만 보여준다. 포션은 기존대로
    포션상점에서 제작·지급한다 */
+/* 병원 붕대 별 (작업자: 그늘이 직접): 1~5단계는 금색 별 1~5개,
+   6단계부터는 자주색 별로 바꿔 6단계 1개·7단계 2개·8단계 3개·
+   9단계 4개로 표시한다. 다른 제작 품목은 기존 금색 표시 그대로다 */
+function craftStarsHtml(id,diff){
+ var level=diff+1;
+ if(id==='hospital'&&level>5)
+  return '<div class="craftStars purple" aria-hidden="true">'+
+   '◆'.repeat(level-5)+'</div>';
+ return '<div class="craftStars" aria-hidden="true">'+
+  '◆'.repeat(level)+'</div>';
+}
+/* 난이도 드롭박스 (작업자: 그늘이 직접): 열린 난이도까지만 활성화하고,
+   아직 안 열린 난이도는 보이되 비활성화(disabled)로 둔다 */
+function diffOptionDisabled(d){return d>diffUnlockedIdx()?' disabled':''}
 function gearBodyHtml(id,mode){
  var slot=GEAR_SLOT[id];
  var maxIdx=SHOP_ITEMS[id].length-1;
  var diff=gearSelDiff[id]||0;
  if(diff<0||diff>maxIdx)diff=0;
+ /* 잠긴 난이도가 골라져 있으면 열린 최대 난이도로 내린다 */
+ if(slot){var gd0=gearDiffOf(diff);
+  if(gd0>diffUnlockedIdx())diff=gearIdxOf(diffUnlockedIdx(),gearPairOf(diff),
+   id==='weapon-shop'?weaponJobIdx(itemDef(id,diff).job)*15:0);}
+ else if(diff>diffUnlockedIdx())diff=diffUnlockedIdx();
  gearSelDiff[id]=diff;
  var it=itemDef(id,diff),stock=itemStock(id,diff);
  if(!gearSelResident||!residentById(gearSelResident))
@@ -8222,7 +8245,7 @@ function gearBodyHtml(id,mode){
    '" aria-label="난이도 선택">'+
    DIFFS.slice(0,diffCount).map(function(dname,d){
     return '<option value="'+gearIdxOf(d,pair,jobOff)+'"'+
-     (d===gd?' selected':'')+'>'+dname+'</option>';
+     (d===gd?' selected':'')+diffOptionDisabled(d)+'>'+dname+'</option>';
    }).join('')+'</select></label>';
   html+='<label class="facRow diffSelectRow">'+
    '<span class="grow t1">분류</span>'+
@@ -8240,13 +8263,12 @@ function gearBodyHtml(id,mode){
    '" aria-label="난이도 선택">'+
    DIFFS.map(function(dname,d){
     return '<option value="'+d+'"'+
-     (d===diff?' selected':'')+'>'+dname+'</option>';
+     (d===diff?' selected':'')+diffOptionDisabled(d)+'>'+dname+'</option>';
    }).join('')+'</select></label>';
  }
  html+='<div class="craftHead"><div class="craftIcoWrap">'+
   goodsIconHtml(id,diff)+
-  '<div class="craftStars" aria-hidden="true">'+
-  '◆'.repeat((slot?gearDiffOf(diff):diff)+1)+'</div></div>'+
+  craftStarsHtml(id,slot?gearDiffOf(diff):diff)+'</div>'+
   '<div class="craftInfo"><div class="craftName">'+esc(it.name)+'</div>'+
   '<div class="craftJob">'+(id==='weapon-shop'?it.job+' 전용':slot?'전 주민 공용':'')+
   (slot?' - '+GEAR_SLOT_NAME[id]+'류 · ':'')+
@@ -8342,7 +8364,9 @@ function gearBottomHtml(id){
 /* 코덱스: 지역 드롭은 난이도 구분 없이 같은 인벤토리 스택을 쓴다. */
 var matShopDiff=null;
 function materialBodyHtml(){
- var diff=matShopDiff||globalDiff,key=MAT_DIFF_ID[diff];
+ var diff=matShopDiff||globalDiff;
+ if(!isDiffUnlocked(diff))diff=globalDiff;
+ var key=MAT_DIFF_ID[diff];
  var items=aggregateMaterials(),stock={};
  items.forEach(function(e){stock[e.id]=e});
  var setCount=Object.keys(ensureMaterialWant()).length;
@@ -8351,8 +8375,8 @@ function materialBodyHtml(){
   fmt(currency.gold),
   '')+
   '<label class="facRow"><span class="grow t1">구매 설정 · 난이도</span>'+
-  '<select class="hallBtn" id="matShopDiff">'+DIFFS.map(function(d){
-   return '<option'+(diff===d?' selected':'')+'>'+d+'</option>';
+  '<select class="hallBtn" id="matShopDiff">'+DIFFS.map(function(d,di){
+   return '<option'+(diff===d?' selected':'')+diffOptionDisabled(di)+'>'+d+'</option>';
   }).join('')+'</select></label>'+
   '<div class="facNote">재료마다 살 개수를 정해요. 0/OFF는 안 사고, '+
   '개수를 정하면 그만큼만, ∞는 들어오는 대로 계속 사요. 골드가 '+
@@ -8448,7 +8472,7 @@ function goodsRowsHtml(id){
    그냥 이름은 그 재료 그대로 쓴다. 정수(@essence) 같은 공용 재료는
    여러 건물이 공통으로 써도 된다 (사용자 지시) */
 var PRODUCE_MATS={
- 'hospital':['herb','@cloth','@essence'], /* 붕대: 약초·천·정수 */
+ 'hospital':['@essence','@cloth','@gem'], /* 붕대: 난이도별 정수·천·보석 */
  'restaurant':['boar_meat','@bone','herb'], /* 음식: 고기·뼈 육수·약초 */
  'tavern':['ancient_sap','@wood','@essence'], /* 술: 수액 발효·술통 목재·정수 */
  'inn':['@wood','@cloth','@leather'], /* 침대: 목재·천·가죽 */
