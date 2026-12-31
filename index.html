@@ -5247,6 +5247,15 @@ setInterval(function(){if(Date.now()<noticeHoldUntil||noticeCdId)return;
 "use strict";
 /* ---------- 포인터: 드래그 / 핀치 / 탭 ---------- */
 var pointers=new Map(),downAt=0,downPos=null,moved=0,lastPinch=0,pinchPts=[null,null];
+/* 건설 방식 분리 (작업자: 그늘이 직접): 웹(마우스·펜)은 클릭하면 바로
+   건설, 모바일(터치)은 손가락을 따라가다 확정 버튼으로 건설한다.
+   판정은 기기가 아니라 실제 입력 종류(pointerType)로 해서 터치 노트북도
+   마우스 클릭은 바로, 손가락 탭은 확정 버튼으로 갈린다 */
+var placeConfirmTouch=false;
+function touchPlaceUI(){
+ return placeConfirmTouch||
+  (window.matchMedia&&matchMedia('(pointer:coarse)').matches&&
+   !matchMedia('(pointer:fine)').matches)}
 var lastPinchMid=null;
 stage.addEventListener('pointerdown',function(e){
  try{stage.setPointerCapture(e.pointerId)}catch(err){}
@@ -5255,7 +5264,9 @@ stage.addEventListener('pointerdown',function(e){
  if(pointers.size===1){downAt=performance.now();downPos=[e.clientX,e.clientY];moved=0;cancelAnimationFrame(camAnim);
   /* 배치 중에는 누르는 순간 미리보기가 손가락에 붙는다(터치는 손가락
      위로 살짝 띄워 받침이 가려지지 않게). 건설은 확정 버튼으로만 한다 */
-  if(placing)updateGhost(e.clientX,e.clientY,e.pointerType==='touch'?64:0)}
+  if(placing){if(e.pointerType==='touch'&&!placeConfirmTouch){
+    placeConfirmTouch=true;updatePlaceBar()}
+   updateGhost(e.clientX,e.clientY,e.pointerType==='touch'?64:0)}}
  if(pointers.size===2){var i=0;pointers.forEach(function(v){pinchPts[i++]=v});
   lastPinch=Math.hypot(pinchPts[0].x-pinchPts[1].x,pinchPts[0].y-pinchPts[1].y);
   lastPinchMid=[(pinchPts[0].x+pinchPts[1].x)/2,(pinchPts[0].y+pinchPts[1].y)/2]}
@@ -5298,10 +5309,13 @@ function endPointer(e){
  DRAGGING=pointers.size>0;
  if(pointers.size<2)lastPinchMid=null;
  if(!DRAGGING){CAM_MOVING=false;applyCam()} /* 손을 떼면 high 스무딩으로 정지 화질 복원 */
- /* 배치 중에는 손을 떼도 바로 건설되지 않는다. 미리보기만 그 자리에
-    남고, 아래 확정 버튼을 눌러야 지어진다 */
- if(placing){if(wasTap)updateGhost(e.clientX,e.clientY,
-   e.pointerType==='touch'?64:0);return}
+ /* 배치 중 손을 뗄 때: 터치는 미리보기만 그 자리에 남고 확정 버튼을
+    눌러야 지어진다. 마우스·펜 클릭(짧은 탭)은 그 자리에서 바로 건설한다.
+    드래그는 어느 쪽도 건설하지 않는다 */
+ if(placing){if(wasTap){updateGhost(e.clientX,e.clientY,
+    e.pointerType==='touch'?64:0);
+   if(e.pointerType!=='touch')tryPlace(toWorld(e.clientX,e.clientY))}
+  return}
  if(wasTap)handleTap(e.clientX,e.clientY);
 }
 stage.addEventListener('pointerup',endPointer);
@@ -5655,7 +5669,10 @@ function renderBuild(){
  showSheet('<div class="sheetHead"><span class="sheetTitle">건설</span>'+
   '<span class="count">배치된 건물 '+placed.length+'/'+BUILDINGS.length+'채</span>'+
   '<button class="closeBtn" id="sheetClose" aria-label="닫기">✕</button></div>'+
-  '<p class="hint">종류마다 하나씩 · 이미 지은 건물은 비활성. 고른 뒤 손가락으로 끌어 위치를 정하고 「여기에 건설」을 누르세요. 도로·해자·다리·입구·오브젝트·다른 건물과 겹치면 지을 수 없고, 휠/회전 버튼으로 방향을 바꿉니다.</p>'+
+  '<p class="hint">종류마다 하나씩 · 이미 지은 건물은 비활성. '+
+  (touchPlaceUI()?'고른 뒤 손가락으로 끌어 위치를 정하고 「여기에 건설」을 누르세요.'
+   :'고른 뒤 지을 자리를 클릭하면 바로 건설됩니다. 휠로 방향을 바꾸세요.')+
+  ' 도로·해자·다리·입구·오브젝트·다른 건물과 겹치면 지을 수 없고, 휠/회전 버튼으로 방향을 바꿉니다.</p>'+
   '<button class="actBtn" id="buildEditBtn" aria-pressed="'+buildEdit+'" style="width:100%;margin-bottom:8px;min-height:44px'+
   (buildEdit?';border-color:#ffd968;background:#7a5a2e':'')+'">'+
   (buildEdit?'건물 수정 모드 끄기':'건물 위치·방향 수정')+'</button>'+
@@ -5727,7 +5744,9 @@ function startMoveBuilding(b){
  closeSheet();regionCard.classList.remove('open');
  updatePlaceBar();
  ghostState.wx=b.x;ghostState.wy=b.y;ghostState.visible=true;refreshPlaceReason();
- toast(b.name+' 수정 중 — 끌어 새 위치를 정하고 여기에 확정을 누르세요');
+ toast(b.name+' 수정 중 — '+(touchPlaceUI()
+  ?'끌어 새 위치를 정하고 여기에 확정을 누르세요'
+  :'새 위치를 클릭하면 바로 확정됩니다'));
 }
 /* 배치 중 건물 회전: 방향을 바꾸고 미리보기 스프라이트를 교체한다.
    footprint·가능/불가 표시는 drawGhost/placeCheck가 placeDir를 읽어
@@ -5747,7 +5766,9 @@ function startPlacing(id,name){
  buildEdit=false;buildEditSnapshot=null;placing={id:id,name:name};placeDir=0;wheelAcc=0;closeSheet();regionCard.classList.remove('open');
  ghostState.wx=4032;ghostState.wy=2304;ghostState.visible=true;
  flyTo(4032,2304,Math.max(cam.s,villageScale()));
- updatePlaceBar();toast(name+' — 끌어 위치를 정하고 여기에 건설을 누르세요 · 회전 버튼으로 방향 변경');
+ updatePlaceBar();toast(name+' — '+(touchPlaceUI()
+  ?'끌어 위치를 정하고 여기에 건설을 누르세요 · 회전 버튼으로 방향 변경'
+  :'지을 자리를 클릭하면 바로 건설됩니다 · 휠/회전 버튼으로 방향 변경'));
 }
 function startPlacingDecor(id,name){
  buildEdit=false;buildEditSnapshot=null;buildEditDecorSnapshot=null;
@@ -5755,7 +5776,9 @@ function startPlacingDecor(id,name){
  closeSheet();regionCard.classList.remove('open');
  ghostState.wx=4032;ghostState.wy=2304;ghostState.visible=true;
  flyTo(4032,2304,Math.max(cam.s,villageScale()));
- updatePlaceBar();toast(name+' — 끌어 위치를 정하고 여기에 놓기를 누르세요 · 완료를 누르면 끝');
+ updatePlaceBar();toast(name+' — '+(touchPlaceUI()
+  ?'끌어 위치를 정하고 여기에 놓기를 누르세요 · 완료를 누르면 끝'
+  :'놓을 자리를 클릭하면 바로 놓입니다 · 완료를 누르면 끝'));
 }
 /* 건설 취소 (작업자: 그늘이 직접): 미리보기·footprint를 지우고 배치
    모드만 종료한다. 건물 생성·재화 차감·건설됨 처리·저장 변경은 없고,
@@ -5781,7 +5804,7 @@ function refreshPlaceReason(){
  el.className='pbReason'+(code==='ok'?' ok':'');
 }
 function updatePlaceBar(){
- if(!placing){
+ if(!placing){placeConfirmTouch=false;
   ghostState.visible=false;
   if(buildEdit){
    placeBar.innerHTML='<span class="pbName">건물 수정 중</span>'+
@@ -5799,8 +5822,8 @@ function updatePlaceBar(){
   (placing.decor&&placedDecor.length?'<button id="pbUndo">되돌리기</button>':'')+
   '<button id="pbCancel">취소</button>'+
   (placing.decor||placing.move?'<button id="pbDone">완료</button>':'')+
-  '<button id="pbConfirm" style="border-color:#8ceb96;background:#2e6b34">'+
-  (placing.move?'여기에 확정':placing.decor?'여기에 놓기':'여기에 건설')+'</button>'+
+  (touchPlaceUI()?'<button id="pbConfirm" style="border-color:#8ceb96;background:#2e6b34">'+
+   (placing.move?'여기에 확정':placing.decor?'여기에 놓기':'여기에 건설')+'</button>':'')+
   '<span class="pbReason" id="pbReason"></span>';
  placeBar.classList.add('open');
  ghostState.src=placing.decor?'assets/decorations/'+placing.id+'-'+DIRS[placeDir]+'.webp'
@@ -5823,7 +5846,9 @@ function updatePlaceBar(){
  refreshPlaceReason();
 }
 addEventListener('keydown',function(e){
- if(e.key==='Escape'&&placing){e.preventDefault();cancelPlacing()}
+ if(e.key==='Enter'&&placing&&ghostState.visible){
+  e.preventDefault();tryPlace([ghostState.wx,ghostState.wy])}
+ else if(e.key==='Escape'&&placing){e.preventDefault();cancelPlacing()}
  else if(e.key==='Escape'&&buildEdit){e.preventDefault();cancelBuildEdit()}
 });
 stage.addEventListener('contextmenu',function(e){
