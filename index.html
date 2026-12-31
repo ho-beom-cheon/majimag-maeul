@@ -9188,8 +9188,7 @@ function bindAssignBoard(){
  });
 }
 /* 생존자는 수락 전까지 대기 명단에만 표시한다. 방문 시각은 배속과 무관한 절대 시각이다 (작업자: 코덱스) */
-const VISIT_NORMAL_SECONDS=3600, VISIT_TEST_SECONDS=300;
-const VISIT_INTERVAL_MS=VISIT_TEST_SECONDS*1000; // 테스트 종료 시 VISIT_NORMAL_SECONDS로 전환
+const VISIT_INTERVAL_MS=3600*1000; // 새 주민 모집은 1시간 단위 (작업자: 그늘이 직접)
 const VISIT_LIMIT=10, SPEED_PRICE=300;
 // 0.1% 단위 가중치. 합계가 999인 표도 실제 합계를 기준으로 추첨한다.
 const AUTO_VISIT_WEIGHTS={NORMAL:700,RARE:200,UNIQUE:70,EPIC:25,LEGEND:4,GOD:1};
@@ -9253,7 +9252,8 @@ function addResident(id,d){
 function visitText(){
  if(visitQueue.length>=VISIT_LIMIT)return '대기열이 가득 찼습니다';
  var sec=Math.max(0,Math.ceil((nextVisit-Date.now())/1000));
- return '다음 방문까지 '+Math.floor(sec/60)+'분 '+sec%60+'초';
+ var h=Math.floor(sec/3600),m=Math.floor(sec%3600/60);
+ return '다음 방문까지 '+(h?h+'시간 ':'')+m+'분 '+sec%60+'초';
 }
 $('#visitBtn').onclick=function(){openMenu('visits')};
 function renderVisits(){
@@ -13910,7 +13910,7 @@ function snapshotGame(minimal){
   currency:{gold:Math.floor(currency.gold),
    crystal:Math.floor(currency.crystal),diamond:Math.floor(currency.diamond)},
   residents:residents,
-  visit:{queue:visitQueue,next:nextVisit,refused:lastRefused},
+  visit:{queue:visitQueue,next:nextVisit,interval:VISIT_INTERVAL_MS,refused:lastRefused},
   recruits:RESIDENTS.map(function(r){
    return {id:r.id,name:r.name,job:r.job,jobKey:r.jobKey,trait:r.trait,traitId:r.traitId,
     variant:r.variant,rarity:r.rarity,rebirth:r.rebirth,joinRebirth:(r.joinRebirth==null?null:r.joinRebirth)};
@@ -14011,8 +14011,12 @@ function applySaveData(data){
   });
   lastRefused=validVisitor(data.visit.refused)?data.visit.refused:null;
   // 단일 후보 저장의 next는 이미 도착한 후보의 과거 시각이다.
-  if(visitQueue.length<VISIT_LIMIT&&!(legacy&&visitQueue.length)&&Number.isFinite(data.visit.next)&&data.visit.next>0)
-   nextVisit=Math.min(data.visit.next,Date.now()+VISIT_INTERVAL_MS);
+  if(visitQueue.length<VISIT_LIMIT&&!(legacy&&visitQueue.length)&&Number.isFinite(data.visit.next)&&data.visit.next>0){
+   /* 모집 간격이 바뀐 옛 저장(5분 테스트)은 마지막 도착 기준 1시간 뒤로
+      다시 잡는다. 간격 기록이 없는 저장은 5분 간격으로 본다 (그늘이 직접) */
+   var savedInterval=Number.isFinite(data.visit.interval)&&data.visit.interval>0?data.visit.interval:300000;
+   nextVisit=Math.min(data.visit.next+(VISIT_INTERVAL_MS-savedInterval),Date.now()+VISIT_INTERVAL_MS);
+  }
  }
  if(data.residents&&typeof data.residents==='object'){
   RESIDENTS.forEach(function(r){
