@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <!-- 배포할 때 version.txt와 이 game-build 값을 같은 새 값으로 함께 바꾼다 -->
-<meta name="game-build" content="20261231-2040-stage4-ui-pwa">
+<meta name="game-build" content="20261231-2050-stage5-onboard-fx-daily">
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2b2014">
@@ -3521,6 +3521,7 @@ function doRebirth(r){
   h.hp=1;h.hpRegenDelay=0;h.target=null;h.fightPath=null;h.opacity=1;
   h.skillCd=[6000,9000,18000];
   heroFx(h,'환생!','#ffe282',null,true);
+  showFxBanner(r.name+' 환생 '+r.rebirth+'회!');
   spawnBurst(h.x,h.y-130,'#ffe282',28);
   if(h.phase==='fight'||h.phase==='travel'||h.phase==='return'||h.state==='teleport'){
    h.state='idle';setHeroMotion(h,'idle');
@@ -3608,6 +3609,7 @@ function doAdvance(r,classId){
  var skill=advanceSkills(r)[r.stage-1];
  if(r.hero){
   heroFx(r.hero,r.stage+'차 전직!','#ffe282',null,true);
+  if(window.showFxBanner)showFxBanner(r.name+' '+r.stage+'차 전직!');
   spawnBurst(r.hero.x,r.hero.y-130,'#ffe282',24);
   if(typeof refreshHeroAppearance==='function')
    refreshHeroAppearance(r.hero); /* 맵 모습을 선택 직업으로 교체 */
@@ -14445,6 +14447,7 @@ function stepBoss(m,dtMs){
    monsters=monsters.filter(function(o){return o!==m});
    heroes.forEach(function(h){if(h.target===m)h.target=null});
    raidCleared=true;
+   if(window.showFxBanner)showFxBanner('레이드 보스 처치!');
    heroes.forEach(function(h){raidPriorityStep(h)});
    if(typeof saveGame==='function')saveGame();
   }
@@ -14624,7 +14627,7 @@ var saveCorruptRaw=null;
    롤백은 재배포가 아니라 스위치 끄기다. 새 세이브 필드는 전부
    선택 필드라 플래그를 꺼도 옛 세이브가 그대로 읽힌다 */
 var FEATURES={saveGuard:true,offline:true,hint:true,bulk:true,
- aiTune:true,uiV2:true,pwa:true,onboarding:false,fx:false,daily:false};
+ aiTune:true,uiV2:true,pwa:true,onboarding:true,fx:true,daily:true};
 var SAVE_VERSION=1,saveRecoveredFrom=null,saveFailed=false;
 function saveChecksum(str){var h=0x811c9dc5;
  for(var i=0;i<str.length;i++){h^=str.charCodeAt(i);
@@ -14734,6 +14737,7 @@ function snapshotGame(minimal){
   heroes:heroState,
   /* 레이드 보스는 저장하지 않는다 (작업자: 그늘이 직접): 새로고침·
      빌드 반영으로 자동 소환되는 일이 없게 처치 완료 표시만 남긴다 */
+  daily:dailyState,
   raid:{cleared:!!raidCleared,boss:null}};
 }
 function saveGame(){
@@ -14921,6 +14925,8 @@ function applySaveData(data){
   if(isFinite(hs.soulX)&&isFinite(hs.soulY)){
    var sp=migPt(+hs.soulX,+hs.soulY);hs.soulX=sp[0];hs.soulY=sp[1];}
  });
+ if(data.daily&&typeof data.daily==='object')
+  dailyState={last:data.daily.last||'',day:data.daily.day||0};
  pendingRaid=(data.raid&&typeof data.raid==='object')?data.raid:null;
  if(pendingRaid)raidCleared=!!pendingRaid.cleared;
  fixWrongJoinRebirth(data);
@@ -14966,6 +14972,7 @@ function fixWrongJoinRebirth(data){
 function loadGameState(){
  var raw=null;
  try{raw=localStorage.getItem(SAVE_KEY)}catch(e){}
+ hadSaveAtLoad=!!raw;
  if(!raw)return false; /* 옛 저장(회관·주민)은 이미 읽혀 마이그레이션된다 */
  var data=saveVerifyRaw(raw);
  if(data&&isFinite(data.savedAt))pendingOfflineFrom=data.savedAt;
@@ -15289,6 +15296,62 @@ function renderBulkSell(){
   bulkUndo=null;updateHud();saveGame();toast('일괄 판매를 되돌렸어요');
   renderBulkSell();
  };
+}
+/* 단계5 온보딩·성장 연출·일일 루프 (그늘이 직접, 구체안 ⑨⑩⑪):
+   기존 세이브는 온보딩 면제, 연출은 전직·환생·보스 처치만,
+   일일은 미션 없이 접속 자동 지급·리셋 없음·최대 3일 누적 */
+var dailyState={last:'',day:0},hadSaveAtLoad=false;
+function showFxBanner(text){
+ if(!FEATURES.fx)return;
+ var el=document.createElement('div');
+ el.textContent=text;
+ el.style.cssText='position:fixed;left:50%;top:32%;transform:translate(-50%,-50%);'+
+  'z-index:80;padding:16px 28px;border-radius:16px;'+
+  'background:rgba(43,32,20,.94);border:2px solid #ffd968;'+
+  'color:#ffeec4;font-size:26px;font-weight:900;pointer-events:none;'+
+  'box-shadow:0 8px 32px rgba(0,0,0,.5)';
+ document.body.appendChild(el);
+ if(navigator.vibrate)navigator.vibrate(40);
+ setTimeout(function(){el.remove()},1600);
+}
+function settleDaily(){
+ if(!FEATURES.daily||SAVE_DISABLED)return;
+ var today=new Date().toLocaleDateString('en-CA',
+  {timeZone:'Asia/Seoul'});
+ if(dailyState.last===today)return;
+ var days=1;
+ if(dailyState.last){
+  var diff=Math.round((Date.parse(today)-
+   Date.parse(dailyState.last))/86400000);
+  days=Math.max(1,Math.min(3,diff)); /* 최대 3일 누적, 리셋 없음 */
+ }
+ dailyState.last=today;
+ var gold=0;
+ for(var i=0;i<days;i++){
+  dailyState.day=(dailyState.day%7)+1;
+  gold+=Math.round(5000*Math.pow(2.2,diffEntryIdx())*
+   (dailyState.day===7?3:1));
+ }
+ currency.gold+=gold;
+ setTimeout(function(){toast('출석 보상 '+days+'일치 · 골드 +'+
+  fmt(gold)+' ('+dailyState.day+'일차)')},offlineReport?3500:800);
+}
+function maybeOnboarding(){
+ if(!FEATURES.onboarding||hadSaveAtLoad)return;
+ try{if(localStorage.getItem('majimag-onboarded'))return;
+  localStorage.setItem('majimag-onboarded','1')}catch(e){return}
+ showSheet('<div class="sheetHead"><span class="sheetTitle">'+
+  '마지막 마을에 오신 걸 환영해요</span>'+
+  '<button class="closeBtn" id="sheetClose" aria-label="닫기">✕</button></div>'+
+  '<div class="facRow"><span class="grow t1">1. 새 주민 받기</span></div>'+
+  '<div class="facRow"><span class="grow t1">2. 주민 배치 탭에서 사냥터 정하기</span></div>'+
+  '<div class="facRow"><span class="grow t1">3. 건물 짓고 품목 비치하기</span></div>'+
+  '<p class="gfxDesc">주민은 스스로 사냥하고 시설을 이용해요. '+
+  '사냥터 이동은 사용자가 배치 탭에서만 바꿔요.</p>'+
+  '<button class="actBtn" id="onboardOk" '+
+  'style="width:100%;min-height:52px;margin-top:12px">시작하기</button>',
+  'onboard','onboard');
+ $('#onboardOk').onclick=closeSheet;
 }
 function startAutosave(){
  /* 주기 저장은 12초 간격으로, 드래그 중이거나 바쁜 프레임이면 미루고
@@ -18170,7 +18233,7 @@ function init(){
  createHeroes();createMonsters();
  restoreRaidBoss(); /* 저장된 보스는 복원하지 않는다: 수동 소환 전용 */
  restoreHeroesState();
- settleOffline(); /* 건물·주민 복원 뒤, 저장으로 덮이기 전 */
+ settleOffline();settleDaily(); /* 건물·주민 복원 뒤, 저장으로 덮이기 전 */
  applySpeedUI();
  if(!nextVisit&&visitQueue.length<VISIT_LIMIT)nextVisit=Date.now()+VISIT_INTERVAL_MS;
  refreshVisit();
@@ -18179,6 +18242,7 @@ function init(){
  autoBuyMaterials();setInterval(autoBuyMaterials,1000);
  startAutosave();startBuildWatcher();
  showOfflineReport();refreshNextGoal();
+ if(!offlineReport)maybeOnboarding();
  if(FEATURES.pwa&&'serviceWorker' in navigator&&
     /^https?:$/.test(location.protocol))
   navigator.serviceWorker.register('sw.js').catch(function(){});
