@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <!-- 배포할 때 version.txt와 이 game-build 값을 같은 새 값으로 함께 바꾼다 -->
-<meta name="game-build" content="20261231-2020-stage2-offline">
+<meta name="game-build" content="20261231-2030-stage3-hint-bulk">
 <link rel="icon" href="data:,">
 <title>마지막 마을</title>
 <!-- 숲 몬스터 대기·걷기 격자 시트 우선 로딩 (가로 4096px 넘는 한 줄 시트는 모바일 캔버스에서 몸이 투명해진다) -->
@@ -1611,6 +1611,7 @@ button:not(:disabled):active{transform:scale(.955,.935);
   <button id="globalDiffBtn" aria-label="전체 난이도 쉬움, 눌러서 변경"><span class="gDot" id="globalDiffDot"></span><span id="globalDiffLabel">전체 난이도 쉬움</span><span aria-hidden="true">›</span></button>
   <div id="buffBar" aria-label="적용 중인 버프"></div>
   <div id="notice">다리와 이동 패드로 사냥터와 이어져 있습니다</div>
+  <button id="nextGoal" style="display:none;margin-top:6px;min-height:44px;max-width:78vw;padding:6px 12px;border-radius:10px;border:1.5px solid rgba(216,185,130,.85);background:rgba(43,32,20,.92);color:#ffeec4;font-size:13px;font-weight:900;text-align:left"></button>
 </div>
 <div id="topRight">
   <button id="gear" aria-label="설정과 도움말">⚙</button>
@@ -10657,6 +10658,7 @@ function renderStorage(){
    ['diamond','다이아',currency.diamond]].map(function(c){
    return '<span class="curPill"><span class="ico '+c[0]+'"></span>'+
     c[1]+' '+(c[0]==='diamond'?diamondBalanceText():fmt(c[2]))+'</span>'}).join('')+'</div>'+
+  (FEATURES.bulk?'<button class="actBtn" id="bulkSellBtn" style="width:100%;min-height:48px;margin:8px 0">재료 일괄 판매 (미리보기)</button>':'')+
   '<div class="storageTabs">'+
   [['all','전체 '+all.length],['mat','재료 '+mats.length],
    ['item','장비·품목 '+consum.length]].map(function(t){
@@ -10679,6 +10681,7 @@ function renderStorage(){
    '쪽</span><button data-storage-page="1"'+
    (storagePage>=pages-1?' disabled':'')+'>다음</button></div>':''),
   'storageInv','storage');
+ var bb=$('#bulkSellBtn');if(bb)bb.onclick=renderBulkSell;
  sheet.querySelectorAll('[data-storage-tab]').forEach(function(b){
   b.onclick=function(){
    storageTab=b.dataset.storageTab;storagePage=0;storageSel=null;
@@ -14609,7 +14612,7 @@ var saveCorruptRaw=null;
 /* 단계0 장치 (그늘이 직접, 의논보고서 구체안): 항목별 기능 플래그.
    롤백은 재배포가 아니라 스위치 끄기다. 새 세이브 필드는 전부
    선택 필드라 플래그를 꺼도 옛 세이브가 그대로 읽힌다 */
-var FEATURES={saveGuard:true,offline:true,hint:false,bulk:false,
+var FEATURES={saveGuard:true,offline:true,hint:true,bulk:true,
  aiTune:true,uiV2:false,pwa:false,onboarding:false,fx:false,daily:false};
 var SAVE_VERSION=1,saveRecoveredFrom=null,saveFailed=false;
 function saveChecksum(str){var h=0x811c9dc5;
@@ -15182,6 +15185,99 @@ function showOfflineReport(){
   'style="width:100%;min-height:52px;margin-top:14px">받기</button>',
   'offline','offline');
  $('#offlineOk').onclick=closeSheet;
+}
+/* 단계3 막힘 안내·다음 목표 + 일괄 처리 (그늘이 직접, 구체안 ③④):
+   다음 목표 1개만 상시 표시하고 바로가기는 화면 이동까지만 한다.
+   배치 변경·훈련 이동·레이드 소환을 안내가 대신 실행하지 않는다 */
+function nextGoalInfo(){
+ if(!FEATURES.hint)return null;
+ var reb=RESIDENTS.filter(function(r){
+  return r.lv>=LEVEL_MAX&&(r.rebirth||0)<REBIRTH_MAX})[0];
+ if(reb)return{text:'다음 목표 · '+reb.name+' 환생 가능',menu:'residents'};
+ var blocked=RESIDENTS.filter(residentDiffBlocked)[0];
+ if(blocked)return{text:'막힘 · '+blocked.name+' 사냥제한 · '+
+  trainReqText()+' · 훈련소 버튼으로 보낼 수 있어요',menu:'residents'};
+ var idx=diffUnlockedIdx();
+ if(idx<DIFFS.length-1){
+  var req=DIFF_UNLOCK_REQ[idx+1];
+  var cnt=RESIDENTS.filter(function(r){return req.advance?
+   (r.stage||0)>=req.advance:(r.rebirth||0)>=req.rebirth}).length;
+  return{text:'다음 목표 · '+DIFFS[idx+1]+' 해금 '+
+   (req.advance?req.advance+'차 전직':'환생 '+req.rebirth+'회')+
+   ' 주민 '+cnt+'/'+req.count+'명',menu:'residents'};
+ }
+ if(RESIDENTS.length<residentCap())
+  return{text:'다음 목표 · 새 주민 받기 ('+RESIDENTS.length+'/'+
+   residentCap()+'명)',menu:'visits'};
+ return{text:'다음 목표 · 레이드 보스 도전 (직접 소환)',menu:'raid'};
+}
+function refreshNextGoal(){
+ var el=document.getElementById('nextGoal');if(!el)return;
+ var info=nextGoalInfo();
+ if(!info){el.style.display='none';return}
+ el.style.display='block';el.textContent=info.text+' ›';
+ el.onclick=function(){openMenu(info.menu)};
+}
+setInterval(refreshNextGoal,5000);
+/* 일괄 재료 판매: 미리보기=실제, 전직 재료 제외, 10초 되돌리기 */
+var bulkUndo=null;
+function bulkSellPreview(){
+ var items=aggregateMaterials().filter(function(e){
+  return MATERIALS[e.id][1]<110}); /* 전직·레이드 재료 제외 */
+ var count=0,gold=0;
+ items.forEach(function(e){count+=e.count;
+  gold+=e.count*materialSellPrice(e.id)});
+ return{items:items,count:count,gold:gold};
+}
+function renderBulkSell(){
+ var pv=bulkSellPreview();
+ showSheet('<div class="sheetHead"><span class="sheetTitle">'+
+  '재료 일괄 판매</span><button class="closeBtn" id="sheetClose" '+
+  'aria-label="닫기">✕</button></div>'+
+  '<p class="gfxDesc">주민이 든 재료를 창고로 옮기고, 마을 골드에서 '+
+  '주민 골드로 지급해요. 전직·레이드 재료는 팔지 않아요.</p>'+
+  '<div class="facRow"><span class="grow t1">대상</span><b>'+
+  pv.items.length+'종 · '+fmt(pv.count)+'개</b></div>'+
+  '<div class="facRow"><span class="grow t1">지급 골드</span><b>'+
+  fmt(pv.gold)+' (보유 '+fmt(currency.gold)+')</b></div>'+
+  (bulkUndo?'<button class="actBtn" id="bulkUndoBtn" '+
+   'style="width:100%;min-height:52px;margin-top:10px">'+
+   '되돌리기 (10초 안)</button>':'')+
+  '<button class="actBtn" id="bulkSellGo" '+
+  (pv.count&&currency.gold>=pv.gold?'':'disabled ')+
+  'style="width:100%;min-height:52px;margin-top:10px">'+
+  (pv.count?(currency.gold>=pv.gold?'미리보기대로 판매':
+   '마을 골드가 부족해요'):'팔 재료가 없어요')+'</button>',
+  'bulk','bulk');
+ var go=$('#bulkSellGo');
+ if(go)go.onclick=function(){
+  var pv2=bulkSellPreview();
+  if(!pv2.count||currency.gold<pv2.gold)return;
+  bulkUndo={at:Date.now(),gold:currency.gold,
+   warehouse:JSON.stringify(ensureWarehouse().materials),
+   residents:RESIDENTS.map(function(r){return{
+    inv:JSON.stringify(ensureInventory(r)),
+    gold:residentGoods(r).gold}})};
+  pv2.items.forEach(function(e){
+   consumeMaterial(e.id,e.count,materialSellPrice(e.id));
+   addWarehouseMat(e.id,e.count)});
+  currency.gold-=pv2.gold;updateHud();saveGame();
+  toast('재료 '+fmt(pv2.count)+'개 판매 · 골드 '+fmt(pv2.gold));
+  renderBulkSell();
+  setTimeout(function(){bulkUndo=null;
+   if(sheetView==='bulk')renderBulkSell()},10000);
+ };
+ var un=$('#bulkUndoBtn');
+ if(un)un.onclick=function(){
+  if(!bulkUndo||Date.now()-bulkUndo.at>10000)return;
+  currency.gold=bulkUndo.gold;
+  ensureWarehouse().materials=JSON.parse(bulkUndo.warehouse);
+  RESIDENTS.forEach(function(r,i){var u=bulkUndo.residents[i];
+   if(u){r.inventory=JSON.parse(u.inv);
+    residentGoods(r).gold=u.gold}});
+  bulkUndo=null;updateHud();saveGame();toast('일괄 판매를 되돌렸어요');
+  renderBulkSell();
+ };
 }
 function startAutosave(){
  /* 주기 저장은 12초 간격으로, 드래그 중이거나 바쁜 프레임이면 미루고
@@ -18071,7 +18167,7 @@ function init(){
  checkVisit();setInterval(checkVisit,500);
  autoBuyMaterials();setInterval(autoBuyMaterials,1000);
  startAutosave();startBuildWatcher();
- showOfflineReport();
+ showOfflineReport();refreshNextGoal();
  if(saveRecoveredFrom)showNotice(
   '세이브가 손상돼 백업 '+saveRecoveredFrom+'번으로 복구했어요',9000);
  /* 마이그레이션 결과를 통합 저장으로 확정하되, 읽지 못한 저장본이
