@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <!-- 배포할 때 version.txt와 이 game-build 값을 같은 새 값으로 함께 바꾼다 -->
-<meta name="game-build" content="20261231-2002-build-loop-fix">
+<meta name="game-build" content="20261231-2010-stage0-saveguard-soul">
 <link rel="icon" href="data:,">
 <title>마지막 마을</title>
 <!-- 숲 몬스터 대기·걷기 격자 시트 우선 로딩 (가로 4096px 넘는 한 줄 시트는 모바일 캔버스에서 몸이 투명해진다) -->
@@ -5130,8 +5130,12 @@ function renderWorld(now){
   if(heroInTraining(h))continue; /* 훈련 중에는 건물 안에 들어간 것으로 숨긴다 */
   var fx=h.state==='soul'?h.soulX:h.x,fy=h.state==='soul'?h.soulY:h.y;
   if(fx<left-220||fx>right+220||fy<top-260||fy>bottom+120)continue;
-  pushDyn(h.y,2,h);pushDyn((h.state==='soul'?h.soulY:h.y)+2,3,h); /* 혼 이름표는 혼 깊이로 */
-  if(h.state==='soul')pushDyn(h.soulY+1,6,h);
+  /* 혼 깊이는 그림 위치(soulY, 지상 70px 위)가 아니라 지상 투영
+     (soulY+70)으로 정렬한다 (그늘이 직접, 사용자 지시): 예전에는
+     건물 앞을 지나는 혼도 건물 뒤로 정렬돼 갑자기 가려졌다 나타났다 */
+  if(h.state==='soul'){pushDyn(h.soulY+70,2,h);pushDyn(h.soulY+71,6,h);
+   pushDyn(h.soulY+72,3,h)}
+  else{pushDyn(h.y,2,h);pushDyn(h.y+2,3,h)}
   if(h.state==='teleport')pushDyn(h.y+3,9,h);
  }
  if(window.monsters)for(i=0;i<monsters.length;i++){
@@ -10750,6 +10754,14 @@ function renderSettings(){
   '<div class="gfxRow">'+gfxBtns+'</div>'+
   '<p class="gfxDesc">최저는 해상도를 떨어뜨리지 않고 그림자·글로우·비네트·파티클만 줄여 가볍게 합니다. 보통·고품질은 해상도와 효과를 그대로 유지합니다. 테두리선·이름표·체력바는 어느 모드에서나 그대로 보입니다.</p>'+
   '<p class="hint" style="margin-top:12px">지도를 끌어서 이동하고, 두 손가락이나 마우스 휠로 확대합니다. 지역이나 팻말을 누르면 정보가 열립니다. 해자는 다리로만 건널 수 있고, 주민은 다리(숲·혹한·용암·레이드)와 이동 패드(마계·깊은숲)를 따라 오가며 싸웁니다. 상단 난이도 버튼에서 전체 난이도(쉬움~헬3)와 내부 1~10단계를 고릅니다. 사냥터 권장 레벨은 숲 Lv.1~30 · 깊은숲 Lv.31~45 · 혹한 Lv.46~70 · 용암 Lv.71~90 · 마계 Lv.91~100이고, 난이도·단계가 오르면 몬스터 체력·공격·보상 배율이 오릅니다. 몬스터는 전 난이도·전 지역에 있습니다. 사냥터 입구 동상은 그 사냥터의 몬스터 수만 쉬움·보통·어려움 순으로 조절합니다. 레이드 보스는 하단 레이드 메뉴에서 직접 소환했을 때만 등장하고, 처치하면 다시 소환하기 전까지 나타나지 않습니다. 건물은 Lv.1~5까지(전직소는 극한2부터 건설할 수 있고 Lv.3까지, 1·2·3차 전직서만) 올릴 수 있고, 레벨이 오를 때마다 새 품목이 해금됩니다. 품목을 제작해 비치하면 주민이 건물로 와서 골드를 내고 사서 씁니다. 무기·방어구·장신구는 쉬움~극한2 난이도마다 페어 2종씩 대장간에서 제작하고, 헬은 기본무기만 헬1·헬2·헬3로 제작합니다. 제작 시 랜덤 능력치 1개가 붙고 각 상점에 진열됩니다. 주민을 클릭해 상점으로 보내면 주민이 상점 앞에서 대기하며 말풍선을 띄우고, 말풍선을 눌러 진열 목록에서 필요한 장비를 골라 셋팅하면 주민 골드로 구매해 착용합니다. 포션은 전체난이도 쉬움~헬3별로 만들 수 있습니다. 포션은 주민이 챙겼다가 전투 중 체력이 낮을 때 자동으로 씁니다. 진행 상태는 자동 저장돼 새로고침해도 이어집니다.</p>'+
+  '<div class="gfxTitle" style="margin-top:16px">세이브 보호</div>'+
+  '<p class="gfxDesc">자동 백업 3개(직전·1시간·1일)를 남기고, 본 세이브가 깨지면 백업으로 복구해 알려요.'+
+  (saveFailed?' <b style="color:#ff9a8a">지금 저장이 실패하고 있어요 · 브라우저 저장 공간을 확인해 주세요.</b>':'')+
+  '<br>백업: '+saveBackupInfo().join(' / ')+'</p>'+
+  '<div style="display:flex;gap:8px;margin-top:8px">'+
+  '<button class="actBtn" id="saveExport" style="flex:1;min-height:48px">세이브 내보내기</button>'+
+  '<button class="actBtn" id="saveImport" style="flex:1;min-height:48px">세이브 불러오기</button></div>'+
+  '<input type="file" id="saveImportFile" accept="application/json,.json" style="display:none">'+
   '<div style="display:flex;gap:8px;margin-top:16px"><button class="actBtn" id="helpFit" style="flex:1">넓게 보기</button>'+
   '<button class="actBtn" id="helpVillage" style="flex:1">마을로 이동</button></div>');
  sheet.querySelectorAll('[data-gfx]').forEach(function(b){
@@ -10758,6 +10770,10 @@ function renderSettings(){
    renderSettings();
    toast('그래픽 '+GFX_LABEL[gfxMode]+'로 바꿨어요');
   }});
+ $('#saveExport').onclick=exportSave;
+ $('#saveImport').onclick=function(){$('#saveImportFile').click()};
+ $('#saveImportFile').onchange=function(){
+  importSaveFile(this.files&&this.files[0])};
  $('#helpFit').onclick=function(){closeSheet();flyTo(MAP_CX,MAP_CY,minCamScale())};
  $('#helpVillage').onclick=function(){closeSheet();flyTo(4032,2304,villageScale())};
 }
@@ -14590,6 +14606,69 @@ var pendingPlaced=null,pendingDecor=null,pendingHeroes=null,pendingRaid=null,res
    기본값으로 덮어써 지은 건물·레벨·재고를 초기화하지 않는다.
    원본은 백업 키에 남기고, 시작 시 자동 저장도 건너뛴다 */
 var saveCorruptRaw=null;
+/* 단계0 장치 (그늘이 직접, 의논보고서 구체안): 항목별 기능 플래그.
+   롤백은 재배포가 아니라 스위치 끄기다. 새 세이브 필드는 전부
+   선택 필드라 플래그를 꺼도 옛 세이브가 그대로 읽힌다 */
+var FEATURES={saveGuard:true,offline:false,hint:false,bulk:false,
+ aiTune:false,uiV2:false,pwa:false,onboarding:false,fx:false,daily:false};
+var SAVE_VERSION=1,saveRecoveredFrom=null,saveFailed=false;
+function saveChecksum(str){var h=0x811c9dc5;
+ for(var i=0;i<str.length;i++){h^=str.charCodeAt(i);
+  h=Math.imul(h,0x01000193)>>>0}
+ return ('0000000'+h.toString(16)).slice(-8)}
+function saveVerifyRaw(raw){
+ try{var d=JSON.parse(raw);
+  if(!d||typeof d!=='object')return null;
+  if(d._ck){var ck=d._ck;delete d._ck;
+   if(saveChecksum(JSON.stringify(d))!==ck)return null;
+   d._ck=ck}
+  return d}catch(e){return null}}
+/* 마이그레이션 체인: 전체 성공 또는 전체 거부, 건물·배치·환생 보존 */
+function migrateSave(data){
+ if(!data||typeof data!=='object')return null;
+ var v=isFinite(data.saveVersion)?data.saveVersion:0;
+ if(v>SAVE_VERSION)return null; /* 미래 버전은 건드리지 않는다 */
+ if(v<1){data.saveVersion=1;v=1} /* 구세이브: 필드 추가만, 값 불변 */
+ return data}
+var bakAt={1:0,2:0,3:0};
+function rotateSaveBackups(prevRaw){
+ if(!FEATURES.saveGuard||!prevRaw||!saveVerifyRaw(prevRaw))return;
+ var now=Date.now(),gaps={1:60000,2:3600000,3:86400000};
+ [1,2,3].forEach(function(n){
+  if(!bakAt[n]){try{var w=JSON.parse(
+    localStorage.getItem(SAVE_KEY+'-bak'+n)||'null');
+   bakAt[n]=w&&w.at?w.at:0}catch(e){bakAt[n]=0}}
+  if(now-bakAt[n]>=gaps[n]){try{
+   localStorage.setItem(SAVE_KEY+'-bak'+n,
+    JSON.stringify({at:now,raw:prevRaw}));bakAt[n]=now}catch(e){}}})}
+function saveBackupInfo(){
+ var out=[];
+ [1,2,3].forEach(function(n){try{
+  var w=JSON.parse(localStorage.getItem(SAVE_KEY+'-bak'+n)||'null');
+  out.push(w&&w.at?new Date(w.at).toLocaleString('ko-KR'):'없음')}
+  catch(e){out.push('없음')}});
+ return out}
+function exportSave(){
+ if(!saveGame()){toast('저장에 실패해 내보낼 수 없어요');return}
+ var raw=localStorage.getItem(SAVE_KEY);if(!raw)return;
+ var a=document.createElement('a');
+ a.href=URL.createObjectURL(new Blob([raw],{type:'application/json'}));
+ a.download='majimag-maeul-save.json';a.click();
+ setTimeout(function(){URL.revokeObjectURL(a.href)},4000);
+ toast('세이브 파일을 내보냈어요')}
+function importSaveFile(file){
+ if(!file)return;
+ file.text().then(function(raw){
+  var d=saveVerifyRaw(raw);
+  if(!d||!migrateSave(d)){toast('세이브 파일이 올바르지 않아요');return}
+  var cur=localStorage.getItem(SAVE_KEY);
+  if(cur)try{localStorage.setItem(SAVE_KEY+'-bak1',
+   JSON.stringify({at:Date.now(),raw:cur}))}catch(e){}
+  try{localStorage.setItem(SAVE_KEY,raw)}catch(e){
+   toast('저장 공간이 부족해 불러오지 못했어요');return}
+  toast('세이브를 불러왔어요 · 새로고침합니다');
+  setTimeout(function(){location.reload()},600);
+ }).catch(function(){toast('세이브 파일을 읽지 못했어요')})}
 function saveNum(v,def){return isFinite(v)?+v:def}
 function saveClamp(v,def,min,max){return Math.max(min,Math.min(max,saveNum(v,def)))}
 function snapshotGame(minimal){
@@ -14614,7 +14693,7 @@ function snapshotGame(minimal){
    soulX:Math.round(h.soulX||h.x),soulY:Math.round(h.soulY||h.y),
    soulStage:h.soulStage||'rise'};
  });
- return{schema:2,mapScale:MAP_SCALE,outerScale:OUTER_SCALE,savedAt:Date.now(),
+ return{schema:2,saveVersion:SAVE_VERSION,mapScale:MAP_SCALE,outerScale:OUTER_SCALE,savedAt:Date.now(),
   currency:{gold:Math.floor(currency.gold),
    crystal:Math.floor(currency.crystal),diamond:Math.floor(currency.diamond)},
   residents:residents,
@@ -14654,10 +14733,15 @@ function saveGame(){
     try{localStorage.setItem(SAVE_KEY+'-backup',saveCorruptRaw)}catch(e0){}
     saveCorruptRaw=null;
    }
+   var prevRaw=null;try{prevRaw=localStorage.getItem(SAVE_KEY)}catch(e0){}
+   snap._ck=saveChecksum(JSON.stringify(snap));
    localStorage.setItem(SAVE_KEY,JSON.stringify(snap));
+   rotateSaveBackups(prevRaw);saveFailed=false;
   }catch(e1){
    /* 용량 초과 등: 위치·카메라를 뺀 축소본으로 한 번 더 시도한다 */
-   localStorage.setItem(SAVE_KEY,JSON.stringify(snapshotGame(true)));
+   var mini=snapshotGame(true);
+   mini._ck=saveChecksum(JSON.stringify(mini));
+   localStorage.setItem(SAVE_KEY,JSON.stringify(mini));
   }
   /* 옛 키도 함께 써서 구버전 빌드가 열려도 주민·회관이 이어지게 한다 */
   try{
@@ -14669,7 +14753,7 @@ function saveGame(){
   savingGame=false;
   return true;
  }catch(e){
-  savingGame=false;
+  savingGame=false;saveFailed=true;
   if(!saveWarned){saveWarned=true;
    if(window.console)console.warn('저장 실패',e);
    toast('저장에 실패했습니다 · 브라우저 저장 공간을 확인해 주세요');}
@@ -14869,8 +14953,23 @@ function loadGameState(){
  var raw=null;
  try{raw=localStorage.getItem(SAVE_KEY)}catch(e){}
  if(!raw)return false; /* 옛 저장(회관·주민)은 이미 읽혀 마이그레이션된다 */
+ var data=saveVerifyRaw(raw);
+ if(data&&migrateSave(data)){
+  try{return applySaveData(data)}catch(e){data=null}
+ }
+ /* 본 세이브가 깨졌으면 백업 슬롯 최신→과거 순으로 복구하고 알린다.
+    조용히 과거로 되돌리지 않는다 (구체안 ①) */
+ for(var bn=1;bn<=3;bn++){
+  try{var w=JSON.parse(
+    localStorage.getItem(SAVE_KEY+'-bak'+bn)||'null');
+   var bd=w&&w.raw?saveVerifyRaw(w.raw):null;
+   if(bd&&migrateSave(bd)){
+    saveCorruptRaw=raw;saveRecoveredFrom=bn;
+    return applySaveData(bd)}
+  }catch(e2){}
+ }
  try{
-  return applySaveData(JSON.parse(raw));
+  throw new Error('save corrupt');
  }catch(e){
   /* 통합 저장이 깨졌어도 옛 저장으로 살린 상태는 유지하고, 원본은
      기본값으로 덮어쓰지 않는다 (건물 배치·레벨·재고 보존) */
@@ -15008,7 +15107,7 @@ function startAutosave(){
   if(window.requestIdleCallback)
    requestIdleCallback(function(){if(!DRAGGING)saveGame()},{timeout:4000});
   else saveGame();
- },12000);
+ },10000); /* 구체안 ① 자동저장 10초 */
  addEventListener('pagehide',function(){saveGame()});
  addEventListener('beforeunload',function(){saveGame()});
  document.addEventListener('visibilitychange',function(){
@@ -17885,6 +17984,8 @@ function init(){
  checkVisit();setInterval(checkVisit,500);
  autoBuyMaterials();setInterval(autoBuyMaterials,1000);
  startAutosave();startBuildWatcher();
+ if(saveRecoveredFrom)showNotice(
+  '세이브가 손상돼 백업 '+saveRecoveredFrom+'번으로 복구했어요',9000);
  /* 마이그레이션 결과를 통합 저장으로 확정하되, 읽지 못한 저장본이
     있으면 기본값으로 덮어쓰지 않는다 (건물 배치 보존, 그늘이 직접) */
  if(!saveCorruptRaw)saveGame();
