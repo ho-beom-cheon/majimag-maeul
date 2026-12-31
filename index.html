@@ -4534,11 +4534,10 @@ function drawHeroBody(h){
   'assets/skills/branch/'+cast.branch+'/cast_ground.webp':
   'assets/skills/'+cast.job+'/skills/'+cast.def.id+'/cast_ground.webp'),
   cast.frame,sc);
- var bodyImg=null;
- /* 1차 전직 스킬 몸체는 팩의 갈래 전용 시트라 전직 외형 그대로다.
-    기본 스킬 몸체 시트는 기본형이라, 1차 전직 주민은 전직 외형
-    (공격 모션) 위에 cast/status FX만 합성해 기본형으로 튀지 않게
-    한다. 세린 v1 외형 유지 규칙(마법사는 기존 모션)도 그대로다 */
+ /* 스킬 몸체는 본인 모습만 쓴다 (작업자: 그늘이 직접): 1차 전직
+    스킬은 본인 변형 skill 시트, 기본 스킬은 본인 공격 모션 위에
+    cast/status FX만 합성한다. 공용 v0·갈래 body 시트를 몸체로
+    쓰면 스킬 쓸 때 다른 캐릭터로 바뀌어 보인다 */
  var ownBody=null,ownFrame=0;
  if(cast&&cast.branch&&(h.resident.stage||0)<2){
   var ownSt=loadHeroSheet(cast.branch+'-v'+((h.resident.variant)||1)+'-skill','high');
@@ -4546,10 +4545,7 @@ function drawHeroBody(h){
    ownBody=ownSt.img;
    ownFrame=Math.min(15,Math.floor(cast.t/56.25));
   }
- }else if(cast&&cast.branch&&(h.resident.stage||0)<2)
-  bodyImg=skillImg('assets/skills/branch/'+cast.branch+'/body.webp');
- else if(cast&&cast.job!=='mage'&&!branchDef(h.resident))
-  bodyImg=skillImg('assets/skills/'+cast.job+'/v0/'+cast.def.id+'.webp');
+ }
  var advFxImg=null,advFxFrame=0;
  if(h.advFx){
   var advSt=heroSheetState[h.advFx.key];
@@ -4565,9 +4561,6 @@ function drawHeroBody(h){
  }else if(ownBody){
   drawSpriteCell(ownBody,(ownFrame%8)*128,Math.floor(ownFrame/8)*128,
    128,128,-64*sc,-106*sc,128*sc,128*sc,h.flashT>0,false,true);
- }else if(bodyImg){
-  drawSpriteCell(bodyImg,(cast.frame%8)*64,Math.floor(cast.frame/8)*64,
-   64,64,-64*sc,-108*sc,128*sc,128*sc,h.flashT>0,false,true);
  }else if(h.sheetImg&&h.sheetImg.naturalWidth){
   var shownFrame=cast?Math.min((h.shownFrames||16)-1,Math.floor(cast.t/cast.def.ms*(h.shownFrames||16)))
    :h.frame%(h.shownFrames||1);
@@ -14243,7 +14236,6 @@ function basicSkillDef(job,id){
 function loadBasicSkillSheets(job){
  (BASIC_SKILLS[job]||[]).forEach(function(d){
   var base='assets/skills/'+job+'/';
-  skillImg(base+'v0/'+d.id+'.webp');
   skillImg(base+'skills/'+d.id+'/cast_ground.webp');
   skillImg(base+'skills/'+d.id+'/cast_fx.webp');
   if(d.status){
