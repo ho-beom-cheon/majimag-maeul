@@ -979,7 +979,7 @@ select{min-height:44px;border-radius:10px;border:2px solid #c9a86f;background:#3
 }
 
 /* 건물·제작 창 레퍼런스 구조 (작업자: 그늘이 직접): 제목 바·설명 칸·
-   상품생산/이용주민 탭+수용인원·품목 목록(스크롤)·하단 업그레이드/닫기.
+   수용인원 표시·품목 목록(스크롤)·하단 업그레이드/닫기.
    장비 제작 창은 아이콘·능력치·재료 목록·수량 조절·남은 창고 칸·
    제작하기/닫기 구조. 색감은 기존 목재·양피지 톤 그대로다 */
 #sheet.hall.facility{display:flex;flex-direction:column}
@@ -998,11 +998,6 @@ select{min-height:44px;border-radius:10px;border:2px solid #c9a86f;background:#3
  border-radius:10px;font-size:13px;font-weight:800;color:#e6d3ab;
  line-height:1.45;word-break:keep-all}
 .facTabs{display:flex;align-items:center;gap:6px;margin-top:9px}
-.facTab{min-height:40px;padding:4px 14px;border-radius:9px 9px 0 0;
- border:2px solid rgba(201,168,111,.55);border-bottom:0;
- background:rgba(20,14,9,.55);color:#cbb488;font-size:14.5px;font-weight:900;
- text-shadow:0 1.5px 2px rgba(0,0,0,.7)}
-.facTab.on{background:var(--btn-on-bg);color:#fff3d6;border-color:#ffd968}
 .facCapacity{margin-left:auto;font-size:13.5px;font-weight:900;color:#e6d3ab;
  white-space:nowrap}
 .facCapacity b{color:#ffeec4}
@@ -1126,18 +1121,8 @@ select{min-height:44px;border-radius:10px;border:2px solid #c9a86f;background:#3
  height:44px}
 .craftWarehouse{margin-top:8px;text-align:center;font-size:15.5px;
  font-weight:900;color:#ffb36b}
-.facUserRow{display:flex;align-items:center;gap:9px;padding:7px 2px;
- border-bottom:1px dashed rgba(201,168,111,.22)}
-.facUserRow .grow{flex:1;min-width:0}
-.facUserRow .t1{font-size:14.5px;font-weight:900;color:#fff3d6}
-.facUserRow .t2{font-size:11.5px;font-weight:700;color:#d9c49c}
-.facUserTag{flex:0 0 auto;padding:3px 9px;border-radius:999px;
- border:1.5px solid rgba(201,168,111,.6);color:#e6d3ab;
- font-size:11.5px;font-weight:900;white-space:nowrap}
-.facUserTag.on{border-color:#8ceb96;color:#c8f5cc}
 @media(max-width:430px){
  .facTitle{font-size:18px}
- .facTab{padding:4px 10px;font-size:13.5px}
  .facCapacity{font-size:12.5px}
  .goodsIcoWrap{flex-basis:40px}
  .goodsIcoWrap .goodsIco{width:40px;height:40px}
@@ -6873,12 +6858,22 @@ function setMaterialWant(id,val){
  saveFacilities(false);
  autoBuyMaterials();
 }
-/* 재료상점 전부 온/오프 (작업자: 그늘이 직접): 전부 ON은 모든 재료를
-   ∞ 계속 구매로, 전부 OFF는 수량 설정을 모두 지워 구매를 중단한다 */
-function setAllMaterialWant(on){
+/* 재료상점 전부 온/오프 (작업자: 그늘이 직접, 사용자 지시): 전부
+   ON/OFF는 지금 선택한 난이도의 재료에만 적용한다. 난이도마다
+   개별로 동작하므로 다른 난이도 설정은 건드리지 않는다. 지역
+   재료는 난이도 구분 없이 같은 재료를 공유해서 전부 ON/OFF에서
+   빼고, 재료별 개별 설정으로만 바꾼다 */
+function materialIdsForDiff(diff){
+ var key=MAT_DIFF_ID[diff]||MAT_DIFF_ID[globalDiff];
+ var ids=COMMON_MATS[key].concat([key+'_herb']).concat(BOSS_MATS[key])
+  .concat(NAMED_DIFF_MAT[key]?[NAMED_DIFF_MAT[key]]:[]);
+ return ids.filter(function(id,i){return ids.indexOf(id)===i});
+}
+function setAllMaterialWant(on,diff){
  var want=ensureMaterialWant();
- if(on)Object.keys(MATERIALS).forEach(function(id){want[id]='inf'});
- else fac.material.want={};
+ materialIdsForDiff(diff||globalDiff).forEach(function(id){
+  if(on)want[id]='inf';else delete want[id];
+ });
  saveFacilities(false);
  autoBuyMaterials();
 }
@@ -8318,7 +8313,7 @@ function facStats(id){
    장비의 능력치·필요 재료(창고 보유/필요·부족 표시)·제작·주민 장착을
    한 번에 보여준다 */
 var gearSelDiff={},gearSelResident=null,matShopSel=null;
-var facTab={},gearCraftQty={}; /* 건물 창 탭·제작 수량 (작업자: 그늘이 직접) */
+var gearCraftQty={}; /* 건물 창 제작 수량 (작업자: 그늘이 직접) */
 function buildingUsers(id){
  return RESIDENTS.filter(function(r){
   return r.hero&&r.hero.shopTrip&&r.hero.shopTrip.id===id&&
@@ -8345,15 +8340,13 @@ function heroMoveToSpot(h,x,y){
  h.wpIdx=0;h.tx=x;h.ty=y;
  h.state='walk';setHeroMotion(h,'walk');
 }
+/* 이용헌터 탭 제거 (작업자: 그늘이 직접, 사용자 지시): 건물 창에
+   이용주민 탭은 없고 수용인원만 표시한다. 훈련소 남은시간은
+   훈련 창 조건 미달 목록에서 그대로 보인다 */
 function facTabsHtml(id){
- var tab=facTab[id]==='users'?'users':'make';
- return '<div class="facTabs" role="tablist">'+
-  '<button class="facTab'+(tab==='make'?' on':'')+'" data-fac-tab="make"'+
-  ' aria-pressed="'+(tab==='make')+'">'+
-  (id==='training-ground'?'훈련':'상품생산')+'</button>'+
-  '<button class="facTab'+(tab==='users'?' on':'')+'" data-fac-tab="users"'+
-  ' aria-pressed="'+(tab==='users')+'">이용주민</button>'+
-  '<span class="facCapacity">'+(id==='training-ground'
+ return '<div class="facTabs">'+
+  '<span class="facCapacity" style="margin-left:0">'+
+  (id==='training-ground'
    ?'인원 제한 없음 · 훈련 중 <b>'+buildingUsers(id).length+'명</b>'
    :'수용인원 <b>'+buildingUsers(id).length+
    ' / '+buildingCapacity(id)+'명</b>')+
@@ -8379,30 +8372,6 @@ function facBottomHtml(id){
   (lv>=maxLv||lack||lock?' disabled':'')+'>'+
   (lv>=maxLv?'최고 레벨':lock?'업그레이드 잠김':'업그레이드')+'</button>'+
   '<button class="hallBtn facCloseBtn" data-fac-close="1">닫기</button></div>';
-}
-function facUsersHtml(id){
- var users=buildingUsers(id);
- var html='<div class="facNote">'+(users.length
-  ?'지금 <b>'+users.length+'명</b>이 이용하러 오고 있어요'
-  :'지금 이용 중인 주민이 없어요 · 품목을 비치하면 주민이 사러 와요')+
-  '</div>';
- html+=RESIDENTS.map(function(r){
-  var using=r.hero&&r.hero.shopTrip&&r.hero.shopTrip.id===id&&
-   r.hero.shopTrip.using;
-  var queueIdx=buildingQueue(id).indexOf(r);
-  return '<div class="facUserRow"><div class="grow">'+
-   '<div class="t1">'+esc(r.name)+
-   '<span class="stage" style="font-size:11.5px;color:#ffd968;margin-left:5px">'+
-   esc(r.job)+' Lv.'+r.lv+'</span></div>'+
-   '<div class="t2">'+esc(residentStatus(r))+'</div></div>'+
-   '<span class="facUserTag'+(using||queueIdx>=0?' on':'')+'">'+
-   (using&&id==='training-ground'&&r.trainUntil>Date.now()
-    ?'훈련 중 · 남은 <span data-train-until="'+r.trainUntil+'">'+
-     trainRemainText(r.trainUntil)+'</span>'
-    :using?'이용 중':queueIdx>=0?'대기 줄 '+(queueIdx+1)+'번째':'대기')+
-   '</span></div>';
- }).join('');
- return html;
 }
 function levelCompactHtml(id,note){
  var lv=buildingLevel(id),cost=buildingUpCost(id),maxLv=buildingMaxLevel(id);
@@ -8471,14 +8440,25 @@ function craftStarsHtml(id,diff){
  return '<div class="craftStars" aria-hidden="true">'+
   '◆'.repeat(level)+'</div>';
 }
-/* 난이도 드롭박스 (작업자: 그늘이 직접): 잠시 비활성화를 풀어
-   안 열린 난이도도 고를 수 있게 둔다 (사용자 지시) */
-function diffOptionDisabled(d){return ''}
+/* 난이도 드롭박스 (작업자: 그늘이 직접, 사용자 지시): 열린
+   난이도까지만 활성화하고, 아직 안 열린 난이도는 보이되
+   비활성화로 표시한다. 병원·포션·부활석·장비·재료상점
+   드롭박스 전부 같은 기준이다 */
+function diffOptionDisabled(d){
+ return d>diffUnlockedIdx()?' disabled':'';
+}
 function gearBodyHtml(id,mode){
  var slot=GEAR_SLOT[id];
  var maxIdx=SHOP_ITEMS[id].length-1;
  var diff=gearSelDiff[id]||0;
  if(diff<0||diff>maxIdx)diff=0;
+ /* 잠긴 난이도가 골라져 있으면 열린 최대 난이도로 내린다 */
+ if(slot){
+  var gd0=gearDiffOf(diff),unlocked0=diffUnlockedIdx();
+  if(gd0>unlocked0)
+   diff=gearIdxOf(unlocked0,gearPairOf(diff),
+    id==='weapon-shop'?weaponJobIdx(itemDef(id,diff).job)*15:0);
+ }else if(diff>diffUnlockedIdx())diff=diffUnlockedIdx();
  gearSelDiff[id]=diff;
  var it=itemDef(id,diff),stock=itemStock(id,diff);
  if(!gearSelResident||!residentById(gearSelResident))
@@ -8612,13 +8592,19 @@ function gearBottomHtml(id){
 var matShopDiff=null;
 function materialBodyHtml(){
  var diff=matShopDiff||globalDiff;
+ if(DIFFS.indexOf(diff)>diffUnlockedIdx()){
+  diff=DIFFS[diffUnlockedIdx()];matShopDiff=diff;
+ }
  var key=MAT_DIFF_ID[diff];
  var items=aggregateMaterials(),stock={};
  items.forEach(function(e){stock[e.id]=e});
  var setCount=Object.keys(ensureMaterialWant()).length;
+ var diffIds=materialIdsForDiff(diff);
+ var diffSetCount=diffIds.filter(function(id){
+  return materialWant(id)}).length;
  var html='<div class="facSec">'+facRowHtml('재료 자동구매',
-  '수량을 정한 재료만 사들여요 · 설정 '+setCount+'종 · 내 골드 '+
-  fmt(currency.gold),
+  '수량을 정한 재료만 사들여요 · '+diff+' 설정 '+diffSetCount+'종'+
+  ' (전체 '+setCount+'종) · 내 골드 '+fmt(currency.gold),
   '')+
   '<label class="facRow"><span class="grow t1">구매 설정 · 난이도</span>'+
   '<select class="hallBtn" id="matShopDiff">'+DIFFS.map(function(d,di){
@@ -8629,9 +8615,9 @@ function materialBodyHtml(){
   '부족하면 자동구매가 멈추고 재료는 주민에게 그대로 남아요.</div>'+
   '<div class="matWantBtns">'+
   '<button class="hallBtn main" data-mat-want-all="on">전부 ON'+
-  '<small>모든 재료 ∞ 계속 구매</small></button>'+
+  '<small>'+diff+' 재료 '+diffIds.length+'종만 ∞ 계속 구매</small></button>'+
   '<button class="hallBtn" data-mat-want-all="off">전부 OFF'+
-  '<small>모든 재료 구매 중단</small></button></div>';
+  '<small>'+diff+' 재료만 구매 중단</small></button></div>';
  function row(id){
   var e=stock[id],count=e?e.count:0,price=materialSellPrice(id);
   var w=materialWant(id),selected=matShopSel===id;
@@ -8652,9 +8638,8 @@ function materialBodyHtml(){
   }
   return out;
  }
- var ids=COMMON_MATS[key].concat([key+'_herb']).concat(BOSS_MATS[key])
-  .concat(NAMED_DIFF_MAT[key]?[NAMED_DIFF_MAT[key]]:[]);
- html+=ids.map(row).join('')+'<div class="facSecTitle">지역 재료 · 모든 난이도 설정 공유</div>';
+ var ids=diffIds;
+ html+=ids.map(row).join('')+'<div class="facSecTitle">지역 재료 · 모든 난이도 설정 공유 · 전부 ON/OFF 제외</div>';
  var shared=new Set();
  Object.keys(REGION_MATS).forEach(function(region){
   REGION_MATS[region].concat(REGION_RARE_MAT[region]).forEach(function(id){
@@ -8872,7 +8857,6 @@ function facilityBodyHtml(id){
   return levelCompactHtml(id,
   '건물 레벨이 오르면 수용인원이 늘어요')+gearBodyHtml(id,'craft');
  if(GEAR_SLOT[id])return gearBodyHtml(id,'display');
- if(facTab[id]==='users')return facUsersHtml(id)+facilityExtraHtml(id);
  if(id==='forge'){
   var slotChips='<label class="facRow diffSelectRow" style="margin-top:9px">'+
    '<span class="grow t1">제작 장비</span>'+
@@ -8890,9 +8874,12 @@ function facilityBodyHtml(id){
  }
  if(id==='material-shop')return materialBodyHtml();
  if(id==='training-ground')return trainingBodyHtml();
+ /* 의뢰·전직·아레나는 탭 없이 본문 아래에 그대로 둔다 */
+ if(id==='notice-board'||id==='class-change'||id==='arena')
+  return goodsRowsHtml(id)+facilityExtraHtml(id);
  return goodsRowsHtml(id);
 }
-/* 이용주민 탭 아래 특수 섹션: 의뢰·전직·아레나·안내는 기존 그대로 */
+/* 건물 본문 아래 특수 섹션: 의뢰·전직·아레나는 기존 그대로 */
 function facilityExtraHtml(id){
  if(id==='class-change'&&!RESIDENTS.length)return '<p>새 주민을 먼저 받아 주세요.</p>';
  var html='';
@@ -9085,7 +9072,7 @@ function buildingAt(p){
  return best;
 }
 /* 건물·제작 창 (작업자: 그늘이 직접): 레퍼런스 구조.
-   건물 창 = Lv.제목 바 · 설명 칸 · 상품생산/이용주민 탭+수용인원 ·
+   건물 창 = Lv.제목 바 · 설명 칸 · 수용인원 표시 ·
    품목 목록 · 하단 업그레이드/닫기.
    장비 제작 창 = 제작 제목 바 · 재료/장비 내용 · 하단 제작하기/닫기 */
 function renderFacility(id){
@@ -9113,8 +9100,6 @@ function renderFacility(id){
  bindFacility(id);
 }
 function bindFacility(id){
- sheet.querySelectorAll('[data-fac-tab]').forEach(function(btn){
-  btn.onclick=function(){facTab[id]=btn.dataset.facTab;renderFacility(id)}});
  sheet.querySelectorAll('[data-fac-close]').forEach(function(btn){
   btn.onclick=closeSheet});
  var craftId=id==='forge'?forgeGearSlot:id;
@@ -9185,8 +9170,9 @@ function bindFacility(id){
   sheet.querySelectorAll('[data-mat-want-all]').forEach(function(btn){
    btn.onclick=function(){
     var on=btn.dataset.matWantAll==='on';
-    setAllMaterialWant(on);
-    toast(on?'모든 재료 전부 ON · ∞ 계속 구매':'모든 재료 전부 OFF');
+    var diff=matShopDiff||globalDiff;
+    setAllMaterialWant(on,diff);
+    toast(diff+' 재료만 전부 '+(on?'ON · ∞ 계속 구매':'OFF'));
     refreshMaterials();
    };
   });
@@ -16071,6 +16057,7 @@ window.__game={heroes:function(){return heroes},monsters:function(){return monst
  storageItems:storageItems,renderStorage:renderStorage,
  materialSellPrice:materialSellPrice,startArena:startArena,
  materialWant:materialWant,setMaterialWant:setMaterialWant,
+ setAllMaterialWant:setAllMaterialWant,materialIdsForDiff:materialIdsForDiff,
  autoBuyMaterials:autoBuyMaterials,
  tryAutoPotion:tryAutoPotion,handleTap:handleTap,heroAt:heroAt,
  openResidentDetail:openResidentDetail,tryMove:tryMove,
@@ -17299,7 +17286,7 @@ function runAutotest(){
    easy_cloth:10,easy_reinforcement_stone:10,easy_gem:5,easy_essence:10,
    easy_bone:10,easy_herb:10,normal_cloth:5,normal_ore:4,normal_wood:2,
    normal_reinforcement_stone:2}};
-  gearSelDiff={};gearSelResident=null;matShopSel=null;facTab={};gearCraftQty={};
+  gearSelDiff={};gearSelResident=null;matShopSel=null;gearCraftQty={};
   fac.arena.stage=1;fac.arena.active=null;fac.arena.nextAt=0;
   fac.arena.wins=0;fac.potion.count=0;ensureQuests();
   var hero0=heroes[0],res0=RESIDENTS[0];
@@ -17336,8 +17323,7 @@ function runAutotest(){
    }else if(id==='material-shop'){
     if(sheet.textContent.indexOf('주민 보유 재료')<0||
        sheet.textContent.indexOf('구매')<0){actions--;fails.push('F2');}
-   }else if(sheet.textContent.indexOf('상품생산')<0||
-      sheet.textContent.indexOf('이용주민')<0||
+   }else if(sheet.textContent.indexOf('이용주민')>=0||
       sheet.textContent.indexOf('수용인원')<0||
       sheet.textContent.indexOf('생산')<0||
       sheet.textContent.indexOf('잠김')<0||
@@ -17523,7 +17509,7 @@ function runAutotest(){
   clickSel('[data-make-goods="notice-board:0:5"]');
   fac.board.quests[0]={id:9999,type:'kill',target:1,progress:1,
    mat:null,rewardGold:1000,rewardCrystal:2,rewardExp:100};
-  facTab['notice-board']='users';renderFacility('notice-board');
+  renderFacility('notice-board');
   var doneBefore=fac.board.done,boardStockBefore=itemStock('notice-board',0);
   clickSel('[data-quest="9999"]');
   if(!(fac.board.done===doneBefore+1&&
@@ -17535,7 +17521,7 @@ function runAutotest(){
   advResident.branch3=null;advResident.lv=20;
   syncSub(advResident);
   clickSel('[data-make-goods="class-change:0:1"]');
-  classSelId=advResident.id;facTab['class-change']='users';
+  classSelId=advResident.id;
   renderFacility('class-change');
   clickSel('[data-class-branch]');
   var gold3=currency.gold;
@@ -17546,7 +17532,7 @@ function runAutotest(){
   /* 아레나: 도전권을 사서 도전 */
   openCheck('arena','아레나');
   clickSel('[data-make-goods="arena:0:1"]');
-  facTab['arena']='users';renderFacility('arena');
+  renderFacility('arena');
   var gold4=currency.gold;
   clickSel('[data-fac-act="arena-start"]');
   if(!(fac.arena.active&&itemStock('arena',0)===0&&
