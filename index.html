@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <!-- 배포할 때 version.txt와 이 game-build 값을 같은 새 값으로 함께 바꾼다 -->
-<meta name="game-build" content="20270102-1305-opening-title-center">
+<meta name="game-build" content="20270102-1310-opening-revert">
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2b2014">
@@ -1755,7 +1755,7 @@ input[type=range]{accent-color:#dfae52}
 .tileBtns{display:flex;gap:4px;width:100%}
 .tileBtns .hallBtn{flex:1;min-width:0;min-height:34px;padding:1px 2px;font-size:12px}
 .shopSecTitle{font-size:12.5px;font-weight:900;color:#ffd968;margin-top:10px}
-.craftHead.compact{margin-top:8px;gap:10px;align-items:center}
+.craftHead.compact{margin-top:8px;gap:10px;align-items:end}
 .craftHead.compact .craftIcoWrap{flex-basis:66px}
 .craftHead.compact .craftIcoWrap .goodsIco{width:66px;height:66px}
 .craftHead.compact .craftName{font-size:16.5px}
@@ -1902,7 +1902,7 @@ select:focus-visible,button:focus-visible{outline:2px solid #ffd968;
  box-shadow:0 -8px 18px rgba(10,20,22,.55)}
 /* 상점 소환권 카드: 아이콘·가격 세로 중심, 왼쪽 색 띠는
    모서리를 따라가는 안쪽 그림자로 (JS 인라인) */
-.shopStarter{align-items:center}
+.shopStarter{align-items:end}
 .shopStarter img{align-self:center}
 /* 주민 상세: 옛 갈색 박스·화살표 중심·? 중심 맞추기 */
 .charNav button{display:grid;place-items:center;padding:0 0 2px 1px;
@@ -2110,14 +2110,14 @@ button{-webkit-tap-highlight-color:transparent}
 
 #sheet .facTitle,#sheet .hallHead,#sheet .sheetHead,#sheet .resHead,#sheet .charHead,#sheet .storageHead{background:#2e2a26;color:#f3ead8}
 
-#accountGate{touch-action:none;position:fixed;inset:0;z-index:120;background:rgba(20,18,16,.72);display:grid;place-items:center;padding:9px}
-.accountBox{width:min(260px,100%);background:#2e2a26;color:#f3ead8;border:1px solid #575046;border-radius:18px;padding:22px}
+#accountGate{touch-action:none;position:fixed;inset:0;z-index:120;background:rgba(20,18,16,.72);display:grid;place-items:center;padding:18px}
+.accountBox{width:min(380px,100%);background:#2e2a26;color:#f3ead8;border:1px solid #575046;border-radius:18px;padding:22px}
 .accountBox h2{margin:0 0 6px;font-size:22px}.accountBox p{margin:0 0 18px;color:#b8ab94;font-size:13px;line-height:1.5}
-.accountBox button{display:block;width:100%;min-height:48px;margin-top:5px;border-radius:12px;border:1px solid #575046;font-size:15px;font-weight:900}
+.accountBox button{display:block;width:100%;min-height:50px;margin-top:10px;border-radius:12px;border:1px solid #575046;font-size:15px;font-weight:900}
 .accountGoogle{background:#fff;color:#222}.accountKakao{background:#fee500;color:#191919;border-color:#fee500}.accountGuest{background:#3a352f;color:#f3ead8}
 
-#accountGate{background:linear-gradient(180deg,rgba(20,28,26,.05),rgba(20,18,16,.55));align-items:center}
-.accountBox{background:transparent;border:0;box-shadow:none;text-align:center;padding:0 0 17px}
+#accountGate{background:linear-gradient(180deg,rgba(20,28,26,.05),rgba(20,18,16,.55));align-items:end}
+.accountBox{background:transparent;border:0;box-shadow:none;text-align:center;padding-bottom:34px}
 .accountBox h2{font-size:42px;letter-spacing:.16em;text-shadow:0 4px 18px rgba(0,0,0,.7)}
 .accountBox p{color:#f3ead8;text-shadow:0 2px 8px rgba(0,0,0,.8)}
 body.accountOpen>*:not(#accountGate):not(#stage){display:none!important}
