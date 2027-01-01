@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <!-- 배포할 때 version.txt와 이 game-build 값을 같은 새 값으로 함께 바꾼다 -->
-<meta name="game-build" content="20270102-0645-storage-white">
+<meta name="game-build" content="20270102-0650-storage-revert-white">
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2b2014">
@@ -2021,23 +2021,6 @@ select:focus-visible,button:focus-visible{outline:2px solid #ffd968;
 button{-webkit-tap-highlight-color:transparent}
 #sheet small,.shopTile .sub,.shopTile .cnt,.equip .gearSub{font-size:11.5px}
 
-/* 창고만 밝은 흰색 샘플 (그늘이 직접) */
-#sheet.storageInv{background:#fff;border-top:1px solid #e5e7eb;color:#111827;box-shadow:0 -12px 32px rgba(15,23,42,.18)}
-#sheet.storageInv .storageHead{background:#fff}
-#sheet.storageInv .sheetTitle{color:#111827;text-shadow:none;font-size:19px;letter-spacing:-.02em}
-#sheet.storageInv .closeBtn{background:#f3f4f6;border:1px solid #e5e7eb;color:#374151;box-shadow:none;text-shadow:none}
-#sheet.storageInv .storageTabs{display:flex;gap:18px;border-bottom:1px solid #e5e7eb;margin-top:2px}
-#sheet.storageInv .storageTabs button{min-height:38px;padding:0 1px;border:0;border-radius:0;background:transparent;color:#6b7280;font-size:13px;font-weight:700;box-shadow:none;text-shadow:none}
-#sheet.storageInv .storageTabs button.on{color:#111827;background:transparent;box-shadow:inset 0 -2px #22c55e}
-#sheet.storageInv .storageCell{background:#f8fafc;border:1px solid #e5e7eb;border-radius:12px;color:#111827;box-shadow:none}
-#sheet.storageInv .storageCell.on{border-color:#22c55e;background:#f0fdf4;box-shadow:inset 0 0 0 1px #22c55e}
-#sheet.storageInv .storageCell .nm{color:#6b7280;font-weight:700}
-#sheet.storageInv .storageCell .cnt{background:transparent;border:0;color:#374151;padding:0}
-#sheet.storageInv .storageEmpty{color:#6b7280}
-#sheet.storageInv .storageDetail{background:#fff;border:0;border-top:1px dotted #d1d5db;border-radius:0;box-shadow:none;padding:12px 2px 2px}
-#sheet.storageInv .storageDetail .t1{color:#111827}
-#sheet.storageInv .storageDetail .t2{color:#6b7280}
-#sheet.storageInv .actBtn{background:#111827;border:1px solid #111827;color:#fff;box-shadow:none;text-shadow:none}
 </style>
 </head>
 <body>
