@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <!-- 배포할 때 version.txt와 이 game-build 값을 같은 새 값으로 함께 바꾼다 -->
-<meta name="game-build" content="20270102-1035-opening-notouch">
+<meta name="game-build" content="20270102-1040-kakao-login">
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2b2014">
@@ -20741,6 +20741,7 @@ init();
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<script src="https://t1.kakaocdn.net/kakao_js_sdk/2.7.2/kakao.min.js"></script>
 <script>
 (function(){
  var KEY='majimag-account-choice';
@@ -20787,7 +20788,14 @@ init();
   }).catch(function(e){alert('로그인 실패: '+e.message)});
  };
  document.getElementById('accKakao').onclick=function(){
-  alert('카카오 연결은 Firebase 설정 뒤에 붙일게요. 게스트로 먼저 플레이할 수 있어요.');
+  if(!window.Kakao){alert('카카오 연결을 불러오지 못했어요.');return}
+  if(!Kakao.isInitialized())Kakao.init('c26d718d74753a4ecd0f1561fa9ec3be');
+  Kakao.Auth.login({success:function(){
+   Kakao.API.request({url:'/v2/user/me',success:function(user){
+    localStorage.setItem('majimag-kakao-id',String(user.id));
+    done('kakao');
+   },fail:function(e){alert('카카오 로그인 실패: '+JSON.stringify(e))}});
+  },fail:function(e){alert('카카오 로그인 실패: '+JSON.stringify(e))}});
  };
 })();
 </script>
