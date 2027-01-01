@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <!-- 배포할 때 version.txt와 이 game-build 값을 같은 새 값으로 함께 바꾼다 -->
-<meta name="game-build" content="20270102-0930-save-choice">
+<meta name="game-build" content="20270102-0935-logout">
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2b2014">
@@ -12829,7 +12829,7 @@ function renderSettings(){
   '<button class="actBtn" id="saveExport" style="flex:1;min-height:48px">세이브 내보내기</button>'+
   '<button class="actBtn" id="saveImport" style="flex:1;min-height:48px">세이브 불러오기</button></div>'+
   '<input type="file" id="saveImportFile" accept="application/json,.json" style="display:none">'+
-  '<button class="actBtn" id="helpGuide" style="width:100%;min-height:48px;margin-top:16px">시작 안내 다시 보기</button>'+
+   '<div class="gfxTitle" style="margin-top:16px">계정</div>'+ '<button class="actBtn" id="accountLogout" style="width:100%;min-height:48px">연결 해제</button>'+ '<button class="actBtn" id="helpGuide" style="width:100%;min-height:48px;margin-top:16px">시작 안내 다시 보기</button>'+
   '<div style="display:flex;gap:8px;margin-top:8px"><button class="actBtn" id="helpFit" style="flex:1">넓게 보기</button>'+
   '<button class="actBtn" id="helpVillage" style="flex:1">마을로 이동</button></div>');
  sheet.querySelectorAll('[data-gfx]').forEach(function(b){
@@ -12856,6 +12856,11 @@ function renderSettings(){
  $('#saveImport').onclick=function(){$('#saveImportFile').click()};
  $('#saveImportFile').onchange=function(){
   importSaveFile(this.files&&this.files[0])};
+ $('#accountLogout').onclick=function(){
+  localStorage.removeItem('majimag-account-choice');
+  if(window.firebase&&firebase.apps.length)firebase.auth().signOut().finally(function(){location.reload()});
+  else location.reload();
+ };
  $('#helpGuide').onclick=function(){showOnboardingGuide()};
  $('#helpFit').onclick=function(){closeSheet();flyTo(MAP_CX,MAP_CY,minCamScale())};
  $('#helpVillage').onclick=function(){closeSheet();flyTo(4032,2304,villageScale())};
