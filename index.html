@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <!-- 배포할 때 version.txt와 이 game-build 값을 같은 새 값으로 함께 바꾼다 -->
-<meta name="game-build" content="20270102-0550-remove-journal">
+<meta name="game-build" content="20270102-0555-pet-simple">
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2b2014">
@@ -8445,7 +8445,7 @@ function assignPet(r,key){
  if(!PET_BY_KEY[key])return false;
  if(st.assign[r.id]===key){
   delete st.assign[r.id];saveFacilities();
-  toast(PET_BY_KEY[key].name+' 장착을 해제했어요');
+  toast('해제되었습니다');
   return true}
  if(!(st.owned[key]>0)){
   toast(PET_BY_KEY[key].name+'은(는) 아직 없어요 · 상점에서 펫 소환으로 얻어요');
@@ -8459,11 +8459,10 @@ function assignPet(r,key){
     var other=residentById(ids[i]);holder=other?other.name:null;break;
    }
   }
-  toast(PET_BY_KEY[key].name+' 장착 중이에요'+
-   (holder?' ('+holder+')':'')+' · 먼저 해제해 주세요');
+  toast('장착 중입니다');
   return false}
  st.assign[r.id]=key;saveFacilities();
- toast(PET_BY_KEY[key].name+'을(를) '+r.name+'에게 장착했어요');
+ toast('장착되었습니다');
  return true;
 }
 function summonPet(){
@@ -8618,10 +8617,10 @@ function petPanelHtml(r){
    '" data-pet-assign="'+p.key+'"'+
    ' aria-pressed="'+!!on+'"><img src="assets/pets/'+p.key+
    '-icon.webp" alt="'+esc(p.name)+'"><span class="pn">'+esc(p.name)+
-   '</span><span class="pg" style="color:'+PET_GRADES[p.grade].color+'">'+
+   (owned?' ×'+owned:'')+'</span><span class="pg" style="color:'+PET_GRADES[p.grade].color+'">'+
    PET_GRADES[p.grade].name+' · +'+Math.round(PET_GRADES[p.grade].buff*100)+
-   '%</span><span class="pc">'+(on?'장착 중 · 눌러 해제':owned?
-    (owned>used?'보유 '+owned+'마리 · 눌러 장착':'보유 '+owned+'마리 · 전부 장착 중')
+   '%</span><span class="pc">'+(on?'장착 중':owned?
+    (owned>used?'장착 가능':'장착 중')
     :'미보유')+
    '</span></button>';
  }).join('');
