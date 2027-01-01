@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <!-- 배포할 때 version.txt와 이 game-build 값을 같은 새 값으로 함께 바꾼다 -->
-<meta name="game-build" content="20270102-1215-close-align-fix2">
+<meta name="game-build" content="20270102-1220-account-who-fix">
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2b2014">
@@ -12839,10 +12839,6 @@ function renderSettings(){
  sheet.querySelectorAll('[data-fun-vibe]').forEach(function(b){
   b.onclick=function(){funState().vibeOn=b.dataset.funVibe==='on';
    saveFacilities();renderSettings()}});
- $('#saveExport').onclick=exportSave;
- $('#saveImport').onclick=function(){$('#saveImportFile').click()};
- $('#saveImportFile').onchange=function(){
-  importSaveFile(this.files&&this.files[0])};
  try{if(!firebase.apps.length)firebase.initializeApp(window.FIREBASE_CONFIG);
   firebase.auth().onAuthStateChanged(function(u){
    var el=document.getElementById('accountWho');
@@ -12870,8 +12866,6 @@ function renderSettings(){
   else location.reload();
  };
  $('#helpGuide').onclick=function(){showOnboardingGuide()};
- $('#helpFit').onclick=function(){closeSheet();flyTo(MAP_CX,MAP_CY,minCamScale())};
- $('#helpVillage').onclick=function(){closeSheet();flyTo(4032,2304,villageScale())};
 }
 document.getElementById('gear').onclick=function(){
  currentMenu=null;syncMenu();regionCard.classList.remove('open');
