@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <!-- 배포할 때 version.txt와 이 game-build 값을 같은 새 값으로 함께 바꾼다 -->
-<meta name="game-build" content="20270102-1225-opening-bg">
+<meta name="game-build" content="20270102-1230-opening-bg2">
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2b2014">
@@ -20793,7 +20793,7 @@ init();
   '<button class="accountGoogle" id="accGoogle">Google로 로그인</button>'+
   '<button class="accountKakao" id="accKakao">카카오로 로그인</button>'+
  '<button class="accountGuest" id="accGuest">게스트로 플레이</button></div>';
- document.body.classList.add('accountOpen');gate.addEventListener('touchmove',function(e){e.preventDefault()},{passive:false});document.body.appendChild(gate);try{cam.x=4032;cam.y=2304;cam.s=villageScale()}catch(e){}
+ document.body.classList.add('accountOpen');gate.addEventListener('touchmove',function(e){e.preventDefault()},{passive:false});document.body.appendChild(gate);try{cam.x=4032;cam.y=2304;cam.s=Math.min(.5,Math.max(.22,villageScale()))}catch(e){}
  function done(v){localStorage.setItem(KEY,v);document.body.classList.remove('accountOpen');gate.remove()}
  document.getElementById('accGuest').onclick=function(){done('guest')};
  document.getElementById('accGoogle').onclick=function(){
