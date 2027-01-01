@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <!-- 배포할 때 version.txt와 이 game-build 값을 같은 새 값으로 함께 바꾼다 -->
-<meta name="game-build" content="20270102-0020-map-edge-gear-compact">
+<meta name="game-build" content="20270102-0415-pet-equip-rules">
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2b2014">
@@ -8365,29 +8365,26 @@ function assignPet(r,key){
  if(!key){delete st.assign[r.id];saveFacilities();return true}
  if(!PET_BY_KEY[key])return false;
  if(st.assign[r.id]===key){
-  toast(PET_BY_KEY[key].name+'은(는) 이미 '+r.name+'에게 붙어 있어요');
+  delete st.assign[r.id];saveFacilities();
+  toast(PET_BY_KEY[key].name+' 장착을 해제했어요');
   return true}
  if(!(st.owned[key]>0)){
   toast(PET_BY_KEY[key].name+'은(는) 아직 없어요 · 상점에서 펫 소환으로 얻어요');
   return false}
- /* 보유한 펫을 누르면 무조건 이 주민에게 장착된다 (그늘이 직접).
-    보유 마릿수가 전부 다른 주민에게 붙어 있으면 그중 한 마리를
-    이 주민에게 옮겨 붙인다. 눌러도 아무것도 안 되는 타일은 없다 */
- var movedFrom=null;
+ /* 남는 개체가 있을 때만 장착한다. 보유 수량만큼 다른 주민이
+    장착 중이면 가져오지 않고 먼저 해제해야 한다 (그늘이 직접) */
  if((st.owned[key]||0)<=petAssignedCount(key,r.id)){
-  var ids=Object.keys(st.assign);
+  var holder=null,ids=Object.keys(st.assign);
   for(var i=0;i<ids.length;i++){
    if(st.assign[ids[i]]===key&&String(ids[i])!==String(r.id)){
-    var other=residentById(ids[i]);
-    movedFrom=other?other.name:null;
-    delete st.assign[ids[i]];
-    break;
+    var other=residentById(ids[i]);holder=other?other.name:null;break;
    }
   }
- }
+  toast(PET_BY_KEY[key].name+' 장착 중이에요'+
+   (holder?' ('+holder+')':'')+' · 먼저 해제해 주세요');
+  return false}
  st.assign[r.id]=key;saveFacilities();
- toast(PET_BY_KEY[key].name+'을(를) '+r.name+'에게 붙였어요'+
-  (movedFrom?' · '+movedFrom+'에게서 옮겨 왔어요':''));
+ toast(PET_BY_KEY[key].name+'을(를) '+r.name+'에게 장착했어요');
  return true;
 }
 function summonPet(){
@@ -8417,7 +8414,7 @@ function summonPet(){
   color:PET_GRADES[grade].color,
   level:{normal:0,rare:1,epic:3,legend:5}[grade],
   img:'assets/pets/'+pet.key+'-icon.webp',
-  sub:'보유 '+st.owned[pet.key]+'마리 · 주민 펫 탭에서 붙일 수 있어요'});
+  sub:'보유 '+st.owned[pet.key]+'마리 · 주민 펫 탭에서 장착할 수 있어요'});
  return pet;
 }
 var petImgs={};
@@ -8534,7 +8531,7 @@ function petPanelHtml(r){
    Math.round(PET_GRADES[cur.grade].buff*100)+'% · 아이템 +'+
    Math.round(PET_GRADES[cur.grade].drop*100)+'% · 골드 +'+
    Math.round(PET_GRADES[cur.grade].gold*100)+'%</div></div></div>'
-  :'<p class="hint" style="margin:0">붙은 펫이 없어요. 보유한 펫을 눌러 붙여 주세요.</p>';
+  :'<p class="hint" style="margin:0">장착한 펫이 없어요. 보유한 펫을 눌러 장착해 주세요.</p>';
  var tiles=PETS.map(function(p){
   var owned=st.owned[p.key]||0,on=cur&&cur.key===p.key;
   var used=petAssignedCount(p.key,r.id);
@@ -8544,12 +8541,12 @@ function petPanelHtml(r){
    '-icon.webp" alt="'+esc(p.name)+'"><span class="pn">'+esc(p.name)+
    '</span><span class="pg" style="color:'+PET_GRADES[p.grade].color+'">'+
    PET_GRADES[p.grade].name+' · +'+Math.round(PET_GRADES[p.grade].buff*100)+
-   '%</span><span class="pc">'+(on?'붙어 있음':owned?
-    (owned>used?'보유 '+owned+'마리 · 눌러 장착':'보유 '+owned+'마리 · 눌러 가져오기')
+   '%</span><span class="pc">'+(on?'장착 중 · 눌러 해제':owned?
+    (owned>used?'보유 '+owned+'마리 · 눌러 장착':'보유 '+owned+'마리 · 전부 장착 중')
     :'미보유')+
    '</span></button>';
  }).join('');
- /* 소환은 상점에서만 한다. 펫 탭은 보유 펫을 골라 붙이는 곳만 */
+ /* 소환은 상점에서만 한다. 펫 탭은 보유 펫을 골라 장착·해제하는 곳만 */
  return '<h3>펫</h3>'+head+
   '<div class="petGrid">'+tiles+'</div>';
 }
@@ -12176,7 +12173,7 @@ function renderCharacter(){
  if(charTab==='인벤토리')bindInventoryCells(r);
  sheet.querySelectorAll('[data-pet-assign]').forEach(function(b){
   b.onclick=function(){if(assignPet(r,b.dataset.petAssign))renderCharacter()}});
- /* 펫 떼기·펫 탭 소환 버튼 없음: 교체는 다른 펫 타일을 누른다 */
+ /* 펫 탭 소환 버튼 없음: 장착 중 타일을 다시 누르면 해제된다 */
  var charPanelEl=sheet.querySelector('.charPanel');
  if(charPanelEl)charPanelEl.dataset.invSig=inventorySig(r);
  fitResidentNames();
