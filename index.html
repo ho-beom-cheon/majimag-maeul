@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <!-- 배포할 때 version.txt와 이 game-build 값을 같은 새 값으로 함께 바꾼다 -->
-<meta name="game-build" content="20270102-0735-zoom-limit">
+<meta name="game-build" content="20270102-0740-no-level-lines">
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2b2014">
@@ -7851,8 +7851,7 @@ function journalHtml(r){
     '</span><span class="v">'+p[1]+'</span></div>'}).join('')+
   '</div>';
 }
-var LEVEL_LINES={30:'마을이 든든해요',
- 50:'절반 왔어요',70:'멈추지 않아요',90:'끝이 보여요'};
+var LEVEL_LINES={};
 function levelMilestone(r,fromLv){
  if(!FEATURES.funFx)return;
  for(var lv=fromLv+1;lv<=r.lv;lv++){
