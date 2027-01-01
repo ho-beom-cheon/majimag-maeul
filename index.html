@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <!-- 배포할 때 version.txt와 이 game-build 값을 같은 새 값으로 함께 바꾼다 -->
-<meta name="game-build" content="20270102-0450-zoom-limits">
+<meta name="game-build" content="20270102-0500-level-diff-contrib">
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2b2014">
@@ -3037,6 +3037,43 @@ function spawnDropFx(x,y,id,count,note,delay){
  dropFx.push({x:x,y:y,id:id,count:count,note:note||'',t:-delay,life:1700});
  if(dropFx.length>40)dropFx.splice(0,dropFx.length-40);
 }
+/* 기여도 배분 (작업자: 그늘이 직접, 사용자 지시): 경험치·골드·재료
+   전부 입힌 피해 비율로 나눈다. 막타 독식 없음. 재료는 개체마다
+   기여도 확률로 주인을 뽑아 기대값이 기여도와 같아지게 한다 */
+function contributionShares(m){
+ var total=0,list=[];
+ heroes.forEach(function(o){
+  var d=m.hitters&&m.hitters[o.index];
+  if(d>0){list.push({hero:o,dmg:d});total+=d}});
+ if(!total)return[];
+ list.forEach(function(e){e.share=e.dmg/total});
+ return list;
+}
+function topContributor(m){
+ var list=contributionShares(m),best=null;
+ list.forEach(function(e){if(!best||e.dmg>best.dmg)best=e});
+ return best?best.hero:null;
+}
+function distributeDrops(m,drops){
+ var list=contributionShares(m);
+ if(list.length<=1)return drops;
+ var out=[],byKey={};
+ drops.forEach(function(d){
+  if(d.id==='shiny_loot'||d.id.indexOf('souvenir:')===0){
+   out.push(d);return}
+  for(var i=0;i<d.count;i++){
+   var roll=Math.random(),owner=list[list.length-1].hero;
+   for(var j=0;j<list.length;j++){
+    roll-=list[j].share;
+    if(roll<=0){owner=list[j].hero;break}}
+   var key=owner.index+':'+d.id;
+   if(!byKey[key]){byKey[key]={id:d.id,count:0,owner:owner.resident};
+    out.push(byKey[key])}
+   byKey[key].count++;
+  }
+ });
+ return out;
+}
 /* 드랍 지급 + 사망 위치에 아이콘·이름이 떠오르는 표시 */
 function grantDrops(m,killer,drops){
  var full=false;
@@ -3058,7 +3095,7 @@ function grantDrops(m,killer,drops){
     d.id,d.count,'',i*190);
    return;
   }
-  var res=grantMaterial(killer,d.id,d.count);
+  var res=grantMaterial(d.owner||killer,d.id,d.count);
   if(!res)full=true;
   spawnDropFx(m.x+(i-(drops.length-1)/2)*56,m.y-(m.dispH||67)-24,
    d.id,d.count,res?(res.rerouted?res.resident.name+'에게':''):'인벤토리 가득 참',
@@ -3868,6 +3905,18 @@ function rebirthMult(r){return 1+.35*(r.rebirth||0)}
    치명타율 +2%p·치명타 피해 +10%p·공격속도 +0.05를 더해
    환생 직후에도 전보다 작아지지 않게 한다 */
 function statLv(r){return (r.rebirth||0)*LEVEL_MAX+(r.lv||1)}
+/* 레벨 차이 전투 보정 (작업자: 그늘이 직접, 사용자 지시): 주민
+   누적 레벨(환생×100+레벨, 환생 누적 스탯 규칙 유지)과 몬스터
+   레벨 차이로 양방향 보정한다. 몬스터가 높으면 주민 피해가 줄고
+   받는 피해가 는다. 동레벨은 1배, 주민이 높으면 소폭 유리해진다.
+   수치 표는 설정집 34-level-diff-combat 기록 */
+function levelDiffMults(r,monsterLv){
+ var diff=(monsterLv||1)-statLv(r);
+ if(diff>0)return{out:Math.max(.12,1/(1+diff*.18)),
+  inc:Math.min(3.5,1+diff*.12),diff:diff};
+ return{out:1+Math.min(.5,-diff*.01),
+  inc:Math.max(.55,1+diff*.015),diff:diff};
+}
 function critBase(r){return 8+Math.min(statLv(r),LEVEL_MAX)*.4+(r.rebirth||0)*2}
 function critDmgBase(r){return 150+Math.min(statLv(r),LEVEL_MAX)*.6+(r.rebirth||0)*10}
 function atkSpdBase(r){return .95+Math.min(statLv(r),LEVEL_MAX)*.008+(r.rebirth||0)*.05}
@@ -13742,6 +13791,7 @@ function heroWaypointArrived(h){
 }
 function heroTakeDamage(h,dmg,src){
  if(!heroAlive(h))return;
+ if(src&&src.lv)dmg*=levelDiffMults(h.resident,src.lv).inc;
  /* 장비 회피 (작업자: 그늘이 직접): 기본+랜덤 회피율만큼 피해를 피한다 */
  var evadeChance=gearStatTotal(h.resident,'evade')+traitEvadeAdd(h.resident)+
   (courageMult(h.resident)-1)*50;
@@ -15915,20 +15965,21 @@ function monsterTakeDamage(m,dmg,h){
  m.hp-=dmg;m.flashT=120;
  if(m.hp<=0){
   m.hp=0;m.state='death';setMonsterMotion(m,'death');
-  if(h){ /* 막타 주민이 중심(60%+자기 몫), 함께 때린 주민은 피해 비율로
-           나머지 40%를 나눈다. 혼자 잡으면 전부를 얻는다 */
-   var others=[],totalOther=0;
-   heroes.forEach(function(o){
-    if(o!==h&&m.hitters&&m.hitters[o.index]>0){
-     others.push(o);totalOther+=m.hitters[o.index]}});
-   if(others.length&&totalOther>0){
-    gainExp(h.resident,m.expReward*.6*facExpMult(h.resident)*regionExpMult(h.resident,m.region));
-    others.forEach(function(o){
-     gainExp(o.resident,m.expReward*.4*m.hitters[o.index]/totalOther*facExpMult(o.resident)*regionExpMult(o.resident,m.region))});
-   }else gainExp(h.resident,m.expReward*facExpMult(h.resident)*regionExpMult(h.resident,m.region));
-   currency.gold+=Math.round(m.goldReward*hallGoldMult()*facGoldMult(h.resident)*petGoldMult(h.resident));updateHud();
+  if(h){ /* 경험치·골드·재료 전부 기여도(입힌 피해) 비례 배분 */
+   var shares=contributionShares(m);
+   if(!shares.length)shares=[{hero:h,share:1}];
+   var goldTotal=0;
+   shares.forEach(function(e){
+    var r=e.hero.resident;
+    gainExp(r,m.expReward*e.share*facExpMult(r)*regionExpMult(r,m.region));
+    goldTotal+=Math.round(m.goldReward*e.share*hallGoldMult()*
+     facGoldMult(r)*petGoldMult(r));
+   });
+   currency.gold+=goldTotal;updateHud();
    onQuestKill(m,h.resident); /* 게시판 의뢰 진행 */
-   grantDrops(m,h.resident,rollMonsterDrops(m,h.resident)); /* 재료 드랍: 막타 주민 인벤토리로 */
+   var top=topContributor(m)||h;
+   grantDrops(m,h.resident,
+    distributeDrops(m,rollMonsterDrops(m,top.resident)));
    if(typeof saveGame==='function')saveGame(); /* 처치 보상·경험치·인벤토리 저장 */
   }
   return;
@@ -16444,10 +16495,8 @@ function bossImpact(m){
 function bossGrantRewards(m){
  var h=m.killer;
  if(!h)return;
- var others=[],totalOther=0;
- heroes.forEach(function(o){
-  if(o!==h&&m.hitters&&m.hitters[o.index]>0){
-   others.push(o);totalOther+=m.hitters[o.index]}});
+ var shares=contributionShares(m);
+ if(!shares.length)shares=[{hero:h,share:1}];
  /* 보스 경험치도 낮은 난이도 간격 감소를 받고, 주민 1인당 현재
     레벨 요구치의 50%를 넘지 않는다(저레벨 막타 폭주 방지).
     같은 난이도 보스를 1시간 안에 다시 잡으면 경험치는 20%만
@@ -16461,16 +16510,19 @@ function bossGrantRewards(m){
   var cap=needExp(r.lv,r.rebirth,r.stage)*.5;
   gainExp(r,Math.min(amount,cap));
  }
- if(others.length&&totalOther>0){
-  bossExp(h.resident,.6);
-  others.forEach(function(o){
-   bossExp(o.resident,.4*m.hitters[o.index]/totalOther)});
- }else bossExp(h.resident,1);
+ shares.forEach(function(e){bossExp(e.hero.resident,e.share)});
  onQuestKill(m,h.resident);
  if(FEATURES.funFx)raidResultCard(m,h.resident);
- var gold=Math.round(m.goldReward*hallGoldMult()*facGoldMult(h.resident)*petGoldMult(h.resident));
+ var gold=0;
+ shares.forEach(function(e){
+  var r=e.hero.resident;
+  gold+=Math.round(m.goldReward*e.share*hallGoldMult()*
+   facGoldMult(r)*petGoldMult(r));
+ });
  currency.gold+=gold;updateHud();
- grantDrops(m,h.resident,rollBossDrops(m,h.resident)); /* 보스 고유 재료 확정 드랍 */
+ var topB=topContributor(m)||h;
+ grantDrops(m,h.resident,
+  distributeDrops(m,rollBossDrops(m,topB.resident)));
  toast(m.dispName+' 처치 · 골드 +'+fmt(gold));
 }
 function bossTakeDamage(m,dmg,h){
@@ -17843,6 +17895,7 @@ function lowestAlly(h,radius){
    기본 공격·기본 스킬·전직 스킬·투사체 명중에 모두 실제로 붙는다 */
 function heroDealDamage(h,m,dmg){
  if(!m||m.state==='death'||m.state==='respawn'||!(dmg>0))return 0;
+ if(h&&h.resident&&m.lv)dmg*=levelDiffMults(h.resident,m.lv).out;
  /* 몬스터 방어: 피해 ×100/(100+방어). 보스는 방어 수치가 없어 그대로다 */
  if(m.def>0)dmg*=100/(100+m.def);
  monsterTakeDamage(m,dmg,h);
@@ -18748,7 +18801,7 @@ window.__game={heroes:function(){return heroes},monsters:function(){return monst
  materialSellPrice:materialSellPrice,startArena:startArena,
  materialWant:materialWant,setMaterialWant:setMaterialWant,
  setAllMaterialWant:setAllMaterialWant,materialIdsForDiff:materialIdsForDiff,
- autoBuyMaterials:autoBuyMaterials,
+ autoBuyMaterials:autoBuyMaterials,levelDiffMults:levelDiffMults,monsterStatsFor:monsterStatsFor,contributionShares:contributionShares,distributeDrops:distributeDrops,
  tryAutoPotion:tryAutoPotion,handleTap:handleTap,heroAt:heroAt,
  openResidentDetail:openResidentDetail,tryMove:tryMove,
  segmentBlocked:segmentBlocked,reachablePoint:reachablePoint,
