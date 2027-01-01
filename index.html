@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <!-- 배포할 때 version.txt와 이 game-build 값을 같은 새 값으로 함께 바꾼다 -->
-<meta name="game-build" content="20270102-0540-short-status-all">
+<meta name="game-build" content="20270102-0545-job-name-only">
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2b2014">
@@ -3819,11 +3819,7 @@ function syncSub(r){
  r.sub=b?b.name:JOB_STAGES[r.job][Math.min(r.stage||0,2)];
  return r.sub;
 }
-function advanceLabel(r){
- var stage=Math.max(0,Math.min(3,r.stage||0)),b=currentClassDef(r);
- if(stage<1)return '전직 전';
- return stage+'차 전직'+(b?' · '+b.name:'');
-}
+function advanceLabel(r){return syncSub(r)}
 var MAX_RESIDENTS=21; /* 주민 절대 상한(헬3 제한·기존 저장 복원 기준). 실제 받기 제한은 residentCap() */
 var residentSort=0,residentView='list',displayResidents=RESIDENTS.slice(),charIdx=0,charTab='정보';
 /* 기존 주민과 합류 주민의 장비·가방 초기화를 공유한다 (작업자: 코덱스) */
@@ -11692,7 +11688,7 @@ function renderResidents(){
     '" aria-label="'+esc(r.name)+' '+esc(advanceLabel(r))+' '+r.rarity+'">'+
     residentNameHtml(r)+
     '<div class="resSub"><span class="lvVal">Lv.'+r.lv+'</span><span class="job">'+esc(r.sub)+'</span>'+
-     '<span class="rarity">'+((r.stage||0)>=1?(r.stage+'차'):'전직 전')+'</span></div>'+
+     '</div>'+
     '<div class="resRebStars" role="img" aria-label="환생 '+(r.rebirth||0)+'/5회">'+
      rebirthStars(r)+'</div>'+
     '<div class="spriteWrap">'+
