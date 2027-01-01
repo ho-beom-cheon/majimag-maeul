@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <!-- 배포할 때 version.txt와 이 game-build 값을 같은 새 값으로 함께 바꾼다 -->
-<meta name="game-build" content="20270102-0945-opening">
+<meta name="game-build" content="20270102-0950-opening-clean">
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2b2014">
@@ -2120,6 +2120,7 @@ button{-webkit-tap-highlight-color:transparent}
 .accountBox{background:transparent;border:0;box-shadow:none;text-align:center;padding-bottom:34px}
 .accountBox h2{font-size:42px;letter-spacing:.16em;text-shadow:0 4px 18px rgba(0,0,0,.7)}
 .accountBox p{color:#f3ead8;text-shadow:0 2px 8px rgba(0,0,0,.8)}
+body.accountOpen #hud,body.accountOpen #menu,body.accountOpen #gear,body.accountOpen .sideBtns,body.accountOpen #goalChip{display:none!important}
 </style>
 </head>
 <body>
@@ -20763,8 +20764,8 @@ init();
   '<button class="accountGoogle" id="accGoogle"><span style="font-weight:900;color:#4285f4">G</span> Google로 로그인</button>'+
   '<button class="accountKakao" id="accKakao"><span style="display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#191919;color:#fee500;font-size:11px;vertical-align:-6px;margin-right:6px">톡</span>카카오로 로그인</button>'+
  '<button class="accountGuest" id="accGuest">게스트로 플레이</button></div>';
- document.body.appendChild(gate);
- function done(v){localStorage.setItem(KEY,v);gate.remove()}
+ document.body.classList.add('accountOpen');document.body.appendChild(gate);
+ function done(v){localStorage.setItem(KEY,v);document.body.classList.remove('accountOpen');gate.remove()}
  document.getElementById('accGuest').onclick=function(){done('guest')};
  document.getElementById('accGoogle').onclick=function(){
   if(!window.FIREBASE_CONFIG||!window.firebase){alert('Firebase 연결 설정이 아직 필요해요.');return}
