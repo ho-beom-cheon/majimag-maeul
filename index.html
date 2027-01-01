@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <!-- 배포할 때 version.txt와 이 game-build 값을 같은 새 값으로 함께 바꾼다 -->
-<meta name="game-build" content="20270102-1135-no-save-prompt">
+<meta name="game-build" content="20270102-1140-save-window">
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2b2014">
@@ -20831,10 +20831,18 @@ init();
    var uid=res.user.uid,db=firebase.firestore();
    return db.collection('saves').doc(uid).get().then(function(doc){
     if(doc.exists&&(doc.data().data||doc.data().parts)){
-     if(true){
+     gate.innerHTML='<div class="accountBox"><h2>마을 불러오기</h2><p>서버에 저장된 마을이 있어요.</p>'+
+      '<button class="accountGoogle" id="useServer">서버 마을 불러오기</button>'+
+      '<button class="accountGuest" id="useLocal">이 기기 마을 올리기</button></div>';
+     document.getElementById('useServer').onclick=function(){
       unpackSave(doc);
-      localStorage.setItem('majimag-cloud-base',String(doc.data().updatedAt||Date.now()));done('google');sessionStorage.setItem('majimag-cloud-reload','1');location.reload();return;
-     }
+      localStorage.setItem('majimag-cloud-base',String(doc.data().updatedAt||Date.now()));
+      done('google');sessionStorage.setItem('majimag-cloud-reload','1');location.reload()};
+     document.getElementById('useLocal').onclick=function(){
+      var now=Date.now();
+      db.collection('saves').doc(uid).set({parts:packSave(),updatedAt:now})
+       .then(function(){localStorage.setItem('majimag-cloud-base',String(now));done('google')})};
+     return;
     }
     var now=Date.now();
     return db.collection('saves').doc(uid).set({parts:packSave(),updatedAt:now})
