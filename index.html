@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <!-- 배포할 때 version.txt와 이 game-build 값을 같은 새 값으로 함께 바꾼다 -->
-<meta name="game-build" content="20270102-0010-floor-cache-entity85">
+<meta name="game-build" content="20270102-0015-raid-side-water">
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2b2014">
@@ -4803,6 +4803,17 @@ function floorTileCanvas(img,lv,xx,yy,now){
   var cx=cv.getContext('2d');
   cx.imageSmoothingEnabled=true;cx.imageSmoothingQuality='high';
   cx.drawImage(img,0,0,cv.width,cv.height);
+  /* 레이드 양옆 검은 빈곳 수정(그늘이 직접): 타일에 구워진 맵 밖
+     색(#10191a)을 투명하게 빼고, 아래 배경 그라데이션이 비치게
+     한다. 검은 덩어리 대신 깊은 물 위에 뜬 섬처럼 보인다 */
+  var idata=cx.getImageData(0,0,cv.width,cv.height),px=idata.data;
+  for(var pi=0;pi<px.length;pi+=4){
+   var dd=Math.max(Math.abs(px[pi]-16),Math.abs(px[pi+1]-25),
+    Math.abs(px[pi+2]-26));
+   if(dd<=4)px[pi+3]=0;
+   else if(dd<16)px[pi+3]=Math.round((dd-4)/12*255);
+  }
+  cx.putImageData(idata,0,0);
   c={img:img,eff:eff,canvas:cv};
   if(!mapTileCache[key])mapTileCacheOrder.push(key);
   mapTileCache[key]=c;
@@ -5848,14 +5859,46 @@ function renderWorld(now){
  /* 불투명 캔버스: 배경을 직접 칠해 지우기→합성 사이 빈 프레임이 없다.
     단, 맵 타일이 화면을 전부 덮는 프레임에서는 배경 채우기가 통째로
     가려지므로 건너뛴다 (작업자: 그늘이 직접) — 전체 화면 패스 하나 절감 */
- var viewL0=cam.x-VW/2/cam.s,viewR0=cam.x+VW/2/cam.s;
- var viewT0=cam.y-viewH/2/cam.s,viewB0=cam.y+viewH/2/cam.s;
- if(viewL0<mapX(0)||viewR0>mapX(MAP_IMG_W)||
-  viewT0<mapY(0)||viewB0>mapY(MAP_IMG_H)){
-  gtx.setTransform(1,0,0,1,0,0);
-  gtx.fillStyle='#10191b';
-  gtx.fillRect(0,0,gameCanvas.width,gameCanvas.height);
+ /* 맵 밖 배경(그늘이 직접): 타일에서 맵 밖 색을 투명하게 뺐으므로
+    매 프레임 깊은 물 그라데이션을 먼저 깐다. 레이드 양옆처럼 맵이
+    없는 곳도 검은 빈곳이 아니라 물로 이어져 보인다 */
+ gtx.setTransform(1,0,0,1,0,0);
+ if(!renderWorld.bgGrad||renderWorld.bgW!==gameCanvas.width||
+  renderWorld.bgH!==gameCanvas.height){
+  var bg=gtx.createRadialGradient(gameCanvas.width/2,
+   gameCanvas.height*.3,0,gameCanvas.width/2,gameCanvas.height*.3,
+   Math.max(gameCanvas.width,gameCanvas.height)*.75);
+  bg.addColorStop(0,'#2e4a4a');bg.addColorStop(.5,'#1e3436');
+  bg.addColorStop(1,'#122224');
+  renderWorld.bgGrad=bg;renderWorld.bgW=gameCanvas.width;
+  renderWorld.bgH=gameCanvas.height;
  }
+ gtx.fillStyle=renderWorld.bgGrad;
+ gtx.fillRect(0,0,gameCanvas.width,gameCanvas.height);
+ /* 물결 무늬: 월드 좌표에 붙여 카메라와 같이 움직이고, 정수 픽셀로
+    스냅해 꿀렁거리지 않는다 */
+ if(!renderWorld.waterPat){
+  var wc=document.createElement('canvas');wc.width=wc.height=128;
+  var wx=wc.getContext('2d');wx.strokeStyle='rgba(150,210,200,.16)';
+  wx.lineWidth=2;wx.lineCap='round';
+  var seed=7;function rnd(){seed=(seed*16807)%2147483647;return seed/2147483647}
+  for(var wi=0;wi<26;wi++){
+   var wy=rnd()*128,wxx=rnd()*128,wl=8+rnd()*18;
+   wx.beginPath();wx.moveTo(wxx,wy);
+   wx.quadraticCurveTo(wxx+wl/2,wy-3,wxx+wl,wy);wx.stroke();
+   wx.beginPath();wx.moveTo(wxx-128,wy);
+   wx.quadraticCurveTo(wxx-128+wl/2,wy-3,wxx-128+wl,wy);wx.stroke();
+  }
+  renderWorld.waterPat=gtx.createPattern(wc,'repeat');
+ }
+ var pat=renderWorld.waterPat;
+ if(pat.setTransform){
+  var pox=Math.round((VW/2-cam.x*cam.s)*DPR)%128,
+      poy=Math.round((viewH/2-cam.y*cam.s)*DPR)%128;
+  pat.setTransform(new DOMMatrix().translate(pox,poy));
+ }
+ gtx.fillStyle=pat;
+ gtx.fillRect(0,0,gameCanvas.width,gameCanvas.height);
  /* 월드 변환: 이후 모든 그리기는 월드 좌표로 한다 */
  var tx=VW/2-cam.x*cam.s,ty=viewH/2-cam.y*cam.s;
  /* 바닥 꿀렁거림 수정(그늘이 직접): 카메라 이동량을 디바이스 픽셀에
