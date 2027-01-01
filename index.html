@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <!-- 배포할 때 version.txt와 이 game-build 값을 같은 새 값으로 함께 바꾼다 -->
-<meta name="game-build" content="20270102-0610-collection-simple">
+<meta name="game-build" content="20270102-0615-storage-only">
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2b2014">
@@ -12607,7 +12607,7 @@ function renderStorage(){
    return '<button data-storage-tab="'+t[0]+'"'+
     (storageTab===t[0]?' class="on" aria-pressed="true"':' aria-pressed="false"')+
     '>'+t[1]+'</button>'}).join('')+'</div>'+
-  '<div class="storageGrid">'+cells+'</div>'+collectionHtml()+
+  '<div class="storageGrid">'+cells+'</div>'+
   (sel?'<div class="storageDetail">'+
    storageItemIcon(sel)+
    '<div class="grow"><div class="t1">'+esc(sel.name)+' × '+fmt(sel.count)+
