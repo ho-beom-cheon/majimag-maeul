@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <!-- 배포할 때 version.txt와 이 game-build 값을 같은 새 값으로 함께 바꾼다 -->
-<meta name="game-build" content="20270101-1950-pets">
+<meta name="game-build" content="20270101-1958-rebirth-stats-exp30-goldbar">
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2b2014">
@@ -1942,6 +1942,16 @@ select:focus-visible,button:focus-visible{outline:2px solid #ffd968;
 #buyPet img{width:64px;height:64px;object-fit:contain;flex:none}
 @media(max-width:560px){.petGrid{grid-template-columns:repeat(3,1fr)}
  .petTile img{width:54px;height:54px}.charTabs button{font-size:12px}}
+/* 골드 버튼 (그늘이 직접, 사용자 지시 2027-01-01): 골드색 메인
+   버튼은 라운드를 많이 빼고(12px→4px) 길게 한 줄로 뻗는
+   바형 버튼으로 한다. 하단 바에서는 다른 버튼보다 길게 잡고,
+   생산 버튼도 바형으로 넓힌다 */
+.hallBtn.main,.actBtn.main,.rebBtn{border-radius:4px;white-space:nowrap}
+.hallBtn.main,.actBtn.main{min-height:48px;padding:6px 22px}
+.facBottom .hallBtn.main{flex:2 1 0;border-radius:4px}
+.gearDetailBtns .hallBtn.main{flex:2 1 0}
+.goodsMakeCol .hallBtn.main{min-width:92px;border-radius:4px}
+.rebBtn{border-radius:4px}
 </style>
 </head>
 <body>
@@ -3035,7 +3045,15 @@ var EASY_LEVEL_RANGE=REGION_LEVEL_RANGE;
    못한 주민이 쉬움 10단계보다 조금 센 보통 1단계 숲에서 몬스터를
    죽여도 경험치를 그대로 받는다. 범위 안이면 감소 없음.
    레이드 보스는 범위 논외라 적용하지 않는다. 막타·함께 때린 주민
-   각각 자기 환생·전직·레벨 기준으로 따로 계산한다 */
+   각각 자기 환생·전직·레벨 기준으로 따로 계산한다.
+   환생자 추가 규칙 (사용자 지시 2027-01-01): 본인 환생 횟수보다
+   낮은 전체난이도에서 사냥하면 경험치의 30%만 얻는다. 예:
+   환생 2회 주민이 보통(1환생 난이도)·쉬움(0환생 난이도)에서
+   사냥하면 30%, 자기 환생에 맞는 어려움(2환생 난이도)에서는
+   그대로 받는다. 난이도별 기준 환생은 DIFF_EXP_REQ를 쓴다
+   (쉬움 0·보통 1·어려움 2·매우 어려움 3·극한1 4·극한2/헬 5).
+   위 사냥터 레벨 초과 감소가 30%보다 더 크면 더 작은 쪽을 쓴다.
+   레이드·게시판 의뢰·아이템 경험치는 사냥이 아니라 제외한다 */
 var DIFF_EXP_REQ=[{rebirth:0,stage:0},{rebirth:1,stage:0},
  {rebirth:2,stage:0},{rebirth:3,stage:0},{rebirth:4,stage:0},
  {rebirth:5,stage:0},{rebirth:5,stage:1},{rebirth:5,stage:2},
@@ -3043,12 +3061,16 @@ var DIFF_EXP_REQ=[{rebirth:0,stage:0},{rebirth:1,stage:0},
 function regionExpMult(r,region){
  var range=REGION_LEVEL_RANGE[region];
  if(!range||!r)return 1;
+ var mult=1;
  var req=DIFF_EXP_REQ[Math.max(0,DIFFS.indexOf(globalDiff))]||
   DIFF_EXP_REQ[0];
- if((r.rebirth||0)<req.rebirth||(r.stage||0)<req.stage)return 1;
- var over=(r.lv||1)-range[1];
- if(over<=0)return 1;
- return Math.max(.01,Math.pow(.5,over));
+ /* 환생자: 본인 환생보다 낮은 난이도에서 사냥하면 경험치 30% */
+ if((r.rebirth||0)>req.rebirth)mult=.3;
+ if((r.rebirth||0)>=req.rebirth&&(r.stage||0)>=req.stage){
+  var over=(r.lv||1)-range[1];
+  if(over>0)mult=Math.min(mult,Math.max(.01,Math.pow(.5,over)));
+ }
+ return mult;
 }
 /* 훈련장 기능 변경 (작업자: 그늘이 직접, 사용자 지시): 전체난이도
    조건을 못 맞춘 주민은 그 난이도 사냥터에 들어가지 못한다. 조건은
@@ -3589,7 +3611,11 @@ function initResidentItems(r,ri){
 
 /* ---------- 레벨·환생·전직 (작업자: 그늘이 직접) ----------
    레벨 상한 Lv.100, Lv.100에서 수동 환생(최대 5회, 자동 환생 없음).
-   환생하면 Lv.1부터 다시 시작하고 능력치 +35%만 누적되며(1+0.35×횟수),
+   환생하면 표시 레벨만 Lv.1로 돌아가고, 능력치는 환생 전보다
+   작아지지 않는다(사용자 지시 2027-01-01): 능력치 계산 레벨은
+   누적 레벨(환생 횟수×100+현재 레벨)이라 Lv.100 환생 직후에도
+   누적 101레벨분 능력치에 환생 보너스 +35% 누적(1+0.35×횟수)이
+   더해진다. 레벨을 다시 올리면 그만큼 또 더해진다.
    환생으로 얻는 스킬 혜택은 없다. 새 스킬은 전직할 때만 생긴다:
    전직 전에는 직업 기본 스킬 3개만 보유하고, 1차·2차 전직
    액티브와 3차 전직 궁극기를 갈래 전용으로 하나씩 습득한다. 전직 단계와
@@ -3624,6 +3650,17 @@ function expText(r){
  return fmt(Math.floor(r.exp))+'/'+fmt(needExp(r.lv,r.rebirth,r.stage));
 }
 function rebirthMult(r){return 1+.35*(r.rebirth||0)}
+/* 누적 능력치 레벨 (작업자: 그늘이 직접): 환생은 표시 레벨만
+   Lv.1로 되돌리고 능력치는 유지·추가된다. 공격·방어·지능·체력·
+   마나·실제 전투 피해/방어는 이 누적 레벨로 계산한다.
+   치명타율·치명타 피해·공격속도는 누적 레벨을 그대로 넣으면
+   상한을 넘으므로 Lv.100분까지만 레벨로 채우고, 환생마다
+   치명타율 +2%p·치명타 피해 +10%p·공격속도 +0.05를 더해
+   환생 직후에도 전보다 작아지지 않게 한다 */
+function statLv(r){return (r.rebirth||0)*LEVEL_MAX+(r.lv||1)}
+function critBase(r){return 8+Math.min(statLv(r),LEVEL_MAX)*.4+(r.rebirth||0)*2}
+function critDmgBase(r){return 150+Math.min(statLv(r),LEVEL_MAX)*.6+(r.rebirth||0)*10}
+function atkSpdBase(r){return .95+Math.min(statLv(r),LEVEL_MAX)*.008+(r.rebirth||0)*.05}
 /* 전직 스킬 구조 (작업자: 그늘이 직접): 1차 액티브·2차 액티브·
    3차 궁극기. 2차 패시브는 없고, 2차 24종·3차 48종 전부 갈래마다
    이름·효과·쿨타임이 다른 액티브 스킬이라 전투 중 쿨타임마다
@@ -3955,9 +3992,10 @@ function gainExp(r,amount){
  saveResidents();
 }
 /* 환생 실행: 확인 단계를 거친 뒤에만 부른다(자동 환생 없음).
-   횟수 +1, Lv.1·경험치 0, 체력·에너지 가득, 마을로 돌아와 다시 사냥한다.
-   얻는 것은 능력치 +35%뿐이고 스킬은 생기지 않으며, 전직 단계와
-   전직으로 얻은 스킬은 그대로 유지된다 */
+   횟수 +1, 표시 레벨만 Lv.1·경험치 0, 체력·에너지 가득, 마을로
+   돌아와 다시 사냥한다. 능력치는 누적 레벨(statLv) 기준이라
+   환생 전보다 작아지지 않고 환생 보너스 +35%가 더해진다.
+   스킬은 생기지 않으며, 전직 단계와 전직 스킬은 그대로 유지된다 */
 function doRebirth(r){
  if(!r||r.lv<LEVEL_MAX||(r.rebirth||0)>=REBIRTH_MAX)return false;
  var unlockBefore=diffUnlockedIdx();
@@ -3982,7 +4020,7 @@ function doRebirth(r){
  }
  saveResidents();
  var newly=refreshDiffUnlock();
- toast(r.name+' 환생 '+r.rebirth+'회 · 능력치 +35%'+
+ toast(r.name+' 환생 '+r.rebirth+'회 · Lv.1 · 능력치 유지 +35%'+
   (newly&&diffUnlockedIdx()>unlockBefore?' · '+newly+' 난이도 개방! · 주민 제한 '+residentCap()+'명':''));
  refreshVisit();
  if(FEATURES.funFx)rebirthCard(r,beforePower);
@@ -7391,9 +7429,9 @@ function showGrowthCard(title,rows,extra,bind){
  if(bind)bind();
 }
 function rebirthCard(r,beforePower){
- var pct=[35,25.9,20.6,17.1,14.6][r.rebirth-1]||14.6;
- var multBefore=Math.round(100*Math.pow(1.35,r.rebirth-1));
- var multAfter=Math.round(100*Math.pow(1.35,r.rebirth));
+ var multBefore=100+35*(r.rebirth-1);
+ var multAfter=100+35*r.rebirth;
+ var pct=Math.round(35/multBefore*1000)/10;
  var traits=[];
  for(var i=0;i<3;i++)traits.push(rollTrait(r.job));
  var extra='<div class="facSec"><div class="facSecTitle">특성 교체 기회</div>'+
@@ -7403,7 +7441,7 @@ function rebirthCard(r,beforePower){
    return '<button class="hallBtn" style="margin:2px" data-trait-pick="'+i+'">'+
     esc(t[1])+'<small>'+esc(t[2])+'</small></button>'}).join('')+'</div>';
  showGrowthCard(r.name+' 환생 '+r.rebirth+'회',
-  [['레벨','Lv.100 → Lv.1'],
+  [['레벨','Lv.100 → Lv.1 (능력치 유지)'],
    ['능력 배율',multBefore+'% → '+multAfter+'% (+'+pct+'%)'],
    ['종합 전투력',fmt(beforePower)+' → '+fmt(residentStats(r).power)],
    ['유지','전직 · 스킬 · 배치 그대로']],
@@ -11128,22 +11166,23 @@ function goToResident(r){
  flyTo(x,y,Math.max(cam.s,villageScale()*.92));
  toast(r.name+' · '+residentStatus(r));
 }
-/* 능력치는 레벨·등급에서 계산하고 환생 보너스(+35% 누적)를
-   곱한다 — 레벨·환생·전직이 오르면 목록·캐릭터 창·전투력이 함께 오른다 */
+/* 능력치는 누적 레벨(statLv: 환생×100+레벨)·등급에서 계산하고
+   환생 보너스(+35% 누적)를 곱한다 — 환생해도 표시 레벨만 Lv.1이
+   되고 능력치는 전보다 작아지지 않는다 */
 function residentStats(r){
- var m=RARITY_STYLE[r.rarity].mult,lv=r.lv,rb=rebirthMult(r);
+ var m=RARITY_STYLE[r.rarity].mult,lv=statLv(r),rb=rebirthMult(r);
  var jobBase={'기사':[15,13,4],'버서커':[19,9,3],'도적':[17,8,6],'궁수':[16,8,7],
   '마법사':[18,6,14],'성직자':[12,9,13]}[r.job];
  var atk=Math.round((40+jobBase[0]*lv)*m*hallAtkMult()*facAtkMult(r)*rb*passiveMult(r,'atk')*petMult(r));
  var def=Math.round((30+jobBase[1]*lv)*m*facDefMult(r)*rb*passiveMult(r,'def')*petMult(r));
  var intl=Math.round((20+jobBase[2]*lv)*m*rb*passiveMult(r,'int')*courageMult(r)*
   (traitIs(r,'sage')?1.12:1)*(partyTrait('blessed')?1.03:1));
- var crit=Math.round((8+lv*.4+passiveAdd(r,'critAdd')+facCritAdd(r)+
+ var crit=Math.round((critBase(r)+passiveAdd(r,'critAdd')+facCritAdd(r)+
    (traitIs(r,'vital-aim')?8:0))*10)/10;
- var critDmg=150+Math.round(lv*.6)+passiveAdd(r,'critDmgAdd')+
+ var critDmg=critDmgBase(r)+passiveAdd(r,'critDmgAdd')+
    Math.round(gearStatTotal(r,'critDmg'))+Math.round((courageMult(r)-1)*100)+
    (traitIs(r,'sharpshooter')?20:0);
- var spd=(0.95+lv*0.008)*(1+gearStatTotal(r,'atkSpd'))*
+ var spd=atkSpdBase(r)*(1+gearStatTotal(r,'atkSpd'))*
    traitAtkSpdMult(r)*courageMult(r);
  /* 종합 전투력 (작업자: 그늘이 직접): 공격·방어·지능에 최대 체력과
     치명타 기대값, 공격속도를 함께 반영한 강함 정도 숫자다.
@@ -11164,7 +11203,7 @@ function totalCombatPower(){
 /* 최대 체력은 레벨·등급·환생 보너스에서, 현재 체력은 맵 위
    엔티티의 체력 비율(hero.hp, 이름표 아래 체력바와 같은 값)에서 가져온다 */
 function residentHp(r){
- var max=Math.round((700+r.lv*62)*RARITY_STYLE[r.rarity].mult*hallHpMult()*
+ var max=Math.round((700+statLv(r)*62)*RARITY_STYLE[r.rarity].mult*hallHpMult()*
   facHpMult(r)*reviveHpBonus(r.hero)*rebirthMult(r)*passiveMult(r,'hp')*petMult(r));
  var cur=r.hero?Math.round(r.hero.hp*max):max;
  return[cur,max];
@@ -11331,9 +11370,10 @@ function rebirthLineHtml(r){
  var reb=r.rebirth||0;
  return (reb<REBIRTH_MAX
   ?'다음 조건 <b>Lv.100 달성</b> · 지금 Lv.'+r.lv+
-   '<br>환생 시 <b>Lv.1</b> 재시작 · <b>능력치 +35%</b>'+
-   '<br>다음 필요 경험치 ×'+(Math.round(REBIRTH_EXP_MULT[Math.min(reb+1,5)]*ADV_EXP_MULT[Math.min(r.stage||0,3)]*100)/100)
-  :'환생을 모두 마쳤어요 · 능력치 +175% 누적')+
+   '<br>환생 시 레벨만 <b>Lv.1</b> · 능력치는 유지되고 <b>+35%</b> 추가'+
+   '<br>다음 필요 경험치 ×'+(Math.round(REBIRTH_EXP_MULT[Math.min(reb+1,5)]*ADV_EXP_MULT[Math.min(r.stage||0,3)]*100)/100)+
+   ' · 낮은 난이도 사냥 경험치 30%'
+  :'환생을 모두 마쳤어요 · 누적 능력치 + 환생 보너스 +175%')+
   '<br>스킬은 전직으로만 생겨요';
 }
 function rebirthPanelHtml(r){
@@ -11345,7 +11385,7 @@ function rebirthPanelHtml(r){
   '<div class="rebLine" id="rebLine">'+rebirthLineHtml(r)+'</div></div>';
  if(rebirthConfirmId===r.id&&!st.disabled){
   html+='<div class="rebConfirm"><div class="t">'+esc(r.name)+'을(를) 환생시킬까요?<br>'+
-   '레벨이 <b>Lv.1</b>로 돌아가고, 능력치 <b>+35%</b>를 얻어요.<br>'+
+   '레벨만 <b>Lv.1</b>로 돌아가고, 능력치는 그대로에 <b>+35%</b>가 더해져요.<br>'+
    '전직 단계와 전직 스킬은 그대로 유지돼요.</div>'+
    '<div class="rebConfirmBtns"><button id="rebCancel">취소</button>'+
    '<button class="go" id="rebGo">환생 실행</button></div></div>';
@@ -13192,7 +13232,7 @@ function heroTakeDamage(h,dmg,src){
   spawnFloatNum(h.x,h.y-128,'회피!','#a8e6ff',false);return;
  }
  /* 표시 체력과 같은 등급 배율로 실제 체력 소모를 보정한다 (작업자: 코덱스) */
- dmg=dmg/RARITY_STYLE[h.resident.rarity].mult/(0.75+h.resident.lv/28)/hallHpMult()/facHpMult(h.resident)/
+ dmg=dmg/RARITY_STYLE[h.resident.rarity].mult/(0.75+statLv(h.resident)/28)/hallHpMult()/facHpMult(h.resident)/
   reviveHpBonus(h)/facDefMult(h.resident)/
   ((1+.12*(h.resident.rebirth||0))*passiveMult(h.resident,'def'));
  dmg*=buffMult(h,'dtaken'); /* 방패 막기·수호의 맹세·광폭화·거대화 */
@@ -17730,11 +17770,12 @@ function combatDecide(h){
  }else if(isoD<=(h.target.boss?Math.max(104,h.target.def.radius+37):monsterReach(h.target,98)))heroStartAttack(h);
  else{h.state='walk';setHeroMotion(h,'walk')}
 }
-/* 주민 공격력은 레벨을 따라 오르고 환생 보너스(+35% 누적)가
-   실제 전투 피해에 그대로 반영된다 */
+/* 주민 공격력은 누적 레벨(statLv)을 따라 오르고 환생 보너스
+   (+35% 누적)가 실제 전투 피해에 그대로 반영된다 — 환생 직후
+   Lv.1이어도 피해가 환생 전보다 작아지지 않는다 */
 function heroDamage(h,critBonus){
  var r=h.resident,t=h.target;
- var dmg=RARITY_STYLE[r.rarity].mult*(95+Math.random()*50)*(0.65+r.lv/30)*hallAtkMult()*facAtkMult(r)*
+ var dmg=RARITY_STYLE[r.rarity].mult*(95+Math.random()*50)*(0.65+statLv(r)/30)*hallAtkMult()*facAtkMult(r)*
   rebirthMult(r)*passiveMult(r,'atk')*buffMult(h,'atk');
  /* 특성 조건부 피해 (작업자: 그늘이 직접) */
  if(t){
@@ -17750,7 +17791,7 @@ function heroDamage(h,critBonus){
    dmg*=1+h.focusStack*.03;
   }
  }
- var critChance=8+r.lv*.4+passiveAdd(r,'critAdd')+facCritAdd(r)+
+ var critChance=critBase(r)+passiveAdd(r,'critAdd')+facCritAdd(r)+
   (traitIs(r,'vital-aim')?8:0)+
   (traitIs(r,'keen')&&t&&isoDist(h.x,h.y,t.x,t.y)>250?10:0)+
   (buffActive(h,'hawk_eye')?35:0)+(critBonus||0);
@@ -17760,7 +17801,7 @@ function heroDamage(h,critBonus){
  }
  h.critPending=crit; /* 다음 타격 숫자를 치명타로 크게 띄운다 */
  if(crit){
-  dmg*=(150+r.lv*.6+gearStatTotal(r,'critDmg')+(courageMult(r)-1)*100+
+  dmg*=(critDmgBase(r)+gearStatTotal(r,'critDmg')+(courageMult(r)-1)*100+
    (traitIs(r,'sharpshooter')?20:0))/100;
   if(h.fxT<=0)heroFx(h,'치명타!','#ffd968');
  }
