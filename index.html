@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <!-- 배포할 때 version.txt와 이 game-build 값을 같은 새 값으로 함께 바꾼다 -->
-<meta name="game-build" content="20270102-0630-storage-tabs">
+<meta name="game-build" content="20270102-0635-storage-clean">
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2b2014">
@@ -12576,7 +12576,6 @@ function renderStorage(){
  var pageItems=list.slice(storagePage*perPage,storagePage*perPage+perPage);
  var sel=null;
  list.forEach(function(i){if(i.key===storageSel)sel=i});
- if(!sel)sel=pageItems[0]||list[0]||null;
  if(sel)storageSel=sel.key;
  var totalCount=all.reduce(function(s,i){return s+i.count},0);
  var cells=pageItems.map(function(i){
@@ -12599,11 +12598,6 @@ function renderStorage(){
  showSheet(
   '<div class="storageHead"><span class="sheetTitle">마을 창고</span>'+
   '<button class="closeBtn" id="sheetClose" aria-label="닫기">✕</button></div>'+
-  '<div class="storageCur">'+
-  [['gold','골드',currency.gold],['crystal','크리스탈',currency.crystal],
-   ['diamond','다이아',currency.diamond]].map(function(c){
-   return '<span class="curPill"><span class="ico '+c[0]+'"></span>'+
-    c[1]+' '+(c[0]==='diamond'?diamondBalanceText():fmt(c[2]))+'</span>'}).join('')+'</div>'+
   '<div class="storageTabs">'+
   [['all','전체'],['gear','장비'],['mat','재료'],['etc','기타'],['consum','소모품']].map(function(t){
    return '<button data-storage-tab="'+t[0]+'"'+
@@ -12621,9 +12615,7 @@ function renderStorage(){
      return '<button type="button" class="actBtn" data-storage-pet="'+sel.id+
       '" data-resident-id="'+r.id+'" style="flex:1 1 30%;min-height:44px">'+
       esc(r.name)+(on?' 해제':' 장착')+'</button>'}).join('')+'</div>':'')+'</div>'
-   :'<div class="storageDetail"><div class="grow"><div class="t1">'+
-    '마을 현황</div><div class="t2">배치된 건물 '+placed.length+
-    '채 · 주민 '+RESIDENTS.length+'/'+residentCap()+'명</div></div></div>')+
+   :'')+
   (pages>1?'<div class="facPager">'+
    '<button data-storage-page="-1"'+(storagePage<=0?' disabled':'')+
    '>이전</button><span class="pg">'+(storagePage+1)+' / '+pages+
