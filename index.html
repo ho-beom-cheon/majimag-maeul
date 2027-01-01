@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <!-- 배포할 때 version.txt와 이 game-build 값을 같은 새 값으로 함께 바꾼다 -->
-<meta name="game-build" content="20270102-1320-opening-speed1">
+<meta name="game-build" content="20270102-1325-opening-layout">
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2b2014">
@@ -6287,7 +6287,7 @@ function renderWorld(now){
    }
   }else if(di<dynCount){
    var slot=dynSlots[di++];
-   if(document.body.classList.contains('accountOpen')&&slot.kind!==1&&slot.kind!==4)continue;
+   if(document.body.classList.contains('accountOpen')&&slot.kind!==4)continue;
    if(slot.kind===0)drawStatue(slot.ref,now);
    else if(slot.kind===1){
     /* 리마스터링: 부활의 샘은 하늘빛 빛무리가 은은히 맥동한다 */
@@ -6310,6 +6310,12 @@ function renderWorld(now){
     drawGlow(slot.ref.x,slot.ref.y,220,.95);
    }
   }else break;
+ }
+ if(document.body.classList.contains('accountOpen')){
+  [['village-hall',4032,1750],['inn',3500,1950],['restaurant',4560,1950],
+   ['forge',3500,2450],['tavern',4560,2450],['resurrection-fountain',4032,2304],
+   ['notice-board',4032,2700]].forEach(function(b){
+   drawBuildingSprite('assets/buildings/'+b[0]+'-se.webp',BUILDING_W[b[0]],b[1],b[2])});
  }
  lastVisibleObjects=drawn;
  if(!DRAGGING){drawDropFx();drawBursts();drawFloatNums()} /* 드래그 중엔 보이는 화면 우선 */
