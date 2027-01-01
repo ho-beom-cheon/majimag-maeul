@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <!-- 배포할 때 version.txt와 이 game-build 값을 같은 새 값으로 함께 바꾼다 -->
-<meta name="game-build" content="20270101-2018-pet-moat-fence-training-shopprob">
+<meta name="game-build" content="20270101-2026-pet-equip-warehouse-name">
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2b2014">
@@ -1939,7 +1939,8 @@ select:focus-visible,button:focus-visible{outline:2px solid #ffd968;
 .petTile .pg{font-size:11px;font-weight:900}
 .petTile .pc{font-size:11px;color:#cfe0dc}
 .petTile.on{border-color:#ffd968;background:linear-gradient(180deg,#3d5a4a,#2a4638)}
-.petTile:disabled{opacity:.45;cursor:default}
+.petTile.off{opacity:.45}
+.petTile:active{transform:translateY(1px)}
 .petHead{display:flex;align-items:center;gap:10px}
 .petHead img{width:54px;height:54px;object-fit:contain}
 #buyPet img{width:64px;height:64px;object-fit:contain;flex:none}
@@ -8014,7 +8015,7 @@ function petGoldMult(r){
 function petAssignedCount(key,exceptId){
  var a=petState().assign,n=0;
  Object.keys(a).forEach(function(id){
-  if(a[id]===key&&id!==exceptId)n++});
+  if(a[id]===key&&String(id)!==String(exceptId))n++});
  return n;
 }
 /* 펫은 주민당 한 마리만 붙는다. 다른 펫을 고르면 기존 펫은
@@ -8023,10 +8024,31 @@ function assignPet(r,key){
  var st=petState();
  if(!key){delete st.assign[r.id];saveFacilities();return true}
  if(!PET_BY_KEY[key])return false;
- if((st.owned[key]||0)<=petAssignedCount(key,r.id)){
-  toast('보유한 '+PET_BY_KEY[key].name+'이(가) 모두 다른 주민에게 붙어 있어요');
+ if(st.assign[r.id]===key){
+  toast(PET_BY_KEY[key].name+'은(는) 이미 '+r.name+'에게 붙어 있어요');
+  return true}
+ if(!(st.owned[key]>0)){
+  toast(PET_BY_KEY[key].name+'은(는) 아직 없어요 · 상점에서 펫 소환으로 얻어요');
   return false}
- st.assign[r.id]=key;saveFacilities();return true;
+ /* 보유한 펫을 누르면 무조건 이 주민에게 장착된다 (그늘이 직접).
+    보유 마릿수가 전부 다른 주민에게 붙어 있으면 그중 한 마리를
+    이 주민에게 옮겨 붙인다. 눌러도 아무것도 안 되는 타일은 없다 */
+ var movedFrom=null;
+ if((st.owned[key]||0)<=petAssignedCount(key,r.id)){
+  var ids=Object.keys(st.assign);
+  for(var i=0;i<ids.length;i++){
+   if(st.assign[ids[i]]===key&&String(ids[i])!==String(r.id)){
+    var other=residentById(ids[i]);
+    movedFrom=other?other.name:null;
+    delete st.assign[ids[i]];
+    break;
+   }
+  }
+ }
+ st.assign[r.id]=key;saveFacilities();
+ toast(PET_BY_KEY[key].name+'을(를) '+r.name+'에게 붙였어요'+
+  (movedFrom?' · '+movedFrom+'에게서 옮겨 왔어요':''));
+ return true;
 }
 function summonPet(){
  if(!spendDiamonds(PET_PRICE)){toast('다이아가 부족합니다');return null}
@@ -8152,14 +8174,15 @@ function petPanelHtml(r){
  var tiles=PETS.map(function(p){
   var owned=st.owned[p.key]||0,on=cur&&cur.key===p.key;
   var used=petAssignedCount(p.key,r.id);
-  var dis=!owned||(!on&&owned<=used);
-  return '<button type="button" class="petTile'+(on?' on':'')+
-   '" data-pet-assign="'+p.key+'"'+(dis?' disabled':'')+
+  return '<button type="button" class="petTile'+(on?' on':owned?'':' off')+
+   '" data-pet-assign="'+p.key+'"'+
    ' aria-pressed="'+!!on+'"><img src="assets/pets/'+p.key+
    '-icon.webp" alt="'+esc(p.name)+'"><span class="pn">'+esc(p.name)+
    '</span><span class="pg" style="color:'+PET_GRADES[p.grade].color+'">'+
    PET_GRADES[p.grade].name+' · +'+Math.round(PET_GRADES[p.grade].buff*100)+
-   '%</span><span class="pc">'+(on?'붙어 있음':owned?'보유 '+owned+'마리':'미보유')+
+   '%</span><span class="pc">'+(on?'붙어 있음':owned?
+    (owned>used?'보유 '+owned+'마리 · 눌러 장착':'보유 '+owned+'마리 · 눌러 가져오기')
+    :'미보유')+
    '</span></button>';
  }).join('');
  /* 소환은 상점에서만 한다. 펫 탭은 보유 펫을 골라 붙이는 곳만 */
@@ -12001,7 +12024,7 @@ function storageItems(){
    var it=itemDef(id,tier);
    var gear=GEAR_SHOPS.indexOf(id)>=0;
    items.push({key:'goods:'+id+':'+tier,kind:'item',id:id,tier:tier,
-    name:(gear?(GEAR_SLOT[id]?gearLabel(tier):DIFFS[tier])+' ':'')+it.name,count:stock,
+    name:it.name,count:stock, /* 창고 이름에 난이도 안 붙인다 */
     desc:it.effect+(id==='notice-board'?' · 의뢰 완료 때 1장 소모':
      ' · 주민 구매가 골드 '+fmt(it.price)),
     owners:gear?(GEAR_SLOT[id]?FAC_META[id][0]+' 진열 · 대장간 제작'
@@ -12017,7 +12040,7 @@ function storageItems(){
   if(carried>0){
    var pit=itemDef('potion-shop',pt);
    items.push({key:'carried:potion:'+pt,kind:'item',
-    id:'potion-shop',tier:pt,name:DIFFS[pt]+' '+pit.name,count:carried,
+    id:'potion-shop',tier:pt,name:pit.name,count:carried,
     desc:pit.effect,owners:owners.join(' · ')+' 보유'});
   }
  }
@@ -12037,7 +12060,7 @@ function storageItems(){
     var gear2=GEAR_SHOPS.indexOf(pair[0])>=0;
     items.push({key:'owned:'+pair[0]+':'+tier,kind:'item',
      id:pair[0],tier:tier,
-     name:(gear2?(GEAR_SLOT[pair[0]]?gearLabel(tier):DIFFS[tier])+' ':'')+it.name,count:names.length,
+     name:it.name,count:names.length,
      desc:it.effect,owners:names.join(' · ')+(gear2?' 착용':' 보유')});
    }
   }
