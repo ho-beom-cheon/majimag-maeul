@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <!-- 배포할 때 version.txt와 이 game-build 값을 같은 새 값으로 함께 바꾼다 -->
-<meta name="game-build" content="20270102-1140-save-window">
+<meta name="game-build" content="20270102-1145-named-aura">
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2b2014">
@@ -5837,12 +5837,12 @@ function drawMonsterBody(m){
    Math.floor(shownFrame/pxShown[4])*pxShown[3],pxShown[2],pxShown[3],
    (pxShown[0]-pxShown[5])*psc,(pxShown[1]-pxShown[6])*psc,
    pxShown[2]*psc,pxShown[3]*psc,m.flashT>0,false,true,
-   m.named?'rgba(190,90,255,.85)':null);
+   m.named?'rgba(190,90,255,.35)':null);
  }else drawSpriteCell(m.sheetImg,(shownFrame%8)*sp.cellW,
   Math.floor(shownFrame/8)*sp.cellH,sp.cellW,sp.cellH,
   -sp.anchorX*m.scale,-(sp.groundY+1)*m.scale,
   sp.cellW*m.scale,sp.cellH*m.scale,m.flashT>0,false,true,
-  m.named?'rgba(190,90,255,.85)':null);
+  m.named?'rgba(190,90,255,.35)':null);
  gtx.restore();
 }
 function drawMonsterTag(m){
