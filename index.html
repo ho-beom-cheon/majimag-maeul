@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <!-- 배포할 때 version.txt와 이 game-build 값을 같은 새 값으로 함께 바꾼다 -->
-<meta name="game-build" content="20270102-0555-pet-simple">
+<meta name="game-build" content="20270102-0600-pet-warehouse">
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2b2014">
@@ -8600,33 +8600,16 @@ function drawPet(h){
   -size/2,oy,size,size);
  gtx.restore();
 }
+function petEffectText(p){var g=PET_GRADES[p.grade];return '공격·방어·체력 +'+Math.round(g.buff*100)+'% · 아이템 +'+Math.round(g.drop*100)+'% · 골드 +'+Math.round(g.gold*100)+'%'}
 function petPanelHtml(r){
- var st=petState(),cur=petOf(r);
- var head=cur?'<div class="petHead"><img src="assets/pets/'+cur.key+
-   '-icon.webp" alt="'+esc(cur.name)+'"><div><div class="t1" style="font-weight:900">'+
-   esc(cur.name)+' <span style="color:'+PET_GRADES[cur.grade].color+'">'+
-   PET_GRADES[cur.grade].name+'</span></div><div class="t2">공격·방어·체력 +'+
-   Math.round(PET_GRADES[cur.grade].buff*100)+'% · 아이템 +'+
-   Math.round(PET_GRADES[cur.grade].drop*100)+'% · 골드 +'+
-   Math.round(PET_GRADES[cur.grade].gold*100)+'%</div></div></div>'
-  :'<p class="hint" style="margin:0">장착한 펫이 없어요. 보유한 펫을 눌러 장착해 주세요.</p>';
- var tiles=PETS.map(function(p){
-  var owned=st.owned[p.key]||0,on=cur&&cur.key===p.key;
-  var used=petAssignedCount(p.key,r.id);
-  return '<button type="button" class="petTile'+(on?' on':owned?'':' off')+
-   '" data-pet-assign="'+p.key+'"'+
-   ' aria-pressed="'+!!on+'"><img src="assets/pets/'+p.key+
-   '-icon.webp" alt="'+esc(p.name)+'"><span class="pn">'+esc(p.name)+
-   (owned?' ×'+owned:'')+'</span><span class="pg" style="color:'+PET_GRADES[p.grade].color+'">'+
-   PET_GRADES[p.grade].name+' · +'+Math.round(PET_GRADES[p.grade].buff*100)+
-   '%</span><span class="pc">'+(on?'장착 중':owned?
-    (owned>used?'장착 가능':'장착 중')
-    :'미보유')+
-   '</span></button>';
- }).join('');
- /* 소환은 상점에서만 한다. 펫 탭은 보유 펫을 골라 장착·해제하는 곳만 */
- return '<h3>펫</h3>'+head+
-  '<div class="petGrid">'+tiles+'</div>';
+ var cur=petOf(r);
+ if(!cur)return '<h3>펫</h3><p class="hint" style="margin:0">장착한 펫이 없어요. 창고에서 펫을 눌러 장착해 주세요.</p>';
+ return '<h3>펫</h3><div class="petHead"><img src="assets/pets/'+cur.key+
+  '-icon.webp" alt="'+esc(cur.name)+'"><div><div class="t1" style="font-weight:900">'+
+  esc(cur.name)+' <span style="color:'+PET_GRADES[cur.grade].color+'">'+
+  PET_GRADES[cur.grade].name+'</span></div><div class="t2">'+petEffectText(cur)+
+  '</div></div></div><button type="button" class="actBtn" data-pet-assign="'+cur.key+
+  '" style="width:100%;min-height:44px;margin-top:10px">해제</button>';
 }
 function facNum(v,max){return Math.max(0,Math.min(max||9999,Math.floor(+v)||0))}
 function applyFacilities(data){
@@ -12561,6 +12544,14 @@ function storageItems(){
    }
   }
  });
+ PETS.forEach(function(p){
+  var owned=petState().owned[p.key]||0;if(owned<=0)return;
+  var holders=RESIDENTS.filter(function(r){return petOf(r)&&petOf(r).key===p.key})
+   .map(function(r){return r.name});
+  items.push({key:'pet:'+p.key,kind:'pet',id:p.key,name:p.name,count:owned,
+   desc:PET_GRADES[p.grade].name+' · '+petEffectText(p),
+   owners:holders.length?holders.join(' · ')+' 장착 중':'창고 보관 중'});
+ });
  aggregateMaterials().sort(function(a,b){
   return materialSellPrice(b.id)*b.count-materialSellPrice(a.id)*a.count;
  }).forEach(function(e){
@@ -12574,6 +12565,7 @@ function storageItems(){
  return items;
 }
 function storageItemIcon(i){
+ if(i.kind==='pet')return '<img src="assets/pets/'+i.id+'-icon.webp" alt="" style="width:52px;height:52px;object-fit:contain">';
  return i.kind==='mat'?matIconHtml(i.id):goodsIconHtml(i.id,i.tier||0);
 }
 function renderStorage(){
@@ -12595,7 +12587,7 @@ function renderStorage(){
    (sel&&i.key===sel.key)+'" aria-label="'+esc(i.name)+' '+i.count+'개">'+
    '<span class="cnt">'+fmt(i.count)+'</span>'+
    storageItemIcon(i)+
-   '<span class="nm">'+esc(i.name)+'</span></button>';
+   '<span class="nm">'+(i.kind==='pet'?'':esc(i.name))+'</span></button>';
  }).join('');
  if(!list.length)
   cells='<div class="storageEmpty">'+
@@ -12628,7 +12620,12 @@ function renderStorage(){
    '<div class="grow"><div class="t1">'+esc(sel.name)+' × '+fmt(sel.count)+
    '개</div><div class="t2">'+esc(sel.desc)+
    (sel.price?' · 재료상점 구매 단가 골드 '+fmt(sel.price):'')+
-   '<br>보유 · '+esc(sel.owners)+'</div></div></div>'
+   '<br>보유 · '+esc(sel.owners)+'</div></div>'+
+   (sel.kind==='pet'?'<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:10px">'+
+    RESIDENTS.map(function(r){var on=petOf(r)&&petOf(r).key===sel.id;
+     return '<button type="button" class="actBtn" data-storage-pet="'+sel.id+
+      '" data-resident-id="'+r.id+'" style="flex:1 1 30%;min-height:44px">'+
+      esc(r.name)+(on?' 해제':' 장착')+'</button>'}).join('')+'</div>':'')+'</div>'
    :'<div class="storageDetail"><div class="grow"><div class="t1">'+
     '마을 현황</div><div class="t2">배치된 건물 '+placed.length+
     '채 · 주민 '+RESIDENTS.length+'/'+residentCap()+'명</div></div></div>')+
@@ -12645,6 +12642,9 @@ function renderStorage(){
    renderStorage()}});
  sheet.querySelectorAll('[data-storage-item]').forEach(function(b){
   b.onclick=function(){storageSel=b.dataset.storageItem;renderStorage()}});
+ sheet.querySelectorAll('[data-storage-pet]').forEach(function(b){
+  b.onclick=function(){var r=residentById(b.dataset.residentId);
+   if(r&&assignPet(r,b.dataset.storagePet))renderStorage()}});
  sheet.querySelectorAll('[data-storage-page]').forEach(function(b){
   b.onclick=function(){
    storagePage+=+b.dataset.storagePage;storageSel=null;renderStorage()}});
