@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <!-- 배포할 때 version.txt와 이 game-build 값을 같은 새 값으로 함께 바꾼다 -->
-<meta name="game-build" content="20270101-2345-map-shrink2">
+<meta name="game-build" content="20270101-2350-offline-report">
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2b2014">
@@ -17188,22 +17188,26 @@ function settleOffline(){
  var crystal=Math.floor(minutes*60/26);
  if(!gold&&!crystal)return;
  currency.gold+=gold;currency.crystal+=crystal;
- offlineReport={awayMs:away,capped:away>OFFLINE.MAX_MS,
+ offlineReport={awayMs:away,settledMs:capped,capped:away>OFFLINE.MAX_MS,
   gold:gold,crystal:crystal};
 }
 function showOfflineReport(){
  if(!offlineReport)return;var r=offlineReport;offlineReport=null;
- var h=Math.floor(r.awayMs/3600000),
-  m=Math.floor(r.awayMs%3600000/60000);
+ function dur(ms){ms=Math.round(ms/60000)*60000;var h=Math.floor(ms/3600000),
+  m=Math.floor(ms%3600000/60000);
+  return h?h+'시간'+(m?' '+m+'분':''):m+'분'}
+ var settled=r.settledMs||Math.min(r.awayMs,OFFLINE.MAX_MS);
+ function exact(n){return '+'+Number(n||0).toLocaleString('ko-KR')}
  showSheet('<div class="sheetHead"><span class="sheetTitle">'+
   '마을을 비운 동안</span><button class="closeBtn" id="sheetClose" '+
   'aria-label="닫기">✕</button></div>'+
-  '<p class="gfxDesc">'+h+'시간 '+m+'분 · 오프라인 효율 70%'+
-  (r.capped?' · 최대 12시간까지 정산돼요':'')+'</p>'+
-  '<div class="facRow"><span class="grow t1">골드</span><b>+'+
-  fmt(r.gold)+'</b></div>'+
-  '<div class="facRow"><span class="grow t1">크리스탈</span><b>+'+
-  fmt(r.crystal)+'</b></div>'+
+  '<p class="gfxDesc">비운 시간 '+dur(r.awayMs)+'<br>정산 시간 '+
+  dur(settled)+(r.capped?' (최대 12시간)':'')+
+  ' · 효율 70% (실제 반영 '+dur(settled*OFFLINE.EFFICIENCY)+')</p>'+
+  '<div class="facRow"><span class="grow t1">골드</span><b>'+
+  exact(r.gold)+'</b></div>'+
+  '<div class="facRow"><span class="grow t1">크리스탈</span><b>'+
+  exact(r.crystal)+'</b></div>'+
   '<button class="actBtn" id="offlineOk" '+
   'style="width:100%;min-height:52px;margin-top:14px">받기</button>',
   'offline','offline');
