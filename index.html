@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <!-- 배포할 때 version.txt와 이 game-build 값을 같은 새 값으로 함께 바꾼다 -->
-<meta name="game-build" content="20270101-2016-pet-distance-drop-gold">
+<meta name="game-build" content="20270101-2018-pet-moat-fence-training-shopprob">
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2b2014">
@@ -1412,6 +1412,9 @@ select{min-height:44px;border-radius:10px;border:2px solid #c9a86f;background:#3
  background:#5c4429;color:#ffeec4;font-size:11px;font-weight:900}
 .shopName{font-size:16.5px;font-weight:900;margin-top:4px;line-height:1.2}
 .shopDesc{font-size:12.5px;font-weight:700;color:#e6d3ab;margin-top:2px;line-height:1.4}
+.shopProb{display:block;margin-top:5px;padding-top:5px;
+ border-top:1px dashed rgba(230,211,171,.35);
+ font-size:11.5px;font-weight:800;color:#b9d2cc;line-height:1.45}
 .shopPrice{flex:0 0 auto;min-height:40px;display:grid;place-items:center;padding:0 14px;
  border-radius:10px;border:2px solid #8a653c;color:#3a2a18;font-size:15px;font-weight:900;
  background:var(--grain),linear-gradient(180deg,var(--parch-hi) 0%,var(--parch) 55%,var(--parch-lo) 100%);
@@ -2197,7 +2200,16 @@ function cellXY(r,c){var w=warpRC(r,c);
 function cellAt(x,y){var f=cellFloat(x,y);
  return[Math.round(f[0]),Math.round(f[1])]}
 function cellIn(r,c){return r>=0&&r<64&&c>=0&&c<64}
+/* 해자 옆 잔디 띠 차단 (그늘이 직접, 사용자 지시): 마을 울타리(c=20·42)
+   바깥과 해자 물 사이 띠(c=19·43, 행 20~42)는 울타리로 막은 것처럼
+   사람도 펫도 들어가지 못한다. 다리 입구 도로(행 30·31)만 열어
+   네 다리 출입은 그대로 둔다. 반대쪽 두 변은 해자가 울타리에 바로
+   붙어 있어 띠 자체가 없다 */
+function moatStripCell(r,c){
+ return (c===19||c===43)&&r>=20&&r<=42&&r!==30&&r!==31;
+}
 function cellBlocked(r,c){if(!cellIn(r,c))return true;
+ if(moatStripCell(r,c))return true;
  var i=r*64+c;return (BLOCKED_BITS[i>>3]>>(i&7)&1)===1}
 function cellMaterial(r,c){return cellIn(r,c)?MATERIAL[r*64+c]:-1}
 function cellRegion(r,c){
@@ -3167,7 +3179,7 @@ var BUILDINGS=[['village-hall','마을회관'],['material-shop','재료상점'],
    받침보다 훨씬 넓어, 분수 왼쪽 회색 돌바닥처럼 받침이 닿지 않는 옆
    길 칸까지 걸쳐 건설이 막혔다. 512 스프라이트에서 집형 건물의 받침
    다이아몬드 폭은 약 308~320px(표시폭×0.62)이고, 아레나·훈련장·
-   부활의 샘은 받침 자체가 넓어 각각 ×0.86·×0.81·×0.77로 잰다.
+   부활의 샘은 받침 자체가 넓어 각각 ×0.86·×0.78·×0.77로 잰다.
    충돌 타원 rx=footprint폭/2×0.92, ry=rx/2도 받침에 비례한다.
    half=footprint 반폭을 칸 단위로 바꾼 값(연속 칸 좌표계의 정사각형 반변).
    앵커는 512 스프라이트 anchor(256,440) 기준 그대로다(drawBuildingSprite) */
@@ -3175,7 +3187,7 @@ var BUILDINGS=[['village-hall','마을회관'],['material-shop','재료상점'],
    크기를 두 단계(약 1.32배) 키웠다. 출입문이 캐릭터 67px와 자연스럽게
    맞는 크기다. 마을회관은 팩에 없어 기존 외형 유지, 크기만 같이 키웠다.
    단일 시점 에셋이라 방향은 좌우 반전으로 구분한다 */
-var BUILDING_W={'village-hall':310,'inn':310,'arena':338,'training-ground':284,
+var BUILDING_W={'village-hall':310,'inn':310,'arena':338,'training-ground':329 /* 한 단계 확대 (그늘이 직접) */,
  'restaurant':293,'forge':293,'tavern':293,'class-change':293,
  'resurrection-fountain':220 /* 샘 축소: 주민이 걸리지 않게 (그늘이 직접) */,'material-shop':284,'hospital':284,
  'weapon-shop':284,'armor-shop':284,'accessory-shop':267,'potion-shop':267,
@@ -7536,7 +7548,6 @@ function openGearDetail(id,idx){
   (id==='weapon-shop'&&it.job?' · '+esc(it.job):'')+'</div>'+
   '<div class="gearDetailRows">'+rows+'</div>'+
   '<div class="gearDetailBtns">'+
-  '<button class="hallBtn" data-detail-dismantle="1">분해</button>'+
   '<button class="hallBtn main" data-detail-reroll="1"'+
   (currency.crystal<cost?' disabled':'')+'>재굴림<small>크리스탈 '+
   fmt(cost)+' · 보유 '+fmt(currency.crystal)+'</small></button>'+
@@ -7550,10 +7561,7 @@ function openGearDetail(id,idx){
   renderFacility(id)};
  sheet.querySelector('[data-detail-reroll]').onclick=function(){
   rerollGear(id,idx)};
- sheet.querySelector('[data-detail-dismantle]').onclick=function(){
-  if(dismantleGear(id,idx)){
-   if(itemStock(id,idx)>0)openGearDetail(id,idx);
-   else renderFacility(id)}};
+ /* 분해(폐기) 버튼 없음 (그늘이 직접, 사용자 지시) */
 }
 /* 품목 제작·비치: 해금된 품목만, 제작 골드를 내고 재고로 쌓는다.
    무기·방어구·장신구·포션은 난이도 장비라 골드가 아니라 창고 재료를
@@ -8009,6 +8017,8 @@ function petAssignedCount(key,exceptId){
   if(a[id]===key&&id!==exceptId)n++});
  return n;
 }
+/* 펫은 주민당 한 마리만 붙는다. 다른 펫을 고르면 기존 펫은
+   보유 재고로 돌아가고 새 펫 하나로 교체된다 (그늘이 직접) */
 function assignPet(r,key){
  var st=petState();
  if(!key){delete st.assign[r.id];saveFacilities();return true}
@@ -8036,14 +8046,11 @@ function summonPet(){
  st.owned[pet.key]=(st.owned[pet.key]||0)+1;
  if(grade==='epic'||grade==='legend')st.pityEpic=0;
  if(grade==='legend')st.pityLegend=0;
- /* 펫 없는 주민이 있으면 바로 붙어 보이게 한다 (펫 탭에서 바꿀 수 있다) */
- var host=null;
- for(var i=0;i<RESIDENTS.length;i++)
-  if(!petOf(RESIDENTS[i])){host=RESIDENTS[i];break}
- if(host)st.assign[host.id]=pet.key;
+ /* 소환한 펫은 사람에게 바로 붙지 않고 보유 재고로만 쌓인다.
+    붙이는 건 주민 정보 펫 탭에서 직접 고를 때만 (그늘이 직접) */
  updateHud();saveFacilities();
- toast(PET_GRADES[grade].name+' 펫 '+pet.name+' 획득'+
-  (host?' · '+host.name+'에게 붙었어요':' · 주민 정보 펫 탭에서 붙여 주세요'));
+ toast(PET_GRADES[grade].name+' 펫 '+pet.name+' 획득 · 보유 '+
+  st.owned[pet.key]+'마리');
  if(grade==='legend'||grade==='epic')
   showNotice('✦ '+PET_GRADES[grade].name+' 펫 '+pet.name+'!',6000);
  return pet;
@@ -8067,10 +8074,27 @@ function drawPet(h){
  if(!img.complete||!img.naturalWidth)return;
  var fly=pet.move==='fly';
  var now=performance.now();
+ /* 펫도 해자·울타리·잔디 띠에 들어가지 않는다 (그늘이 직접):
+    지상 투영점이 걸을 수 있는 칸일 때만 그 자리에 선다. 주민 옆
+    선호 자리가 막혀 있으면 반대쪽·주민 발밑 순으로 빈자리를 찾는다 */
+ function petGroundOk(x,y){return pointWalkable(x,y)||inRaidArena(x,y)}
+ function petSpot(cx,cy,face){
+  var pref=fly?face*46:-face*44;
+  var cand=[[pref,4],[-pref,4],[0,10],[-face*30,18],[face*30,18],
+   [0,0],[-pref,-10],[pref,-10]];
+  for(var ci=0;ci<cand.length;ci++){
+   var gx=cx+cand[ci][0],gy=cy+cand[ci][1];
+   if(petGroundOk(gx,gy))return[gx,fly?gy-58:gy];
+  }
+  return[cx,fly?cy-54:cy+4];
+ }
+ var groundY=fly?h.petY+58:h.petY;
  if(h.petKey!==pet.key||h.petX===undefined||
-  Math.hypot(h.x-h.petX,h.y-h.petY)>320){
+  Math.hypot(h.x-h.petX,h.y-h.petY)>320||
+  !petGroundOk(h.petX,groundY)){
   h.petKey=pet.key;h.petTrail=null;
-  h.petX=h.x-h.face*(fly?-46:44);h.petY=fly?h.y-54:h.y+4;h.petT=now;
+  var spot=petSpot(h.x,h.y,h.face);
+  h.petX=spot[0];h.petY=spot[1];h.petT=now;
  }
  /* 주민 위치 기록: 펫은 이 길을 늦게 따라간다 */
  if(!h.petTrail)h.petTrail=[];
@@ -8082,11 +8106,24 @@ function drawPet(h){
  for(var i=tr.length-1;i>=0;i--){if(now-tr[i].t>=lag){goal=tr[i];break}}
  var tx=goal.x+(fly?goal.face*46:-goal.face*44); /* 캐릭터와 안 겹치는 거리 */
  var ty=fly?goal.y-54:goal.y+4;
+ if(!petGroundOk(tx,fly?ty+58:ty)){ /* 목표가 해자·울타리 쪽이면 빈자리로 */
+  var gspot=petSpot(goal.x,goal.y,goal.face);
+  tx=gspot[0];ty=gspot[1];
+ }
  var dt=Math.min(100,now-(h.petT||now));h.petT=now;
  var dx=tx-h.petX,dy=ty-h.petY,dist=Math.hypot(dx,dy);
  if(dist>1.5){ /* 너무 가까우면 멈춰 서고, 멀면 졸졸 쫓아온다 */
   var k=1-Math.exp(-dt/(fly?130:170));
-  h.petX+=dx*k;h.petY+=dy*k;
+  var stepX=dx*k,stepY=dy*k,stepLen=Math.hypot(stepX,stepY);
+  if(stepLen>18){stepX*=18/stepLen;stepY*=18/stepLen} /* 울타리 건너뛰기 방지 */
+  var proxy={x:h.petX,y:fly?h.petY+58:h.petY};
+  if(tryMove(proxy,stepX,stepY)){
+   h.petX=proxy.x;h.petY=fly?proxy.y-58:proxy.y;
+  }else if(Math.hypot(h.x-h.petX,h.y-h.petY)>170){
+   /* 건물·울타리에 막혀 한참 뒤처지면 주민 옆 빈자리로 붙는다 */
+   var cspot=petSpot(h.x,h.y,h.face);
+   h.petX=cspot[0];h.petY=cspot[1];h.petTrail=null;
+  }
   if(Math.abs(dx)>6)h.petFace=dx>0?1:-1;
  }
  var bob=fly?Math.sin(now/260+(h.petSeed||0))*3:0;
@@ -8125,11 +8162,9 @@ function petPanelHtml(r){
    '%</span><span class="pc">'+(on?'붙어 있음':owned?'보유 '+owned+'마리':'미보유')+
    '</span></button>';
  }).join('');
+ /* 소환은 상점에서만 한다. 펫 탭은 보유 펫을 골라 붙이는 곳만 */
  return '<h3>펫</h3>'+head+
-  (cur?'<button class="rebMini" id="petUnassign" style="width:100%;margin-top:8px">펫 떼기</button>':'')+
-  '<div class="petGrid">'+tiles+'</div>'+
-  '<button class="rebMini" id="petSummonBtn" style="width:100%;margin-top:10px">펫 소환 · 다이아 '+PET_PRICE+'</button>'+
-  '<p class="hint" style="margin-top:6px">보통 60% · 레어 27% · 에픽 10% · 전설 3% · 에픽 이상 30회, 전설 100회 천장</p>';
+  '<div class="petGrid">'+tiles+'</div>';
 }
 function facNum(v,max){return Math.max(0,Math.min(max||9999,Math.floor(+v)||0))}
 function applyFacilities(data){
@@ -11725,10 +11760,7 @@ function renderCharacter(){
  if(charTab==='인벤토리')bindInventoryCells(r);
  sheet.querySelectorAll('[data-pet-assign]').forEach(function(b){
   b.onclick=function(){if(assignPet(r,b.dataset.petAssign))renderCharacter()}});
- var petUn=$('#petUnassign');
- if(petUn)petUn.onclick=function(){assignPet(r,null);renderCharacter()};
- var petSum=$('#petSummonBtn');
- if(petSum)petSum.onclick=function(){if(summonPet())renderCharacter()};
+ /* 펫 떼기·펫 탭 소환 버튼 없음: 교체는 다른 펫 타일을 누른다 */
  var charPanelEl=sheet.querySelector('.charPanel');
  if(charPanelEl)charPanelEl.dataset.invSig=inventorySig(r);
  fitResidentNames();
@@ -12114,17 +12146,17 @@ function renderShop(){
   '<span class="grow"><span class="shopName">펫 소환</span>'+
   '<span class="shopDesc" style="display:block">17종 · 보유 '+
   Object.values(petState().owned).reduce(function(a,b){return a+b},0)+
-  '마리 · 주민 정보 펫 탭에서 붙여요<br>보통 60% · 레어 27% · 에픽 10% · 전설 3% · 에픽 이상 30회, 전설 100회 천장</span></span>'+
+  '마리<span class="shopProb">보통 60% · 레어 27% · 에픽 10% · 전설 3%<br>에픽 이상 30회 · 전설 100회 보장</span></span></span>'+
   '<span class="shopPrice">다이아 '+PET_PRICE+'</span></button>'+
   SUMMON_TICKETS.map(function(t){
    return '<button class="shopStarter buySummon" style="box-shadow:inset 4px 0 0 '+RARITY_STYLE[t.key].rc+'">'+
     '<img src="assets/shop/ticket-'+t.key.toLowerCase()+'.webp" alt="">'+
     '<span class="grow"><span class="shopName">'+t.name+'</span>'+
-    '<span class="shopDesc" style="display:block">보유 '+summonTickets[t.key]+'장 · 새 주민 창에서 사용<br>'+
-    Object.keys(t.weights).map(function(k){
+    '<span class="shopDesc" style="display:block">보유 '+summonTickets[t.key]+'장 · 새 주민 창에서 사용'+
+    '<span class="shopProb">'+Object.keys(t.weights).map(function(k){
      var total=Object.values(t.weights).reduce(function(a,b){return a+b},0);
      return k+' '+(t.weights[k]/total*100).toFixed(1)+'%'}).join(' · ')+
-    '</span></span>'+
+    '</span></span></span>'+
     '<span class="shopPrice">다이아 '+t.price+'</span></button>';
   }).join('')+
   '<button class="shopStarter" id="buyTriple"'+(tripleUnlocked?' disabled':'')+'><span class="grow"><span class="shopName">3배속 해금</span>'+
@@ -16737,6 +16769,12 @@ function restoreHeroesState(){
    if(cellRegion(savedRc[0],savedRc[1])===0){
     h.x=4032+(h.index%HERO_JOBS.length)*40-100;h.y=mapY(2528);
    }
+   /* 해자 옆 잔디 띠에 서 있던 주민은 울타리 안쪽 가까운 칸으로 옮긴다 */
+   if(moatStripCell(savedRc[0],savedRc[1])){
+    var nearStrip=nearestWalkableCell(savedRc[0],savedRc[1],4);
+    if(nearStrip){var nxy=cellXY(nearStrip[0],nearStrip[1]);
+     h.x=nxy[0];h.y=nxy[1];}
+   }
    h.tx=h.x;h.ty=h.y;
    if(s.face===1||s.face===-1)h.face=s.face;
    if(isFinite(s.hp))h.hp=saveClamp(s.hp,1,0,1);
@@ -18094,7 +18132,8 @@ function stepProjectiles(dtMs){
 /* ---------- 검증 훅 (?autotest=1, ?shot=full|village|bridge|forest) ---------- */
 window.__game={heroes:function(){return heroes},monsters:function(){return monsters},
  bfsPath:bfsPath,cellWalkable:cellWalkable,cellBlocked:cellBlocked,cellXY:cellXY,
- pointWalkable:pointWalkable,BRIDGE_ZONES:BRIDGE_ZONES,bridgeLanePoint:bridgeLanePoint,
+ pointWalkable:pointWalkable,moatStripCell:moatStripCell,
+ BRIDGE_ZONES:BRIDGE_ZONES,bridgeLanePoint:bridgeLanePoint,
  bridgeLaneSteer:bridgeLaneSteer,
  cellMaterial:cellMaterial,cellAt:cellAt,VILLAGE_OBJECTS:VILLAGE_OBJECTS,HUNT_OBJECTS:HUNT_OBJECTS,
  mapObjEls:function(){return staticObjects},
@@ -18277,7 +18316,7 @@ function runAutotest(){
   objBlocked+'/'+objSolid+' gate open '+gateOpen+'/6'+
   ' bridge posts open '+bridgeFenceOpen+'/4 fountain nbr '+fountainNbr+'/0'+
   ' wildflowers open '+wildOpen+'/0'+
-  ' blocked total '+blockedTotal+'/1438 overlay objs '+staticObjects.length+
+  ' blocked total '+blockedTotal+'/1480 overlay objs '+staticObjects.length+
   '/557 unreachable open '+unreachable);
  out.push('village trees '+VILLAGE_OBJECTS.filter(function(o){
   return o[2]==='tree_large'||o[2]==='tree_small'}).length+'/0 cleared walkable '+
