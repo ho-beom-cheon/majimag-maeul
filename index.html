@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <!-- 배포할 때 version.txt와 이 game-build 값을 같은 새 값으로 함께 바꾼다 -->
-<meta name="game-build" content="20270102-0545-job-name-only">
+<meta name="game-build" content="20270102-0550-remove-journal">
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2b2014">
@@ -12141,7 +12141,7 @@ function charPanelHtml(r){
    esc((ensureTrait(r)||['','특성',''])[1])+'</span></div>'+
    '<div class="traitDesc" id="traitDesc" hidden>'+
    esc((traitDefOf(r)||['','',''])[2])+'</div>'+
-  journalHtml(r)+'<h3>장비</h3>'+equipGridHtml(r)+
+  '<h3>장비</h3>'+equipGridHtml(r)+
   '<div style="display:flex;gap:5px;margin-top:7px">'+
   [['weapon-shop','검','무기상점으로 보내기'],['armor-shop','갑옷','방어구상점으로 보내기'],
    ['accessory-shop','반지','장신구상점으로 보내기']].map(function(pair){
