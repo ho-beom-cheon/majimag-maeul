@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <!-- 배포할 때 version.txt와 이 game-build 값을 같은 새 값으로 함께 바꾼다 -->
-<meta name="game-build" content="20270102-0015-raid-side-water">
+<meta name="game-build" content="20270102-0020-map-edge-gear-compact">
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2b2014">
@@ -1788,11 +1788,11 @@ input[type=range]{accent-color:#dfae52}
 .tileGrid.gearTiles .shopTile .nm{height:auto;min-height:1.2em}
 /* 장비 진열: 이름·아이콘만 크게, 정보는 클릭 상세 창에서 (그늘이 직접) */
 .tileGrid.gearTiles{grid-template-columns:repeat(3,1fr);gap:8px}
-.gearTile{padding:12px 4px 10px;gap:6px;min-height:118px;justify-content:center}
-.gearTile .goodsIco{width:76px;height:76px;font-size:44px}
+.gearTile{padding:10px 4px 8px;gap:5px;min-height:104px;justify-content:center}
+.gearTile .goodsIco{width:64px;height:64px;flex:none;margin:0 auto;font-size:38px}
 .gearTile .nm{font-size:13px}
 .gearDetailIco{display:grid;place-items:center;padding:14px 0 4px}
-.gearDetailIco .goodsIco{width:128px;height:128px;font-size:76px}
+.gearDetailIco .goodsIco{width:112px;height:112px;flex:none;font-size:66px}
 .gearDetailName{text-align:center;font-size:19px;font-weight:900;color:#fff3d6}
 .gearDetailSub{text-align:center;font-size:12.5px;font-weight:800;color:#9fb8ae;margin-top:2px}
 .gearDetailRows{margin:12px auto 0;max-width:340px}
@@ -4807,11 +4807,36 @@ function floorTileCanvas(img,lv,xx,yy,now){
      색(#10191a)을 투명하게 빼고, 아래 배경 그라데이션이 비치게
      한다. 검은 덩어리 대신 깊은 물 위에 뜬 섬처럼 보인다 */
   var idata=cx.getImageData(0,0,cv.width,cv.height),px=idata.data;
+  /* 외곽 검은 자국 제거(그늘이 직접): 맵 밖 색뿐 아니라 그 그림자
+     (#0a1113)와 외곽 검은 테두리까지, 타일 가장자리에서 이어진
+     어두운 픽셀만 flood fill로 투명하게 뺀다. 내부 바닥의 어두운
+     무늬는 가장자리와 이어지지 않아 그대로 남는다 */
+  var W=cv.width,H=cv.height,seen=new Uint8Array(W*H),stack=[];
+  function outsideCand(i){
+   var o=i*4;
+   return Math.max(Math.abs(px[o]-16),Math.abs(px[o+1]-25),
+    Math.abs(px[o+2]-26))<=30;
+  }
+  function pushOut(i){if(!seen[i]&&outsideCand(i)){seen[i]=1;stack.push(i)}}
+  for(var bx=0;bx<W;bx++){pushOut(bx);pushOut((H-1)*W+bx)}
+  for(var by=0;by<H;by++){pushOut(by*W);pushOut(by*W+W-1)}
+  while(stack.length){
+   var ci=stack.pop(),cxp=ci%W,cyp=(ci/W)|0;
+   px[ci*4+3]=0;
+   if(cxp>0)pushOut(ci-1);
+   if(cxp<W-1)pushOut(ci+1);
+   if(cyp>0)pushOut(ci-W);
+   if(cyp<H-1)pushOut(ci+W);
+  }
+  /* 남은 경계 프린지: 맵 밖 색에 가까운 픽셀은 반투명으로 눌러
+     검은 줄이 다시 보이지 않게 한다 */
   for(var pi=0;pi<px.length;pi+=4){
+   if(!px[pi+3])continue;
    var dd=Math.max(Math.abs(px[pi]-16),Math.abs(px[pi+1]-25),
     Math.abs(px[pi+2]-26));
    if(dd<=4)px[pi+3]=0;
-   else if(dd<16)px[pi+3]=Math.round((dd-4)/12*255);
+   else if(dd<16)px[pi+3]=Math.min(px[pi+3],
+    Math.round((dd-4)/12*255));
   }
   cx.putImageData(idata,0,0);
   c={img:img,eff:eff,canvas:cv};
