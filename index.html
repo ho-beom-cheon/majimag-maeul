@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <!-- 배포할 때 version.txt와 이 game-build 값을 같은 새 값으로 함께 바꾼다 -->
-<meta name="game-build" content="20270102-1145-named-aura">
+<meta name="game-build" content="20270102-1150-named-aura-tight">
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2b2014">
@@ -5338,7 +5338,7 @@ function drawSpriteCell(img,sx,sy,cellW,cellH,dx,dy,dw,dh,flash,soft,outline,glo
  if(outline){
   /* 화면 기준 약 1.6px 테두리: 줌·셀 배율로 소스 px를 역산해
      단계(1/1.5/2/3px)로 나눠 캐시 변형을 제한한다 */
-  var want=1.6/(cam.s*(dw/cellW));
+  var want=(glow?0.8:1.6)/(cam.s*(dw/cellW));
   var pad=Math.max(1,Math.min(3,Math.round(want)));
   var baked=outlinedCell(img,sx,sy,cellW,cellH,pad,glow);
   var ex=baked._pad*dw/cellW,ey=baked._pad*dh/cellH;
@@ -5837,12 +5837,12 @@ function drawMonsterBody(m){
    Math.floor(shownFrame/pxShown[4])*pxShown[3],pxShown[2],pxShown[3],
    (pxShown[0]-pxShown[5])*psc,(pxShown[1]-pxShown[6])*psc,
    pxShown[2]*psc,pxShown[3]*psc,m.flashT>0,false,true,
-   m.named?'rgba(190,90,255,.35)':null);
+   m.named?'rgba(190,90,255,.55)':null);
  }else drawSpriteCell(m.sheetImg,(shownFrame%8)*sp.cellW,
   Math.floor(shownFrame/8)*sp.cellH,sp.cellW,sp.cellH,
   -sp.anchorX*m.scale,-(sp.groundY+1)*m.scale,
   sp.cellW*m.scale,sp.cellH*m.scale,m.flashT>0,false,true,
-  m.named?'rgba(190,90,255,.35)':null);
+  m.named?'rgba(190,90,255,.55)':null);
  gtx.restore();
 }
 function drawMonsterTag(m){
