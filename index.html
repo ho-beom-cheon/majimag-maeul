@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <!-- 배포할 때 version.txt와 이 game-build 값을 같은 새 값으로 함께 바꾼다 -->
-<meta name="game-build" content="20270102-0650-storage-revert-white">
+<meta name="game-build" content="20270102-0655-safe-area">
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2b2014">
@@ -51,7 +51,7 @@ button{font-family:inherit;cursor:pointer;color:inherit}
 /* 상단 HUD 축소(작업자: 그늘이 직접): 재화 3개 알약+주민 알약을 아이콘+숫자만
    있는 한 줄 슬림 바(높이 38px)로 합치고, 우측 버튼도 얇게 줄여 맵을 덜 가린다.
    재화 항목을 누르면 기존 획득처 안내가 그대로 뜬다 */
-#hud{position:fixed;left:10px;top:calc(8px + env(safe-area-inset-top,0px));z-index:30;pointer-events:none}
+#hud{position:fixed;left:calc(10px + env(safe-area-inset-left,0px));max-width:calc(100vw - 86px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px));top:calc(8px + env(safe-area-inset-top,0px));z-index:30;pointer-events:none}
 #curBar{display:flex;align-items:center;height:38px;padding:0 12px 0 6px;border-radius:999px;
  background:linear-gradient(180deg,rgba(52,39,24,.9),rgba(34,25,16,.9));
  border:1.5px solid rgba(216,185,130,.75);box-shadow:0 3px 10px rgba(0,0,0,.4);
@@ -82,11 +82,11 @@ button{font-family:inherit;cursor:pointer;color:inherit}
 /* 설정 기어(48px)는 아래 버튼(56px)과 중심을 맞추고(right 14),
    버튼 열은 기어 아래 8px 간격(top 64=8+48+8)으로 겹치지 않게 둔다
    (작업자: 그늘이 직접) */
-#topRight{position:fixed;right:14px;top:calc(8px + env(safe-area-inset-top,0px));z-index:30}
+#topRight{position:fixed;right:calc(14px + env(safe-area-inset-right,0px));top:calc(8px + env(safe-area-inset-top,0px));z-index:30}
 #gear{width:48px;height:48px;border-radius:50%;border:1.5px solid rgba(232,216,182,.8);background:rgba(46,36,24,.88);font-size:17px;line-height:1;box-shadow:0 3px 10px rgba(0,0,0,.4)}
 
 /* zoom controls */
-#zoomCtl{position:fixed;right:10px;top:calc(64px + env(safe-area-inset-top,0px));z-index:25;display:flex;flex-direction:column;gap:6px}
+#zoomCtl{position:fixed;right:calc(10px + env(safe-area-inset-right,0px));top:calc(64px + env(safe-area-inset-top,0px));z-index:25;display:flex;flex-direction:column;gap:6px}
 /* 오른쪽 버튼들(배속·넓게·마을·새 주민)은 라운딩을 줄여 거의 사각형으로 (작업자: 그늘이 직접) */
 #zoomCtl button{width:56px;height:36px;padding:0 4px;border-radius:4px;border:1.5px solid rgba(216,185,130,.8);
  background:rgba(43,32,20,.9);color:#ffeec4;font-size:13.5px;font-weight:900;box-shadow:0 3px 10px rgba(0,0,0,.4)}
