@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <!-- 배포할 때 version.txt와 이 game-build 값을 같은 새 값으로 함께 바꾼다 -->
-<meta name="game-build" content="20270101-2007-remove-shard-assign-village">
+<meta name="game-build" content="20270101-2012-pet-follow-smaller">
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2b2014">
@@ -8046,34 +8046,48 @@ function petImg(key){
  }
  return petImgs[key];
 }
-/* 펫 그리기: 나는 펫은 얼굴 옆쪽(앞쪽 위), 걷는 펫은 발밑 옆.
-   위치는 부드럽게 따라오고, 포털·순간이동처럼 멀어지면 바로 붙는다 */
+/* 펫 그리기: 몸에 붙지 않고 졸졸 따라온다. 주민이 지나간 길을
+   잠깐 늦게 따라가므로 걸을 땐 뒤에 떨어져 오고, 멈추면 옆에 선다.
+   나는 펫은 얼굴 옆쪽 높이, 걷는 펫은 발밑. 멀어지면 바로 붙는다 */
 function drawPet(h){
  if(!h||h.state==='soul'||h.state==='death'||h.state==='revive'||
-  h.state==='teleport')return;
+  h.state==='teleport'){if(h)h.petTrail=null;return}
  var pet=petOf(h.resident);if(!pet)return;
  var img=petImg(pet.key);
  if(!img.complete||!img.naturalWidth)return;
  var fly=pet.move==='fly';
- var tx=h.x+h.face*(fly?42:36),ty=fly?h.y-58:h.y+3;
  var now=performance.now();
  if(h.petKey!==pet.key||h.petX===undefined||
-  Math.hypot(tx-h.petX,ty-h.petY)>280){
-  h.petKey=pet.key;h.petX=tx;h.petY=ty;h.petT=now;
- }else{
-  var dt=Math.min(100,now-(h.petT||now));h.petT=now;
-  var k=1-Math.exp(-dt/(fly?90:140));
-  h.petX+=(tx-h.petX)*k;h.petY+=(ty-h.petY)*k;
+  Math.hypot(h.x-h.petX,h.y-h.petY)>320){
+  h.petKey=pet.key;h.petTrail=null;
+  h.petX=h.x-h.face*(fly?-38:36);h.petY=fly?h.y-54:h.y+4;h.petT=now;
+ }
+ /* 주민 위치 기록: 펫은 이 길을 늦게 따라간다 */
+ if(!h.petTrail)h.petTrail=[];
+ var tr=h.petTrail,last=tr[tr.length-1];
+ if(!last||now-last.t>=50||Math.hypot(h.x-last.x,h.y-last.y)>24)
+  tr.push({t:now,x:h.x,y:h.y,face:h.face});
+ while(tr.length>2&&now-tr[0].t>900)tr.shift();
+ var lag=fly?340:460,goal=tr[0];
+ for(var i=tr.length-1;i>=0;i--){if(now-tr[i].t>=lag){goal=tr[i];break}}
+ var tx=goal.x+(fly?goal.face*38:-goal.face*34);
+ var ty=fly?goal.y-54:goal.y+4;
+ var dt=Math.min(100,now-(h.petT||now));h.petT=now;
+ var dx=tx-h.petX,dy=ty-h.petY,dist=Math.hypot(dx,dy);
+ if(dist>1.5){ /* 너무 가까우면 멈춰 서고, 멀면 졸졸 쫓아온다 */
+  var k=1-Math.exp(-dt/(fly?130:170));
+  h.petX+=dx*k;h.petY+=dy*k;
+  if(Math.abs(dx)>6)h.petFace=dx>0?1:-1;
  }
  var bob=fly?Math.sin(now/260+(h.petSeed||0))*3:0;
- var size=(pet.grade==='legend'?64:fly?58:50)*(h.tagScale||1)/.558;
- size=Math.max(38,Math.min(72,size));
+ var size=(pet.grade==='legend'?54:fly?48:40)*(h.tagScale||1)/.558;
+ size=Math.max(32,Math.min(60,size));
  if(!fly)drawGroundShadow(h.petX,h.petY-2,size*.42,6,h.opacity);
  var frame=Math.floor(now/110)%8;
  gtx.save();
  gtx.globalAlpha=h.opacity;
  gtx.translate(h.petX,h.petY+bob);
- gtx.scale(h.face>=0?1:-1,1); /* 원본은 오른쪽 전방 */
+ gtx.scale((h.petFace||h.face)>=0?1:-1,1); /* 원본은 오른쪽 전방 */
  gtx.drawImage(img,(frame%4)*128,Math.floor(frame/4)*128,128,128,
   -size/2,fly?-size/2:-size+4,size,size);
  gtx.restore();
@@ -8084,8 +8098,7 @@ function petPanelHtml(r){
    '-icon.webp" alt="'+esc(cur.name)+'"><div><div class="t1" style="font-weight:900">'+
    esc(cur.name)+' <span style="color:'+PET_GRADES[cur.grade].color+'">'+
    PET_GRADES[cur.grade].name+'</span></div><div class="t2">공격·방어·체력 +'+
-   Math.round(PET_GRADES[cur.grade].buff*100)+'% · '+
-   (cur.move==='fly'?'얼굴 옆에서 날아요':'발밑에서 걸어요')+'</div></div></div>'
+   Math.round(PET_GRADES[cur.grade].buff*100)+'%</div></div></div>'
   :'<p class="hint" style="margin:0">붙은 펫이 없어요. 보유한 펫을 눌러 붙여 주세요.</p>';
  var tiles=PETS.map(function(p){
   var owned=st.owned[p.key]||0,on=cur&&cur.key===p.key;
