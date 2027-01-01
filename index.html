@@ -5,20 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <!-- 배포할 때 version.txt와 이 game-build 값을 같은 새 값으로 함께 바꾼다 -->
-<meta name="game-build" content="20270102-0740-no-level-lines">
+<meta name="game-build" content="20270102-0745-visible-perf">
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2b2014">
 <title>마지막 마을</title>
 <!-- 숲 몬스터 대기·걷기 격자 시트 우선 로딩 (가로 4096px 넘는 한 줄 시트는 모바일 캔버스에서 몸이 투명해진다) -->
-<link rel="preload" as="image" fetchpriority="high" href="assets/motion/forest-bandit-idle-px.webp">
-<link rel="preload" as="image" fetchpriority="high" href="assets/motion/forest-bandit-walk-grid.webp">
-<link rel="preload" as="image" fetchpriority="high" href="assets/motion/forest-deserter-pack-idle.webp">
-<link rel="preload" as="image" fetchpriority="high" href="assets/motion/forest-deserter-pack-walk.webp">
-<link rel="preload" as="image" fetchpriority="high" href="assets/motion/forest-wolf-beast-idle-px.webp">
-<link rel="preload" as="image" fetchpriority="high" href="assets/motion/forest-wolf-beast-walk-grid.webp">
-<link rel="preload" as="image" fetchpriority="high" href="assets/motion/forest-boar-beast-idle-px.webp">
-<link rel="preload" as="image" fetchpriority="high" href="assets/motion/forest-boar-beast-walk-grid.webp">
 <!-- 주민 6명 사용자 제공 팩(Resident_Motions_24: 기사·버서커·도적·궁수·성직자 v0, 마법사 v1)
      대기·걷기 8열 격자 시트 우선 로딩 -->
 <link rel="preload" as="image" fetchpriority="high" href="assets/characters/knight-v1-idle.webp">
@@ -6262,14 +6254,13 @@ function renderWorld(now){
   }else break;
  }
  lastVisibleObjects=drawn;
- drawDropFx(); /* 재료 드랍 표시: 오브젝트·엔티티 위에 떠오른다 */
- drawBursts();drawFloatNums(); /* 성공 파티클·데미지/회복 숫자 */
+ if(!DRAGGING){drawDropFx();drawBursts();drawFloatNums()} /* 드래그 중엔 보이는 화면 우선 */
  drawGhost();
  /* 리마스터링 그레이드: 햇빛·비네트를 월드 전체 위에 한 번 얹어
     바닥·오브젝트·캐릭터 색감을 낮 분위기로 통일한다 */
  gtx.setTransform(1,0,0,1,0,0);
  /* 최저: 햇빛·비네트 그레이드 전체 화면 블릿을 끈다(해상도는 그대로) */
- if(gradeOverlay&&!gfxLow()){
+ if(gradeOverlay&&!gfxLow()&&!DRAGGING){
   gtx.imageSmoothingQuality='low'; /* 그라데이션 확대는 bilinear로 충분하다 */
   gtx.drawImage(gradeOverlay,0,0,gameCanvas.width,gameCanvas.height);
  }
@@ -14608,7 +14599,7 @@ function stepGame(now){
    if(offView(hh.state==='soul'?hh.soulX:hh.x,
      hh.state==='soul'?hh.soulY:hh.y,240)){
     hh._gfxAcc=(hh._gfxAcc||0)+dtMs;
-    if(hh._gfxAcc>=(gfxLow()?160:100)){
+    if(hh._gfxAcc>=(gfxLow()?200:140)){
      stepHero(hh,hh._gfxAcc);hh._gfxAcc=0}
    }else{
     var hdt=dtMs+(hh._gfxAcc||0);hh._gfxAcc=0;
@@ -16204,7 +16195,7 @@ function stepMonsters(dtMs){
   var mdt=dtMs;
   if(!m.boss&&m.state!=='respawn'&&offView(m.x,m.y,240)){
    m._gfxAcc=(m._gfxAcc||0)+dtMs;
-   if(m._gfxAcc<(gfxLow()?160:100))return;
+   if(m._gfxAcc<(gfxLow()?200:140))return;
    mdt=m._gfxAcc;m._gfxAcc=0;
   }else if(m._gfxAcc){mdt=dtMs+m._gfxAcc;m._gfxAcc=0}
   /* 시트 도착 대기 감시 (작업자: 그늘이 직접): 로딩이 실패했거나 큐에서
