@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <!-- 배포할 때 version.txt와 이 game-build 값을 같은 새 값으로 함께 바꾼다 -->
-<meta name="game-build" content="20270102-1125-zoom-range">
+<meta name="game-build" content="20270102-1130-kakao-redirect">
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2b2014">
@@ -20805,6 +20805,16 @@ init();
   });
   return;
  }
+ var kakaoCode=new URLSearchParams(location.search).get('code');
+ if(kakaoCode&&window.firebase){
+  history.replaceState(null,'',location.pathname);
+  if(!firebase.apps.length)firebase.initializeApp(window.FIREBASE_CONFIG);
+  firebase.functions().httpsCallable('kakaoToken')({code:kakaoCode})
+   .then(function(res){return firebase.auth().signInWithCustomToken(res.data.customToken)})
+   .then(function(){localStorage.setItem(KEY,'google');location.reload()})
+   .catch(function(e){alert('카카오 연결 실패: '+e.message)});
+  return;
+ }
  if(localStorage.getItem(KEY))return;
  var gate=document.createElement('div');gate.id='accountGate';
  gate.innerHTML='<div class="accountBox"><h2 style="letter-spacing:.14em">LASTHAVEN</h2><p>마지막 안식처에 오신 걸 환영합니다</p>'+
@@ -20834,15 +20844,8 @@ init();
   }).catch(function(e){alert('로그인 실패: '+e.message)});
  };
  document.getElementById('accKakao').onclick=function(){
-  if(!window.Kakao){alert('카카오 연결을 불러오지 못했어요.');return}
-  if(!Kakao.isInitialized())Kakao.init('c26d718d74753a4ecd0f1561fa9ec3be');
-  Kakao.Auth.login({success:function(auth){
-   if(!firebase.apps.length)firebase.initializeApp(window.FIREBASE_CONFIG);
-   firebase.functions().httpsCallable('kakaoToken')({accessToken:auth.access_token})
-   .then(function(res){return firebase.auth().signInWithCustomToken(res.data.customToken)})
-   .then(function(){done('google')})
-   .catch(function(e){alert('카카오 연결 실패: '+e.message)});
-  },fail:function(e){alert('카카오 로그인 실패: '+JSON.stringify(e))}});
+  location.href='https://kauth.kakao.com/oauth/authorize?client_id=0594599008bb2d4357879aeb88bd6a21&redirect_uri='+
+   encodeURIComponent('https://ho-beom-cheon.github.io/majimag-maeul/')+'&response_type=code';
  };
 })();
 </script>
