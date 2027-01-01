@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <!-- 배포할 때 version.txt와 이 game-build 값을 같은 새 값으로 함께 바꾼다 -->
-<meta name="game-build" content="20270102-1110-download-keep">
+<meta name="game-build" content="20270102-1115-always-sharp">
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2b2014">
@@ -6154,7 +6154,7 @@ function renderWorld(now){
  drawPads(now,left,right,top,bottom); /* 패드는 바닥 문양이라 오브젝트·주민 아래에 그린다 */
  /* 오브젝트·개체 스프라이트는 소스:화면 비율이 1:1 근처라 medium
     스무딩으로 충분하다(맵 타일은 위에서 high 유지, 고품질은 전부 high) */
- if(!gfxHigh())gtx.imageSmoothingQuality='medium';
+ gtx.imageSmoothingQuality='high';
  if(window.monsters)for(var bi=0;bi<monsters.length;bi++)
   if(monsters[bi].boss&&!offView(monsters[bi].x,monsters[bi].y,520))
    drawBossTelegraph(monsters[bi]);
