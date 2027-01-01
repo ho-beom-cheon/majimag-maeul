@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <!-- 배포할 때 version.txt와 이 game-build 값을 같은 새 값으로 함께 바꾼다 -->
-<meta name="game-build" content="20270102-0805-nextgoal-color">
+<meta name="game-build" content="20270102-0810-shop-redesign">
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2b2014">
@@ -2080,6 +2080,16 @@ button{-webkit-tap-highlight-color:transparent}
 #sheet .storageHead,#sheet .sheetHead,#sheet .resHead,#sheet .charHead{border-top:0;box-shadow:none}
 
 #nextGoal{background:rgba(46,42,38,.94)!important;border:1px solid #575046!important;color:#f3ead8!important;box-shadow:0 3px 10px rgba(0,0,0,.35)}
+
+/* 상점 개편 (그늘이 직접) */
+#sheet.shop .shopStarter,#sheet.shop .shopPack{background:#3a352f;border:1px solid #575046;border-radius:14px;color:#f3ead8;box-shadow:none;padding:14px}
+#sheet.shop .shopName{font-size:16px;font-weight:900;color:#fff3d6}
+#sheet.shop .shopDesc{color:#d8cbb2;font-size:13px;line-height:1.5}
+#sheet.shop .shopProb{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;border:0;padding:0}
+#sheet.shop .shopProb i{font-style:normal;background:#2e2a26;border:1px solid #6b6254;border-radius:999px;padding:4px 9px;color:#ffd968;font-size:13px;font-weight:900}
+#sheet.shop .shopPrice{background:#c9972f;color:#241a08;border:0;border-radius:999px;padding:7px 11px;font-weight:900;white-space:nowrap}
+#sheet.shop .shopBalance{color:#d8cbb2}
+#sheet.shop .shopNote{color:#b8ab94}
 </style>
 </head>
 <body>
@@ -12723,7 +12733,7 @@ function renderShop(){
   '<span class="grow"><span class="shopName">펫 소환</span>'+
   '<span class="shopDesc" style="display:block">17종 · 보유 '+
   Object.values(petState().owned).reduce(function(a,b){return a+b},0)+
-  '마리<span class="shopProb">보통 60% · 레어 27% · 에픽 10% · 전설 3%<br>에픽 이상 30회 · 전설 100회 보장</span></span></span>'+
+  '마리<span class="shopProb"><i>보통 60%</i><i>레어 27%</i><i>에픽 10%</i><i>전설 3%</i><i>에픽 30회 보장</i><i>전설 100회 보장</i></span></span></span>'+
   '<span class="shopPrice">다이아 '+PET_PRICE+'</span></button>'+
   SUMMON_TICKETS.map(function(t){
    return '<button class="shopStarter buySummon" style="box-shadow:inset 4px 0 0 '+RARITY_STYLE[t.key].rc+'">'+
@@ -12732,7 +12742,7 @@ function renderShop(){
     '<span class="shopDesc" style="display:block">보유 '+summonTickets[t.key]+'장 · 새 주민 창에서 사용'+
     '<span class="shopProb">'+Object.keys(t.weights).map(function(k){
      var total=Object.values(t.weights).reduce(function(a,b){return a+b},0);
-     return k+' '+(t.weights[k]/total*100).toFixed(1)+'%'}).join(' · ')+
+     return '<i>'+k+' '+(t.weights[k]/total*100).toFixed(1)+'%</i>'}).join('')+
     '</span></span></span>'+
     '<span class="shopPrice">다이아 '+t.price+'</span></button>';
   }).join('')+
