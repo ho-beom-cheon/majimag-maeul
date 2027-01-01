@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <!-- 배포할 때 version.txt와 이 game-build 값을 같은 새 값으로 함께 바꾼다 -->
-<meta name="game-build" content="20270102-0615-storage-only">
+<meta name="game-build" content="20270102-0620-storage-header">
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2b2014">
@@ -12594,7 +12594,6 @@ function renderStorage(){
  }
  showSheet(
   '<div class="storageHead"><span class="sheetTitle">마을 창고</span>'+
-  '<span class="count">'+all.length+'종 · '+fmt(totalCount)+'개</span>'+
   '<button class="closeBtn" id="sheetClose" aria-label="닫기">✕</button></div>'+
   '<div class="storageCur">'+
   [['gold','골드',currency.gold],['crystal','크리스탈',currency.crystal],
