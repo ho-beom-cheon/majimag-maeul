@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <!-- 배포할 때 version.txt와 이 game-build 값을 같은 새 값으로 함께 바꾼다 -->
-<meta name="game-build" content="20270102-0720-storage-padding">
+<meta name="game-build" content="20270102-0725-pet-equip-modal">
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2b2014">
@@ -2046,6 +2046,15 @@ button{-webkit-tap-highlight-color:transparent}
 #sheet.storageInv .storageGrid{margin-top:12px}
 #sheet.storageInv .facPager{margin-top:14px}
 #sheet.storageInv .storageDetail{margin-top:12px}
+
+#petEquipModal{position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.55);display:grid;place-items:center;padding:18px}
+.petEquipBox{width:min(420px,100%);max-height:82dvh;overflow:auto;background:#2e2a26;color:#f3ead8;border:1px solid #575046;border-radius:16px;padding:16px}
+.petEquipHead{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;font-size:17px}
+.petEquipHead button{width:38px;height:38px;border-radius:50%;border:1px solid #575046;background:#3a352f;color:#f3ead8}
+.petEquipList{display:grid;gap:8px}
+.petEquipRow{display:flex;align-items:center;gap:10px;width:100%;min-height:54px;padding:6px 10px;border:1px solid #575046;border-radius:12px;background:#3a352f;color:#f3ead8;text-align:left;font-weight:800}
+.petEquipRow img{width:42px;height:42px;object-fit:contain}
+.petEquipRow small{margin-left:auto;color:#b8ab94;font-weight:700}
 </style>
 </head>
 <body>
@@ -12568,7 +12577,7 @@ function storageItems(){
   var owned=petState().owned[p.key]||0;if(owned<=0)return;
   var holders=RESIDENTS.filter(function(r){return petOf(r)&&petOf(r).key===p.key})
    .map(function(r){return r.name});
-  items.push({key:'pet:'+p.key,kind:'pet',id:p.key,name:p.name,count:owned,
+  for(var pi=0;pi<owned;pi++)items.push({key:'pet:'+p.key+':'+pi,kind:'pet',id:p.key,name:p.name,count:1,
    desc:PET_GRADES[p.grade].name+' · '+petEffectText(p),
    owners:holders.length?holders.join(' · ')+' 장착 중':'창고 보관 중'});
  });
@@ -12587,6 +12596,25 @@ function storageItems(){
 function storageItemIcon(i){
  if(i.kind==='pet')return '<img src="assets/pets/'+i.id+'-icon.webp" alt="" style="width:52px;height:52px;object-fit:contain">';
  return i.kind==='mat'?matIconHtml(i.id):goodsIconHtml(i.id,i.tier||0);
+}
+function openPetEquip(key){
+ var old=document.getElementById('petEquipModal');if(old)old.remove();
+ var p=PET_BY_KEY[key];if(!p)return;
+ var wrap=document.createElement('div');wrap.id='petEquipModal';
+ wrap.innerHTML='<div class="petEquipBox"><div class="petEquipHead"><b>'+
+  esc(p.name)+' 장착</b><button type="button" id="petEquipClose" aria-label="닫기">✕</button></div>'+
+  '<div class="petEquipList">'+RESIDENTS.map(function(r){
+   var cur=petOf(r),on=cur&&cur.key===key;
+   return '<button type="button" class="petEquipRow" data-pet-resident="'+r.id+'">'+
+    '<img src="'+residentSprite(r)+'" alt=""><span>'+esc(r.name)+'</span>'+
+    '<small>'+(on?'장착 중':cur?esc(cur.name):'')+'</small></button>'}).join('')+
+  '</div></div>';
+ document.body.appendChild(wrap);
+ wrap.onclick=function(e){if(e.target===wrap)wrap.remove()};
+ wrap.querySelector('#petEquipClose').onclick=function(){wrap.remove()};
+ wrap.querySelectorAll('[data-pet-resident]').forEach(function(b){
+  b.onclick=function(){var r=residentById(b.dataset.petResident);
+   if(r&&assignPet(r,key)){wrap.remove();renderStorage()}}});
 }
 function renderStorage(){
  var all=storageItems();
@@ -12610,7 +12638,7 @@ function renderStorage(){
    (sel&&i.key===sel.key)+'" aria-label="'+esc(i.name)+' '+i.count+'개">'+
    '<span class="cnt">'+fmt(i.count)+'</span>'+
    storageItemIcon(i)+
-   '<span class="nm">'+(i.kind==='pet'?'':esc(i.name))+'</span></button>';
+   '<span class="nm">'+esc(i.name)+'</span></button>';
  }).join('');
  if(!list.length)
   cells='<div class="storageEmpty">'+
@@ -12636,11 +12664,8 @@ function renderStorage(){
    '개</div><div class="t2">'+esc(sel.desc)+
    (sel.price?' · 재료상점 구매 단가 골드 '+fmt(sel.price):'')+
    '<br>보유 · '+esc(sel.owners)+'</div></div>'+
-   (sel.kind==='pet'?'<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:10px">'+
-    RESIDENTS.map(function(r){var on=petOf(r)&&petOf(r).key===sel.id;
-     return '<button type="button" class="actBtn" data-storage-pet="'+sel.id+
-      '" data-resident-id="'+r.id+'" style="flex:1 1 30%;min-height:44px">'+
-      esc(r.name)+(on?' 해제':' 장착')+'</button>'}).join('')+'</div>':'')+'</div>'
+   '</div>'+
+   (sel.kind==='pet'?'<button type="button" class="actBtn" id="petEquipOpen" style="width:100%;min-height:46px;margin-top:10px">장착</button>':'')
    :'')+
   (pages>1?'<div class="facPager">'+
    '<button data-storage-page="-1"'+(storagePage<=0?' disabled':'')+
@@ -12654,9 +12679,7 @@ function renderStorage(){
    renderStorage()}});
  sheet.querySelectorAll('[data-storage-item]').forEach(function(b){
   b.onclick=function(){storageSel=b.dataset.storageItem;renderStorage()}});
- sheet.querySelectorAll('[data-storage-pet]').forEach(function(b){
-  b.onclick=function(){var r=residentById(b.dataset.residentId);
-   if(r&&assignPet(r,b.dataset.storagePet))renderStorage()}});
+ var pe=$('#petEquipOpen');if(pe)pe.onclick=function(){openPetEquip(sel.id)};
  sheet.querySelectorAll('[data-storage-page]').forEach(function(b){
   b.onclick=function(){
    storagePage+=+b.dataset.storagePage;storageSel=null;renderStorage()}});
