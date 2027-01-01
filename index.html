@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <!-- 배포할 때 version.txt와 이 game-build 값을 같은 새 값으로 함께 바꾼다 -->
-<meta name="game-build" content="20270102-0430-material-walk-sell">
+<meta name="game-build" content="20270102-0440-zoom-out-limit">
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2b2014">
@@ -6217,13 +6217,36 @@ function flyTo(x,y,s){
 function villageScale(){return Math.max(VW/3300,(VH-76)/3800)*1.5}
 function fitScale(){return Math.min(VW/(MAP_BOUNDS.r-MAP_BOUNDS.l),
  (VH-76)/(MAP_BOUNDS.b-MAP_BOUNDS.t))*.98}
-/* 카메라 축소 한계 (작업자: 그늘이 직접): 기본 마을 줌의 1/1.15까지였던
-   축소를 한 단계(휠 한 칸 1.14배) 더 풀어 1/1.31까지 축소할 수 있다
-   (사용자 지시). 확대 한계(.92)와 기본 줌(villageScale)은 그대로다.
-   저장된 카메라가 이보다 더 축소돼 있으면 applyCam이 한계 안으로
-   맞추고, '넓게' 버튼도 이 한계까지 간다. 아주 큰 화면 캡도 같은
-   한 단계만큼 내려 .66으로 둔다 */
-function minCamScale(){return Math.min(.66,villageScale()/1.31)}
+/* 카메라 축소 한계 (작업자: 그늘이 직접, 사용자 지시): 모바일은
+   가장 큰 사냥터 하나가 다 보일 정도까지만 축소하고 그 이상은
+   금지한다(전체 맵을 다 그리면 렌더링 랙). 웹은 기본 마을 줌의
+   1/1.5까지 축소한다. 확대 한계(.92)와 기본 줌은 그대로다.
+   저장된 카메라가 한계보다 더 축소돼 있으면 applyCam이 맞춘다 */
+function mobileCam(){
+ return (window.matchMedia&&matchMedia('(pointer:coarse)').matches)||
+  VW<=820&&VW<VH;
+}
+var huntingFitCache={key:'',s:0};
+function largestHuntingFitScale(){
+ var key=VW+'x'+VH;
+ if(huntingFitCache.key===key)return huntingFitCache.s;
+ var best=Infinity;
+ REGIONS.forEach(function(r){
+  if(r.type!=='hunting')return;
+  var l=Infinity,rr=-Infinity,t=Infinity,b=-Infinity;
+  r.poly.forEach(function(pt){
+   l=Math.min(l,pt[0]);rr=Math.max(rr,pt[0]);
+   t=Math.min(t,pt[1]);b=Math.max(b,pt[1])});
+  var s=Math.min(VW/(rr-l),(VH-76)/(b-t))*.98;
+  if(s<best)best=s;
+ });
+ huntingFitCache={key:key,s:best};
+ return best;
+}
+function minCamScale(){
+ if(mobileCam())return largestHuntingFitScale();
+ return Math.min(.60,villageScale()/1.5);
+}
 function toWorld(cx,cy){return[cam.x+(cx-VW/2)/cam.s,cam.y+(cy-viewH/2)/cam.s]}
 
 setInterval(function(){currency.crystal+=1;updateHud()},26000);
