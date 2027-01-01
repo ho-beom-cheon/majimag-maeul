@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <!-- 배포할 때 version.txt와 이 game-build 값을 같은 새 값으로 함께 바꾼다 -->
-<meta name="game-build" content="20270101-0730-ui-audit">
+<meta name="game-build" content="20270101-1857-offline-gold-crystal">
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2b2014">
@@ -16288,7 +16288,7 @@ function settleOffline(){
  if(!(away>=OFFLINE.MIN_MS))return; /* 시계 역행·짧은 재접속은 0 */
  var capped=Math.min(away,OFFLINE.MAX_MS);
  var minutes=capped/60000*OFFLINE.EFFICIENCY;
- var gold=0,kills=0,mats=0,levels=[];
+ var gold=0;
  var byRegion={};
  RESIDENTS.forEach(function(r){
   if(!REGION_LEVEL_RANGE[r.assign]||residentDiffBlocked(r))return;
@@ -16302,43 +16302,25 @@ function settleOffline(){
   var dps=0;party.forEach(function(r){var rs=residentStats(r);
    dps+=rs.atk*parseFloat(rs.spd)*(1+rs.crit/100*(rs.critDmg-100)/100)});
   var effDps=dps*100/(100+st.def);
-  var perMin=Math.min(effDps*60/Math.max(1,st.hp),
-   statueCount(region)*2); /* 동상 몬스터 수 기반 처치 상한 */
-  var k=Math.floor(perMin*minutes);if(k<=0)return;
-  kills+=k;
-  var g=Math.round(k*st.gold*hallGoldMult());gold+=g;
-  var expTotal=k*st.exp*EXP_EVENT_MULT;
+  /* 오프라인은 처치·경험치·레벨을 올리지 않는다. 골드·크리스탈만
+     사냥터 강도와 비운 시간으로 정산한다 (사용자 지시 2027-01-01) */
+  var rate=Math.min(effDps*60/Math.max(1,st.hp),
+   statueCount(region)*2); /* 동상 몬스터 수 기반 정산 상한 */
+  var amount=rate*minutes;if(amount<=0)return;
+  gold+=Math.round(amount*st.gold*hallGoldMult());
   party.forEach(function(r){
-   var rs=residentStats(r);
-   var share=party.length===1?1:
-    (rs.atk*parseFloat(rs.spd))/Math.max(1,party.reduce(
-     function(a,x){var xs=residentStats(x);
-      return a+xs.atk*parseFloat(xs.spd)},0));
-   var exp=expTotal*share*regionExpMult(r,region);
-   var before=r.lv;r.exp+=exp;
-   while(r.lv<LEVEL_MAX&&r.exp>=needExp(r.lv,r.rebirth,r.stage)){
-    r.exp-=needExp(r.lv,r.rebirth,r.stage);r.lv++}
-   if(r.lv>=LEVEL_MAX)r.exp=0;
-   if(r.lv>before)levels.push(r.name+' Lv.'+before+'→'+r.lv);
    /* 허기·에너지는 온라인 감소율×효율 시간만큼만 줄고 0 밑으로 안 간다.
       회복은 시설 이용분만이라 여기서 채우지 않는다 */
    r.hunger=Math.max(0,r.hunger-minutes*.5);
    r.energy=Math.max(0,r.energy-minutes*.7);
   });
-  var matCount=Math.floor(k*.3);
-  var commons=COMMON_MATS[MAT_DIFF_ID[globalDiff]]||[];
-  for(var i=0;i<matCount&&commons.length;i++){
-   if(grantMaterial(party[i%party.length],
-     commons[i%commons.length],1))mats++}
  });
- if(!kills&&!gold)return;
- currency.gold+=gold;
- var shinyGain=Math.min(3,Math.floor(kills*.0025));
- if(shinyGain){funState().shiny+=shinyGain;
-  funRecentRare('오프라인 · 반짝이는 전리품 '+shinyGain+'개')}
- funState().shinyPity=Math.min(400,(funState().shinyPity||0)+kills);
+ /* 크리스탈은 온라인 지급 주기(26초에 1개) 그대로, 효율 70% 적용 */
+ var crystal=Math.floor(minutes*60/26);
+ if(!gold&&!crystal)return;
+ currency.gold+=gold;currency.crystal+=crystal;
  offlineReport={awayMs:away,capped:away>OFFLINE.MAX_MS,
-  gold:gold,kills:kills,mats:mats,levels:levels,shiny:shinyGain};
+  gold:gold,crystal:crystal};
 }
 function showOfflineReport(){
  if(!offlineReport)return;var r=offlineReport;offlineReport=null;
@@ -16351,14 +16333,8 @@ function showOfflineReport(){
   (r.capped?' · 최대 12시간까지 정산돼요':'')+'</p>'+
   '<div class="facRow"><span class="grow t1">골드</span><b>+'+
   fmt(r.gold)+'</b></div>'+
-  '<div class="facRow"><span class="grow t1">처치</span><b>'+
-  fmt(r.kills)+'마리</b></div>'+
-  '<div class="facRow"><span class="grow t1">재료</span><b>'+
-  fmt(r.mats)+'개</b></div>'+
-  (r.shiny?'<div class="facRow"><span class="grow t1">반짝이는 전리품</span><b>+'+
-   r.shiny+'개</b></div>':'')+
-  (r.levels.length?'<div class="facRow"><span class="grow t1">'+
-   '레벨업</span><b>'+esc(r.levels.join(' · '))+'</b></div>':'')+
+  '<div class="facRow"><span class="grow t1">크리스탈</span><b>+'+
+  fmt(r.crystal)+'</b></div>'+
   '<button class="actBtn" id="offlineOk" '+
   'style="width:100%;min-height:52px;margin-top:14px">받기</button>',
   'offline','offline');
