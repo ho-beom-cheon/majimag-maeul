@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <!-- 배포할 때 version.txt와 이 game-build 값을 같은 새 값으로 함께 바꾼다 -->
-<meta name="game-build" content="20270102-1000-opening-lock">
+<meta name="game-build" content="20270102-1005-opening-hideall">
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2b2014">
@@ -2120,7 +2120,7 @@ button{-webkit-tap-highlight-color:transparent}
 .accountBox{background:transparent;border:0;box-shadow:none;text-align:center;padding-bottom:34px}
 .accountBox h2{font-size:42px;letter-spacing:.16em;text-shadow:0 4px 18px rgba(0,0,0,.7)}
 .accountBox p{color:#f3ead8;text-shadow:0 2px 8px rgba(0,0,0,.8)}
-body.accountOpen #hud,body.accountOpen #menu,body.accountOpen #gear,body.accountOpen .sideBtns,body.accountOpen #goalChip{display:none!important}
+body.accountOpen>*:not(#accountGate):not(#gameCanvas){display:none!important}
 </style>
 </head>
 <body>
