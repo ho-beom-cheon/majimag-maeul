@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <!-- 배포할 때 version.txt와 이 game-build 값을 같은 새 값으로 함께 바꾼다 -->
-<meta name="game-build" content="20270102-1155-no-save-protection">
+<meta name="game-build" content="20270102-1200-settings-simple">
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2b2014">
@@ -12806,31 +12806,19 @@ function renderShop(){
    최적화, 고품질은 효과 전부 켜기다. 바꾸면 즉시 적용되고
    저장돼 새로고침해도 유지된다 */
 function renderSettings(){
- var gfxBtns=[['low','최저','해상도 유지 · 효과 줄이기'],
-  ['normal','보통','해상도·효과 그대로'],
-  ['high','고품질','효과 전부 켜기']].map(function(g){
+ var gfxBtns=[['low','최저'],['normal','보통'],['high','고품질']].map(function(g){
   return '<button class="gfxBtn'+(gfxMode===g[0]?' on':'')+
-   '" data-gfx="'+g[0]+'" aria-pressed="'+(gfxMode===g[0])+'">'+
-   g[1]+'<small>'+g[2]+'</small></button>'}).join('');
+   '" data-gfx="'+g[0]+'">'+g[1]+'</button>'}).join('');
  showSheet('<div class="sheetHead"><span class="sheetTitle">설정 · 도움말</span>'+
   '<button class="closeBtn" id="sheetClose" aria-label="닫기">✕</button></div>'+
   '<div class="gfxTitle">그래픽</div>'+
   '<div class="gfxRow">'+gfxBtns+'</div>'+
-  '<div class="gfxTitle" style="margin-top:16px">효과음</div>'+
-  '<div class="gfxRow">'+
-  '<button class="gfxBtn'+(sfxOn?' on':'')+'" data-sfx="on" aria-pressed="'+sfxOn+'">켜기<small>클릭·건설·레벨업·부활·레이드 소환</small></button>'+
-  '<button class="gfxBtn'+(!sfxOn?' on':'')+'" data-sfx="off" aria-pressed="'+(!sfxOn)+'">끄기<small>소리 없이 플레이</small></button>'+
+  '<div class="gfxRow" style="margin-top:10px">'+
+  '<button class="gfxBtn'+(sfxOn?' on':'')+'" data-sfx="'+(sfxOn?'off':'on')+'">효과음 '+(sfxOn?'켜짐':'꺼짐')+'</button>'+
+  '<button class="gfxBtn'+(funState().fxOn?' on':'')+'" data-fun-fx="'+(funState().fxOn?'off':'on')+'">연출 '+(funState().fxOn?'켜짐':'꺼짐')+'</button>'+
+  '<button class="gfxBtn'+(funState().vibeOn?' on':'')+'" data-fun-vibe="'+(funState().vibeOn?'off':'on')+'">진동 '+(funState().vibeOn?'켜짐':'꺼짐')+'</button>'+
   '</div>'+
-  '<div class="gfxTitle" style="margin-top:16px">성장 연출 · 진동</div>'+
-  '<div class="gfxRow">'+
-  '<button class="gfxBtn'+(funState().fxOn?' on':'')+'" data-fun-fx="on">연출 켜기<small>배너·성장 카드</small></button>'+
-  '<button class="gfxBtn'+(!funState().fxOn?' on':'')+'" data-fun-fx="off">연출 끄기<small>조용히 플레이</small></button>'+
-  '<button class="gfxBtn'+(funState().vibeOn?' on':'')+'" data-fun-vibe="on">진동 켜기<small>환생·전직·레이드</small></button>'+
-  '<button class="gfxBtn'+(!funState().vibeOn?' on':'')+'" data-fun-vibe="off">진동 끄기</button>'+
-  '</div>'+
-  '<p class="gfxDesc">최저는 해상도 그대로, 효과만 줄여요.</p>'+
-  '<p class="hint" style="margin-top:12px">지도 끌기 이동 · 두 손가락/휠 확대 · 진행은 자동 저장돼요.</p>'+
-   '<div class="gfxTitle" style="margin-top:16px">계정</div><p class="gfxDesc" id="accountWho">로그인 확인 중</p>'+ '<div style="display:flex;gap:8px"><button class="actBtn" id="cloudUp" style="flex:1;min-height:48px">서버에 올리기</button><button class="actBtn" id="cloudDown" style="flex:1;min-height:48px">서버에서 불러오기</button></div>'+ '<button class="actBtn" id="accountLogout" style="width:100%;min-height:48px;margin-top:8px">연결 해제</button>'+ '<button class="actBtn" id="helpGuide" style="width:100%;min-height:48px;margin-top:16px">시작 안내 다시 보기</button>'+
+   '<div class="gfxTitle" style="margin-top:16px">계정</div><p class="gfxDesc" id="accountWho" style="margin:0 0 8px">로그인 확인 중</p>'+ '<div style="display:flex;gap:8px"><button class="actBtn" id="cloudUp" style="flex:1;min-height:48px">서버에 올리기</button><button class="actBtn" id="cloudDown" style="flex:1;min-height:48px">서버에서 불러오기</button></div>'+ '<button class="actBtn" id="accountLogout" style="width:100%;min-height:48px;margin-top:8px">연결 해제</button>'+ '<button class="actBtn" id="helpGuide" style="width:100%;min-height:48px;margin-top:16px">시작 안내 다시 보기</button>'+
   '<div style="display:flex;gap:8px;margin-top:8px"><button class="actBtn" id="helpFit" style="flex:1">넓게 보기</button>'+
   '<button class="actBtn" id="helpVillage" style="flex:1">마을로 이동</button></div>');
  sheet.querySelectorAll('[data-gfx]').forEach(function(b){
