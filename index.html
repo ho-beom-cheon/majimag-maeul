@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <!-- 배포할 때 version.txt와 이 game-build 값을 같은 새 값으로 함께 바꾼다 -->
-<meta name="game-build" content="20270102-0440-zoom-out-limit">
+<meta name="game-build" content="20270102-0450-zoom-limits">
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2b2014">
@@ -6192,7 +6192,7 @@ function markCamMoving(){
  camMovingUntil=performance.now()+150;
 }
 function applyCam(){
- cam.s=Math.min(.92,Math.max(minCamScale(),cam.s));
+ cam.s=Math.min(MAX_CAM_SCALE,Math.max(minCamScale(),cam.s));
  cam.x=Math.max(MAP_BOUNDS.l-80,Math.min(MAP_BOUNDS.r+80,cam.x));
  cam.y=Math.max(MAP_BOUNDS.t-80,Math.min(MAP_BOUNDS.b+80,cam.y));
  viewRect.l=cam.x-VW/2/cam.s-320;viewRect.r=cam.x+VW/2/cam.s+320;
@@ -6220,8 +6220,10 @@ function fitScale(){return Math.min(VW/(MAP_BOUNDS.r-MAP_BOUNDS.l),
 /* 카메라 축소 한계 (작업자: 그늘이 직접, 사용자 지시): 모바일은
    가장 큰 사냥터 하나가 다 보일 정도까지만 축소하고 그 이상은
    금지한다(전체 맵을 다 그리면 렌더링 랙). 웹은 기본 마을 줌의
-   1/1.5까지 축소한다. 확대 한계(.92)와 기본 줌은 그대로다.
+   1/1.5까지 축소하되 전체 맵까지는 가지 않는다. 확대는 기존
+   .92에서 1.05까지 조금 더 허용한다.
    저장된 카메라가 한계보다 더 축소돼 있으면 applyCam이 맞춘다 */
+var MAX_CAM_SCALE=1.05;
 function mobileCam(){
  return (window.matchMedia&&matchMedia('(pointer:coarse)').matches)||
   VW<=820&&VW<VH;
@@ -6366,7 +6368,7 @@ stage.addEventListener('wheel',onWheel,{passive:false});
 placeBar.addEventListener('wheel',onWheel,{passive:false});
 function zoomAt(cx,cy,f){
  var before=toWorld(cx,cy);
- cam.s=Math.min(.92,Math.max(minCamScale(),cam.s*f));
+ cam.s=Math.min(MAX_CAM_SCALE,Math.max(minCamScale(),cam.s*f));
  var after=toWorld(cx,cy);
  cam.x+=before[0]-after[0];cam.y+=before[1]-after[1];markCamMoving();applyCam();
 }
@@ -17106,7 +17108,7 @@ function applySaveData(data){
      크기로 보이게 한다. 축소 한계(minCamScale)보다 더 축소해 둔
      저장 카메라는 init의 applyCam이 한계 안으로 맞춘다 */
   if(data.cam.up!==1&&cam.s>fitScale()*1.05)
-   cam.s=Math.min(.92,cam.s*1.5);
+   cam.s=Math.min(MAX_CAM_SCALE,cam.s*1.5);
  }
  pendingPlaced=Array.isArray(data.placed)?data.placed:null;
  pendingDecor=Array.isArray(data.placedDecor)?data.placedDecor:null;
