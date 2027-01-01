@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <!-- 배포할 때 version.txt와 이 game-build 값을 같은 새 값으로 함께 바꾼다 -->
-<meta name="game-build" content="20270102-1020-opening-welcome">
+<meta name="game-build" content="20270102-1025-no-logos">
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2b2014">
@@ -20761,8 +20761,8 @@ init();
  if(localStorage.getItem(KEY))return;
  var gate=document.createElement('div');gate.id='accountGate';
  gate.innerHTML='<div class="accountBox"><h2 style="letter-spacing:.14em">LASTHAVEN</h2><p>마지막 안식처에 오신 걸 환영합니다</p>'+
-  '<button class="accountGoogle" id="accGoogle"><span style="font-weight:900;color:#4285f4">G</span> Google로 로그인</button>'+
-  '<button class="accountKakao" id="accKakao"><span style="display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#191919;color:#fee500;font-size:11px;vertical-align:-6px;margin-right:6px">톡</span>카카오로 로그인</button>'+
+  '<button class="accountGoogle" id="accGoogle">Google로 로그인</button>'+
+  '<button class="accountKakao" id="accKakao">카카오로 로그인</button>'+
  '<button class="accountGuest" id="accGuest">게스트로 플레이</button></div>';
  document.body.classList.add('accountOpen');document.body.appendChild(gate);try{cam.x=4032;cam.y=2304;cam.s=villageScale()}catch(e){}
  function done(v){localStorage.setItem(KEY,v);document.body.classList.remove('accountOpen');gate.remove()}
