@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <!-- 배포할 때 version.txt와 이 game-build 값을 같은 새 값으로 함께 바꾼다 -->
-<meta name="game-build" content="20270102-0725-pet-equip-modal">
+<meta name="game-build" content="20270102-0730-all-windows-graybrown">
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2b2014">
@@ -2055,6 +2055,26 @@ button{-webkit-tap-highlight-color:transparent}
 .petEquipRow{display:flex;align-items:center;gap:10px;width:100%;min-height:54px;padding:6px 10px;border:1px solid #575046;border-radius:12px;background:#3a352f;color:#f3ead8;text-align:left;font-weight:800}
 .petEquipRow img{width:42px;height:42px;object-fit:contain}
 .petEquipRow small{margin-left:auto;color:#b8ab94;font-weight:700}
+
+/* 전체 창: 창고와 같은 회갈색 평면 톤 (그늘이 직접) */
+#sheet,#regionCard,#placeBar{background:#2e2a26;border-color:#575046;color:#f3ead8;box-shadow:0 -12px 32px rgba(0,0,0,.45)}
+#sheet .sheetHead,#sheet .resHead,#sheet .charHead,#sheet .storageHead{background:#2e2a26}
+#sheet .sheetTitle,#regionCard h2{color:#f3ead8;text-shadow:none;letter-spacing:-.02em}
+#sheet .row,#sheet .panelItem,#sheet .bcell,#sheet .bossCard,#sheet .traitBox,#sheet .traitDesc,
+#sheet .charPanel,#sheet .charPower,#sheet .assignZone,#sheet .assignChip,#sheet .invCell,
+#sheet .collectRow,#sheet .goodsCard,#sheet .facDesc,#sheet .craftDesc{background:#3a352f;border-color:#575046;box-shadow:none}
+#sheet .bcell.sel,#sheet .stageFlow .stage.on,#sheet .invCell.on{border-color:#c9972f;background:#463d31;box-shadow:inset 0 0 0 1px #c9972f}
+#sheet .tab,#sheet .resTab,#sheet .closeBtn,#sheet .actBtn,#sheet select,#sheet .diff,
+#sheet .charNav button,#sheet .charTabs button,#sheet .resBtns .infoBtn,#sheet .charCard .moveBtn,
+#placeBar button{background:#3a352f;border:1px solid #575046;color:#f3ead8;box-shadow:none;text-shadow:none}
+#sheet .tab.on,#sheet .resTab.on,#sheet .charTabs button.on{background:#463d31;border-color:#c9972f;color:#fff3d6}
+#sheet .actBtn.main,#sheet .hallBtn.main{background:#c9972f;border-color:#c9972f;color:#241a08}
+#sheet .resCard,#sheet .charCard{box-shadow:none;border-color:#575046}
+#toast{background:#3a352f;border:1px solid #575046;color:#f3ead8;box-shadow:0 10px 26px rgba(0,0,0,.45);text-shadow:none}
+#menu{background:#2e2a26;border-top:1px solid #575046;box-shadow:0 -8px 24px rgba(0,0,0,.35)}
+#menu button{color:#d8cbb2;text-shadow:none;background:transparent}
+#menu button.on{background:#463d31;color:#fff3d6;box-shadow:inset 0 2px #c9972f}
+#curBar,#gear,#zoomCtl button,#globalDiffBtn{background:rgba(46,42,38,.94);border-color:#575046;box-shadow:0 3px 10px rgba(0,0,0,.35)}
 </style>
 </head>
 <body>
