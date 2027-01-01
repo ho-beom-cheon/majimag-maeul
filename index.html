@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <!-- 배포할 때 version.txt와 이 game-build 값을 같은 새 값으로 함께 바꾼다 -->
-<meta name="game-build" content="20270102-0625-storage-cells">
+<meta name="game-build" content="20270102-0630-storage-tabs">
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2b2014">
@@ -12564,9 +12564,13 @@ function storageItemIcon(i){
 }
 function renderStorage(){
  var all=storageItems();
- var mats=all.filter(function(i){return i.kind==='mat'});
- var consum=all.filter(function(i){return i.kind==='item'});
- var list=storageTab==='mat'?mats:storageTab==='item'?consum:all;
+ function cat(i){
+  if(i.kind==='mat')return 'mat';
+  if(i.kind==='pet')return 'etc';
+  if(['weapon-shop','armor-shop','accessory-shop'].indexOf(i.id)>=0)return 'gear';
+  if(['potion-shop','hospital','restaurant','tavern','resurrection-fountain'].indexOf(i.id)>=0)return 'consum';
+  return 'etc'}
+ var list=storageTab==='all'?all:all.filter(function(i){return cat(i)===storageTab});
  var perPage=15,pages=Math.max(1,Math.ceil(list.length/perPage));
  storagePage=Math.max(0,Math.min(pages-1,storagePage));
  var pageItems=list.slice(storagePage*perPage,storagePage*perPage+perPage);
@@ -12585,7 +12589,7 @@ function renderStorage(){
  }).join('');
  if(!list.length)
   cells='<div class="storageEmpty">'+
-   (storageTab==='item'?'보유한 품목이 없어요 · 건물에서 품목을 제작해 비치할 수 있어요'
+   (storageTab!=='all'&&storageTab!=='mat'?'보유한 품목이 없어요'
     :'보유한 아이템이 없어요 · 사냥터에서 재료를 모아 오세요')+'</div>';
  else{
   for(var e=pageItems.length;e<perPage;e++)
@@ -12601,7 +12605,7 @@ function renderStorage(){
    return '<span class="curPill"><span class="ico '+c[0]+'"></span>'+
     c[1]+' '+(c[0]==='diamond'?diamondBalanceText():fmt(c[2]))+'</span>'}).join('')+'</div>'+
   '<div class="storageTabs">'+
-  [['all','전체'],['mat','재료'],['item','장비·품목']].map(function(t){
+  [['all','전체'],['gear','장비'],['mat','재료'],['etc','기타'],['consum','소모품']].map(function(t){
    return '<button data-storage-tab="'+t[0]+'"'+
     (storageTab===t[0]?' class="on" aria-pressed="true"':' aria-pressed="false"')+
     '>'+t[1]+'</button>'}).join('')+'</div>'+
