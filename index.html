@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <!-- 배포할 때 version.txt와 이 game-build 값을 같은 새 값으로 함께 바꾼다 -->
-<meta name="game-build" content="20270101-1935-detail-align">
+<meta name="game-build" content="20270101-1950-pets">
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2b2014">
@@ -1924,6 +1924,24 @@ select:focus-visible,button:focus-visible{outline:2px solid #ffd968;
  border-color:rgba(227,192,122,.5)}
 .assignChip{background:linear-gradient(180deg,#2c484b,#223a3d)}
 .assignCount{display:grid;place-items:center;padding:2px 8px 3px}
+/* 펫 (그늘이 직접): 주민 상세 펫 탭·상점 소환 */
+.charTabs{grid-template-columns:repeat(8,1fr)}
+.charTabs button{font-size:13px;padding:0 1px}
+.petGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-top:8px}
+.petTile{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 4px 7px;
+ border-radius:12px;border:1.5px solid rgba(227,192,122,.45);
+ background:linear-gradient(180deg,#2c484b,#223a3d);color:#fff3d6;cursor:pointer}
+.petTile img{width:62px;height:62px;object-fit:contain}
+.petTile .pn{font-size:13px;font-weight:900;line-height:1.15;text-align:center;word-break:keep-all}
+.petTile .pg{font-size:11px;font-weight:900}
+.petTile .pc{font-size:11px;color:#cfe0dc}
+.petTile.on{border-color:#ffd968;background:linear-gradient(180deg,#3d5a4a,#2a4638)}
+.petTile:disabled{opacity:.45;cursor:default}
+.petHead{display:flex;align-items:center;gap:10px}
+.petHead img{width:54px;height:54px;object-fit:contain}
+#buyPet img{width:64px;height:64px;object-fit:contain;flex:none}
+@media(max-width:560px){.petGrid{grid-template-columns:repeat(3,1fr)}
+ .petTile img{width:54px;height:54px}.charTabs button{font-size:12px}}
 </style>
 </head>
 <body>
@@ -5098,6 +5116,8 @@ function drawHeroBody(h){
  var flip=h.face*native,tsc=h.tagScale;
  var sc=h.scale*(h.buffs&&h.buffs.giant&&h.buffs.giant.left>0?1.35:1);
  drawGroundShadow(h.x,h.y-5*tsc,52*tsc,11*tsc,h.opacity); /* 그림자는 발 위치 기준 */
+ var petNow=petOf(h.resident);
+ if(petNow&&petNow.move!=='fly')drawPet(h); /* 걷는 펫은 발밑, 몸 뒤 */
  var cast=h.cast;
  gtx.save();
  gtx.globalAlpha=h.opacity;
@@ -5190,6 +5210,7 @@ function drawHeroBody(h){
     '/status_fx.webp'),Math.floor(bb2.age/50)%16,sc);
  }
  gtx.restore();
+ if(petNow&&petNow.move==='fly')drawPet(h); /* 나는 펫은 얼굴 옆, 몸 앞 */
 }
 function drawTargetFx(f){
  var sc=RESIDENT_SCALE;
@@ -7926,6 +7947,165 @@ function facDefaults(){
   fun:null};
 }
 var fac=facDefaults();
+
+/* 펫 시스템 (그늘이 직접, 사용자 지시): 전설2·에픽4·레어5·보통6 총 17종.
+   초안 이미지를 픽셀랩 모션(8프레임)으로 만들어 assets/pets 시트로 넣었다.
+   나는 펫은 얼굴 옆쪽, 걷는 펫은 발밑 옆에 붙어 따라다닌다.
+   상태는 fac.pets 선택 필드라 옛 세이브가 그대로 읽힌다 */
+var PET_GRADES={legend:{name:'전설',color:'#ffd968',buff:.12,prob:.03},
+ epic:{name:'에픽',color:'#c99aff',buff:.07,prob:.10},
+ rare:{name:'레어',color:'#6ee7ff',buff:.04,prob:.27},
+ normal:{name:'보통',color:'#cfd8dc',buff:.02,prob:.60}};
+var PETS=[
+ {key:'solar-dragon',name:'태양룡',grade:'legend',move:'fly'},
+ {key:'phoenix',name:'불사조',grade:'legend',move:'fly'},
+ {key:'violet-dragon',name:'자수정룡',grade:'epic',move:'fly'},
+ {key:'ninefox',name:'구미호',grade:'epic',move:'walk'},
+ {key:'stormwolf',name:'폭풍늑대',grade:'epic',move:'walk'},
+ {key:'unicorn',name:'유니콘',grade:'epic',move:'walk'},
+ {key:'frostfox',name:'서리여우',grade:'rare',move:'walk'},
+ {key:'emberlizard',name:'불꽃도마뱀',grade:'rare',move:'walk'},
+ {key:'sprout',name:'새싹이',grade:'rare',move:'walk'},
+ {key:'mooncat',name:'달고양이',grade:'rare',move:'walk'},
+ {key:'crystalturtle',name:'수정거북',grade:'rare',move:'walk'},
+ {key:'slime',name:'슬라임',grade:'normal',move:'walk'},
+ {key:'rabbit',name:'토끼',grade:'normal',move:'walk'},
+ {key:'puppy',name:'강아지',grade:'normal',move:'walk'},
+ {key:'squirrel',name:'다람쥐',grade:'normal',move:'walk'},
+ {key:'chick',name:'병아리',grade:'normal',move:'walk'},
+ {key:'boar',name:'아기멧돼지',grade:'normal',move:'walk'}];
+var PET_BY_KEY={};PETS.forEach(function(p){PET_BY_KEY[p.key]=p});
+var PET_PRICE=100;
+function petState(){
+ if(!fac.pets||typeof fac.pets!=='object')
+  fac.pets={owned:{},assign:{},pityEpic:0,pityLegend:0,summoned:0};
+ var st=fac.pets;
+ if(!st.owned||typeof st.owned!=='object')st.owned={};
+ if(!st.assign||typeof st.assign!=='object')st.assign={};
+ return st;
+}
+function petOf(r){
+ if(!r)return null;
+ var key=petState().assign[r.id];
+ return key&&PET_BY_KEY[key]?PET_BY_KEY[key]:null;
+}
+function petMult(r){
+ var p=petOf(r);
+ return p?1+PET_GRADES[p.grade].buff:1;
+}
+function petAssignedCount(key,exceptId){
+ var a=petState().assign,n=0;
+ Object.keys(a).forEach(function(id){
+  if(a[id]===key&&id!==exceptId)n++});
+ return n;
+}
+function assignPet(r,key){
+ var st=petState();
+ if(!key){delete st.assign[r.id];saveFacilities();return true}
+ if(!PET_BY_KEY[key])return false;
+ if((st.owned[key]||0)<=petAssignedCount(key,r.id)){
+  toast('보유한 '+PET_BY_KEY[key].name+'이(가) 모두 다른 주민에게 붙어 있어요');
+  return false}
+ st.assign[r.id]=key;saveFacilities();return true;
+}
+function summonPet(){
+ if(!spendDiamonds(PET_PRICE)){toast('다이아가 부족합니다');return null}
+ var st=petState();
+ st.summoned=(st.summoned||0)+1;
+ st.pityEpic=(st.pityEpic||0)+1;st.pityLegend=(st.pityLegend||0)+1;
+ var grade,roll=Math.random();
+ if(st.pityLegend>=100)grade='legend';
+ else if(st.pityEpic>=30)grade=roll<.23?'legend':'epic';
+ else if(roll<PET_GRADES.legend.prob)grade='legend';
+ else if(roll<PET_GRADES.legend.prob+PET_GRADES.epic.prob)grade='epic';
+ else if(roll<PET_GRADES.legend.prob+PET_GRADES.epic.prob+
+  PET_GRADES.rare.prob)grade='rare';
+ else grade='normal';
+ var pool=PETS.filter(function(p){return p.grade===grade});
+ var pet=pool[Math.floor(Math.random()*pool.length)];
+ st.owned[pet.key]=(st.owned[pet.key]||0)+1;
+ if(grade==='epic'||grade==='legend')st.pityEpic=0;
+ if(grade==='legend')st.pityLegend=0;
+ /* 펫 없는 주민이 있으면 바로 붙어 보이게 한다 (펫 탭에서 바꿀 수 있다) */
+ var host=null;
+ for(var i=0;i<RESIDENTS.length;i++)
+  if(!petOf(RESIDENTS[i])){host=RESIDENTS[i];break}
+ if(host)st.assign[host.id]=pet.key;
+ updateHud();saveFacilities();
+ toast(PET_GRADES[grade].name+' 펫 '+pet.name+' 획득'+
+  (host?' · '+host.name+'에게 붙었어요':' · 주민 정보 펫 탭에서 붙여 주세요'));
+ if(grade==='legend'||grade==='epic')
+  showNotice('✦ '+PET_GRADES[grade].name+' 펫 '+pet.name+'!',6000);
+ return pet;
+}
+var petImgs={};
+function petImg(key){
+ if(!petImgs[key]){
+  var img=new Image();img.src='assets/pets/'+key+'.webp';
+  petImgs[key]=img;
+ }
+ return petImgs[key];
+}
+/* 펫 그리기: 나는 펫은 얼굴 옆쪽(앞쪽 위), 걷는 펫은 발밑 옆.
+   위치는 부드럽게 따라오고, 포털·순간이동처럼 멀어지면 바로 붙는다 */
+function drawPet(h){
+ if(!h||h.state==='soul'||h.state==='death'||h.state==='revive'||
+  h.state==='teleport')return;
+ var pet=petOf(h.resident);if(!pet)return;
+ var img=petImg(pet.key);
+ if(!img.complete||!img.naturalWidth)return;
+ var fly=pet.move==='fly';
+ var tx=h.x+h.face*(fly?42:36),ty=fly?h.y-58:h.y+3;
+ var now=performance.now();
+ if(h.petKey!==pet.key||h.petX===undefined||
+  Math.hypot(tx-h.petX,ty-h.petY)>280){
+  h.petKey=pet.key;h.petX=tx;h.petY=ty;h.petT=now;
+ }else{
+  var dt=Math.min(100,now-(h.petT||now));h.petT=now;
+  var k=1-Math.exp(-dt/(fly?90:140));
+  h.petX+=(tx-h.petX)*k;h.petY+=(ty-h.petY)*k;
+ }
+ var bob=fly?Math.sin(now/260+(h.petSeed||0))*3:0;
+ var size=(pet.grade==='legend'?64:fly?58:50)*(h.tagScale||1)/.558;
+ size=Math.max(38,Math.min(72,size));
+ if(!fly)drawGroundShadow(h.petX,h.petY-2,size*.42,6,h.opacity);
+ var frame=Math.floor(now/110)%8;
+ gtx.save();
+ gtx.globalAlpha=h.opacity;
+ gtx.translate(h.petX,h.petY+bob);
+ gtx.scale(h.face>=0?1:-1,1); /* 원본은 오른쪽 전방 */
+ gtx.drawImage(img,(frame%4)*128,Math.floor(frame/4)*128,128,128,
+  -size/2,fly?-size/2:-size+4,size,size);
+ gtx.restore();
+}
+function petPanelHtml(r){
+ var st=petState(),cur=petOf(r);
+ var head=cur?'<div class="petHead"><img src="assets/pets/'+cur.key+
+   '-icon.webp" alt="'+esc(cur.name)+'"><div><div class="t1" style="font-weight:900">'+
+   esc(cur.name)+' <span style="color:'+PET_GRADES[cur.grade].color+'">'+
+   PET_GRADES[cur.grade].name+'</span></div><div class="t2">공격·방어·체력 +'+
+   Math.round(PET_GRADES[cur.grade].buff*100)+'% · '+
+   (cur.move==='fly'?'얼굴 옆에서 날아요':'발밑에서 걸어요')+'</div></div></div>'
+  :'<p class="hint" style="margin:0">붙은 펫이 없어요. 보유한 펫을 눌러 붙여 주세요.</p>';
+ var tiles=PETS.map(function(p){
+  var owned=st.owned[p.key]||0,on=cur&&cur.key===p.key;
+  var used=petAssignedCount(p.key,r.id);
+  var dis=!owned||(!on&&owned<=used);
+  return '<button type="button" class="petTile'+(on?' on':'')+
+   '" data-pet-assign="'+p.key+'"'+(dis?' disabled':'')+
+   ' aria-pressed="'+!!on+'"><img src="assets/pets/'+p.key+
+   '-icon.webp" alt="'+esc(p.name)+'"><span class="pn">'+esc(p.name)+
+   '</span><span class="pg" style="color:'+PET_GRADES[p.grade].color+'">'+
+   PET_GRADES[p.grade].name+' · +'+Math.round(PET_GRADES[p.grade].buff*100)+
+   '%</span><span class="pc">'+(on?'붙어 있음':owned?'보유 '+owned+'마리':'미보유')+
+   '</span></button>';
+ }).join('');
+ return '<h3>펫</h3>'+head+
+  (cur?'<button class="rebMini" id="petUnassign" style="width:100%;margin-top:8px">펫 떼기</button>':'')+
+  '<div class="petGrid">'+tiles+'</div>'+
+  '<button class="rebMini" id="petSummonBtn" style="width:100%;margin-top:10px">펫 소환 · 다이아 '+PET_PRICE+'</button>'+
+  '<p class="hint" style="margin-top:6px">보통 60% · 레어 27% · 에픽 10% · 전설 3% · 에픽 이상 30회, 전설 100회 천장</p>';
+}
 function facNum(v,max){return Math.max(0,Math.min(max||9999,Math.floor(+v)||0))}
 function applyFacilities(data){
  if(!data||typeof data!=='object')return false;
@@ -8210,6 +8390,9 @@ function applyFacilities(data){
  })();
  if(data.fun&&typeof data.fun==='object'){
   try{d.fun=JSON.parse(JSON.stringify(data.fun))}catch(e){d.fun=null}
+ }
+ if(data.pets&&typeof data.pets==='object'){
+  try{d.pets=JSON.parse(JSON.stringify(data.pets))}catch(e){d.pets=null}
  }
  d.savedAt=+data.savedAt||0;
  fac=d;
@@ -10951,8 +11134,8 @@ function residentStats(r){
  var m=RARITY_STYLE[r.rarity].mult,lv=r.lv,rb=rebirthMult(r);
  var jobBase={'기사':[15,13,4],'버서커':[19,9,3],'도적':[17,8,6],'궁수':[16,8,7],
   '마법사':[18,6,14],'성직자':[12,9,13]}[r.job];
- var atk=Math.round((40+jobBase[0]*lv)*m*hallAtkMult()*facAtkMult(r)*rb*passiveMult(r,'atk'));
- var def=Math.round((30+jobBase[1]*lv)*m*facDefMult(r)*rb*passiveMult(r,'def'));
+ var atk=Math.round((40+jobBase[0]*lv)*m*hallAtkMult()*facAtkMult(r)*rb*passiveMult(r,'atk')*petMult(r));
+ var def=Math.round((30+jobBase[1]*lv)*m*facDefMult(r)*rb*passiveMult(r,'def')*petMult(r));
  var intl=Math.round((20+jobBase[2]*lv)*m*rb*passiveMult(r,'int')*courageMult(r)*
   (traitIs(r,'sage')?1.12:1)*(partyTrait('blessed')?1.03:1));
  var crit=Math.round((8+lv*.4+passiveAdd(r,'critAdd')+facCritAdd(r)+
@@ -10982,7 +11165,7 @@ function totalCombatPower(){
    엔티티의 체력 비율(hero.hp, 이름표 아래 체력바와 같은 값)에서 가져온다 */
 function residentHp(r){
  var max=Math.round((700+r.lv*62)*RARITY_STYLE[r.rarity].mult*hallHpMult()*
-  facHpMult(r)*reviveHpBonus(r.hero)*rebirthMult(r)*passiveMult(r,'hp'));
+  facHpMult(r)*reviveHpBonus(r.hero)*rebirthMult(r)*passiveMult(r,'hp')*petMult(r));
  var cur=r.hero?Math.round(r.hero.hp*max):max;
  return[cur,max];
 }
@@ -11270,6 +11453,7 @@ function releaseResident(r){
  });
  if(g.gold>0)currency.gold+=g.gold;
  delete fac.goods.residents[r.id];
+ delete petState().assign[r.id]; /* 펫은 보유로 돌아간다 */
  RESIDENTS.splice(idx,1);
  heroes=heroes.filter(function(h){return h.resident!==r});
  if(typeof monsters!=='undefined')monsters.forEach(function(m){
@@ -11332,6 +11516,7 @@ function charPanelHtml(r){
    '<div class="t2">'+esc(forgeText)+'</div></div></div></div>';
  }
  if(charTab==='인벤토리')return inventoryHtml(r);
+ if(charTab==='펫')return petPanelHtml(r);
  if(charTab==='스킨')return '<h3>스킨</h3><div class="skinCard">'+
   '<img'+residentSpriteClass(r)+' src="'+residentSprite(r)+'" alt="'+esc(r.name)+' 기본 스킨">'+
   '<div class="t1" style="font-size:16px;font-weight:900;color:#fff3d6;margin-top:8px">기본</div>'+
@@ -11378,7 +11563,7 @@ function donationBalance(r){
 function renderCharacter(){
  if(!displayResidents[charIdx])return renderResidents();
  var r=displayResidents[charIdx],hp=residentHp(r),st=residentStatus(r);
- var TABS=['정보','스킬','환생','전직','강화','인벤토리','스킨'];
+ var TABS=['정보','스킬','환생','전직','강화','인벤토리','펫','스킨'];
  var headHtml='<div class="charHead"><div class="charNav">'+
    '<button id="charPrev" aria-label="이전 주민">◀</button>'+
    '<button id="charNext" aria-label="다음 주민">▶</button></div>'+
@@ -11492,6 +11677,12 @@ function renderCharacter(){
    ?'✦ '+e.slot+' +'+e.plus+' 돌파! 무기 주변에 이펙트가 생겼어요'
    :e.slot+' +'+e.plus+' 강화 완료')}});
  if(charTab==='인벤토리')bindInventoryCells(r);
+ sheet.querySelectorAll('[data-pet-assign]').forEach(function(b){
+  b.onclick=function(){if(assignPet(r,b.dataset.petAssign))renderCharacter()}});
+ var petUn=$('#petUnassign');
+ if(petUn)petUn.onclick=function(){assignPet(r,null);renderCharacter()};
+ var petSum=$('#petSummonBtn');
+ if(petSum)petSum.onclick=function(){if(summonPet())renderCharacter()};
  var charPanelEl=sheet.querySelector('.charPanel');
  if(charPanelEl)charPanelEl.dataset.invSig=inventorySig(r);
  fitResidentNames();
@@ -11869,6 +12060,13 @@ function renderShop(){
  showSheet('<div class="sheetHead"><span class="sheetTitle">상점</span>'+
   '<span class="shopBalance"><span class="ico diamond"></span>보유 다이아 '+diamondBalanceText()+'</span>'+
   '<button class="closeBtn" id="sheetClose" aria-label="닫기">✕</button></div>'+
+  '<button class="shopStarter" id="buyPet" style="box-shadow:inset 4px 0 0 #ffd968">'+
+  '<img src="assets/pets/solar-dragon-icon.webp" alt="">'+
+  '<span class="grow"><span class="shopName">펫 소환</span>'+
+  '<span class="shopDesc" style="display:block">17종 · 보유 '+
+  Object.values(petState().owned).reduce(function(a,b){return a+b},0)+
+  '마리 · 주민 정보 펫 탭에서 붙여요<br>보통 60% · 레어 27% · 에픽 10% · 전설 3% · 에픽 이상 30회, 전설 100회 천장</span></span>'+
+  '<span class="shopPrice">다이아 '+PET_PRICE+'</span></button>'+
   SUMMON_TICKETS.map(function(t){
    return '<button class="shopStarter buySummon" style="box-shadow:inset 4px 0 0 '+RARITY_STYLE[t.key].rc+'">'+
     '<img src="assets/shop/ticket-'+t.key.toLowerCase()+'.webp" alt="">'+
@@ -11898,6 +12096,7 @@ function renderShop(){
   '<p class="shopNote" id="shopNote">결제 연동 전이라 표시 가격은 상품 안내용이며, 실제 청구는 일어나지 않습니다. 소환 확률은 위 표 그대로예요. 천장(50회 내 UNIQUE 이상·100회 내 EPIC 이상 보장)은 서버 검증과 함께 도입할 설계로 준비 중이에요.</p>',
   'shop','shop');
  $('#buyTriple').onclick=buyTriple;
+ $('#buyPet').onclick=function(){if(summonPet())renderShop()};
  sheet.querySelectorAll('.buySummon').forEach(function(btn,i){
   btn.onclick=function(){buySummon(SUMMON_TICKETS[i])};
  });
