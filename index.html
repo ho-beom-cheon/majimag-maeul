@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <!-- 배포할 때 version.txt와 이 game-build 값을 같은 새 값으로 함께 바꾼다 -->
-<meta name="game-build" content="20270102-0710-storage-gamecolor">
+<meta name="game-build" content="20270102-0715-storage-pet-tab">
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2b2014">
@@ -12585,7 +12585,7 @@ function renderStorage(){
  var all=storageItems();
  function cat(i){
   if(i.kind==='mat')return 'mat';
-  if(i.kind==='pet')return 'etc';
+  if(i.kind==='pet')return 'pet';
   if(['weapon-shop','armor-shop','accessory-shop'].indexOf(i.id)>=0)return 'gear';
   if(['potion-shop','hospital','restaurant','tavern','resurrection-fountain'].indexOf(i.id)>=0)return 'consum';
   return 'etc'}
@@ -12618,7 +12618,7 @@ function renderStorage(){
   '<div class="storageHead"><span class="sheetTitle">마을 창고</span>'+
   '<button class="closeBtn" id="sheetClose" aria-label="닫기">✕</button></div>'+
   '<div class="storageTabs">'+
-  [['all','전체'],['gear','장비'],['mat','재료'],['etc','기타'],['consum','소모품']].map(function(t){
+  [['all','전체'],['gear','장비'],['mat','재료'],['pet','펫'],['etc','기타'],['consum','소모품']].map(function(t){
    return '<button data-storage-tab="'+t[0]+'"'+
     (storageTab===t[0]?' class="on" aria-pressed="true"':' aria-pressed="false"')+
     '>'+t[1]+'</button>'}).join('')+'</div>'+
