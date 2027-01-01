@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <!-- 배포할 때 version.txt와 이 game-build 값을 같은 새 값으로 함께 바꾼다 -->
-<meta name="game-build" content="20270102-0905-lasthaven">
+<meta name="game-build" content="20270102-0910-firebase-google">
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2b2014">
@@ -20727,6 +20727,9 @@ init();
 </script>
 
 <script src="firebase-config.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script>
 (function(){
  var KEY='majimag-account-choice';
@@ -20740,7 +20743,20 @@ init();
  function done(v){localStorage.setItem(KEY,v);gate.remove()}
  document.getElementById('accGuest').onclick=function(){done('guest')};
  document.getElementById('accGoogle').onclick=function(){
-  if(!window.FIREBASE_CONFIG){alert('Firebase 연결 설정이 아직 필요해요. 게스트로 먼저 플레이할 수 있어요.');return}
+  if(!window.FIREBASE_CONFIG||!window.firebase){alert('Firebase 연결 설정이 아직 필요해요.');return}
+  if(!firebase.apps.length)firebase.initializeApp(window.FIREBASE_CONFIG);
+  firebase.auth().signInWithPopup(new firebase.auth.GoogleAuthProvider()).then(function(res){
+   var uid=res.user.uid,db=firebase.firestore();
+   return db.collection('saves').doc(uid).get().then(function(doc){
+    if(doc.exists&&doc.data().data){
+     Object.keys(doc.data().data).forEach(function(k){localStorage.setItem(k,doc.data().data[k])});
+     done('google');location.reload();return;
+    }
+    var data={};Object.keys(localStorage).forEach(function(k){
+     if(k.indexOf('majimag-')===0)data[k]=localStorage.getItem(k)});
+    return db.collection('saves').doc(uid).set({data:data,updatedAt:Date.now()}).then(function(){done('google')});
+   });
+  }).catch(function(e){alert('로그인 실패: '+e.message)});
  };
  document.getElementById('accKakao').onclick=function(){
   alert('카카오 연결은 Firebase 설정 뒤에 붙일게요. 게스트로 먼저 플레이할 수 있어요.');

@@ -1,1 +1,1 @@
-window.FIREBASE_CONFIG=null; /* Firebase 콘솔 웹 앱 config를 여기에 넣는다 */
+window.FIREBASE_CONFIG={apiKey:"AIzaSyABSG0btORahWSMiTUbQ1wxIqCacjQx4tY",authDomain:"lasthaven-14565.firebaseapp.com",projectId:"lasthaven-14565",storageBucket:"lasthaven-14565.firebasestorage.app",messagingSenderId:"40476748166",appId:"1:40476748166:web:de5c949c864c8dd7a42407",measurementId:"G-VE7FPRH73B"};
