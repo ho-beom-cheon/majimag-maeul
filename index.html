@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <!-- 배포할 때 version.txt와 이 game-build 값을 같은 새 값으로 함께 바꾼다 -->
-<meta name="game-build" content="20270102-0730-all-windows-graybrown">
+<meta name="game-build" content="20270102-0735-zoom-limit">
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2b2014">
@@ -6346,8 +6346,8 @@ function largestHuntingFitScale(){
  return best;
 }
 function minCamScale(){
- if(mobileCam())return largestHuntingFitScale();
- return Math.min(.60,villageScale()/1.5);
+ if(mobileCam())return largestHuntingFitScale()*1.32;
+ return Math.min(.72,villageScale()/1.14);
 }
 function toWorld(cx,cy){return[cam.x+(cx-VW/2)/cam.s,cam.y+(cy-viewH/2)/cam.s]}
 
