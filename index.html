@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <!-- 배포할 때 version.txt와 이 game-build 값을 같은 새 값으로 함께 바꾼다 -->
-<meta name="game-build" content="20270102-1340-opening-zoom">
+<meta name="game-build" content="20270102-1345-opening-layout-photo">
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2b2014">
@@ -6312,8 +6312,10 @@ function renderWorld(now){
   }else break;
  }
  if(document.body.classList.contains('accountOpen')){
-  [['village-hall',3700,1950],['inn',4370,1950],['restaurant',3370,2304],
-   ['forge',4700,2304],['tavern',3700,2660],['hospital',4370,2660],
+  [['village-hall',3550,1900],['material-shop',3900,1850],['inn',4300,1850],
+   ['restaurant',3200,2150],['forge',3650,2200],['hospital',4450,2200],
+   ['arena',4850,2304],['tavern',3500,2550],['training-ground',3650,2750],
+   ['weapon-shop',4300,2600],['armor-shop',4600,2450],['notice-board',4032,2050],
    ['resurrection-fountain',4032,2304]].forEach(function(b){
    drawBuildingSprite('assets/buildings/'+b[0]+'-se.webp',BUILDING_W[b[0]],b[1],b[2])});
  }
