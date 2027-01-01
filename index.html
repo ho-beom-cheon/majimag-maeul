@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <!-- 배포할 때 version.txt와 이 game-build 값을 같은 새 값으로 함께 바꾼다 -->
-<meta name="game-build" content="20270102-1105-account-who">
+<meta name="game-build" content="20270102-1110-download-keep">
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2b2014">
@@ -3600,6 +3600,7 @@ function hallTaxCap(){return 150*120*hall.lv*villageLevel()}
 function hallPlaced(){for(var i=0;i<placed.length;i++)
  if(placed[i].id==='village-hall')return placed[i];return null}
 function saveHall(){
+ if(sessionStorage.getItem('majimag-cloud-reload'))return;
  if(typeof SAVE_DISABLED!=='undefined'&&SAVE_DISABLED)return;
  try{localStorage.setItem(HALL_KEY,JSON.stringify(hall))}catch(e){}
  /* 통합 저장(재화·건물·난이도·보스 등)도 함께 남긴다. saveGame은
@@ -4256,6 +4257,7 @@ function rebirthStarText(r){
    저장한다. 전직 단계가 곧 습득한 전직 스킬이라 함께 유지된다 */
 var RESIDENT_KEY='majimag-maeul-residents-v1';
 function saveResidents(){
+ if(sessionStorage.getItem('majimag-cloud-reload'))return;
  if(typeof SAVE_DISABLED!=='undefined'&&SAVE_DISABLED)return;
  try{
   var data={__expBalanceV2:true};
@@ -8999,6 +9001,7 @@ function applyFacilities(data){
  return true;
 }
 function saveFacilities(full){
+ if(sessionStorage.getItem('majimag-cloud-reload'))return;
  fac.savedAt=Date.now();
  if(!(typeof SAVE_DISABLED!=='undefined'&&SAVE_DISABLED))
   try{
@@ -12882,7 +12885,7 @@ function renderSettings(){
    var d=doc.data(),o=d.parts?JSON.parse(d.parts.join('')):d.data;
    Object.keys(o).forEach(function(k){localStorage.setItem(k,o[k])});
    localStorage.setItem('majimag-cloud-base',String(d.updatedAt||Date.now()));
-   location.reload()}).catch(function(e){toast('불러오기 실패: '+e.message)})};
+   sessionStorage.setItem('majimag-cloud-reload','1');location.reload()}).catch(function(e){toast('불러오기 실패: '+e.message)})};
  $('#accountLogout').onclick=function(){
   localStorage.removeItem('majimag-account-choice');
   if(window.firebase&&firebase.apps.length)firebase.auth().signOut().finally(function(){location.reload()});
@@ -17095,6 +17098,7 @@ function snapshotGame(minimal){
   raid:{cleared:!!raidCleared,boss:null}};
 }
 function saveGame(){
+ if(sessionStorage.getItem('majimag-cloud-reload'))return;
  if(SAVE_DISABLED||!gameReady||savingGame)return false;
  savingGame=true;
  try{
@@ -20766,7 +20770,7 @@ init();
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-functions-compat.js"></script>
 <script>
 (function(){
- var KEY='majimag-account-choice';
+ var KEY='majimag-account-choice';sessionStorage.removeItem('majimag-cloud-reload');
  function packSave(){var d={};Object.keys(localStorage).forEach(function(k){
   if(k.indexOf('majimag-')===0&&k!=='majimag-cloud-base')d[k]=localStorage.getItem(k)});
   var t=JSON.stringify(d),parts=[];for(var i=0;i<t.length;i+=200000)parts.push(t.slice(i,i+200000));
@@ -20786,8 +20790,7 @@ init();
     var base=+localStorage.getItem('majimag-cloud-base')||0;
     if(doc.exists&&doc.data().updatedAt>base&&(doc.data().data||doc.data().parts)){
      unpackSave(doc);
-     localStorage.setItem('majimag-cloud-base',String(doc.data().updatedAt));
-     location.reload();return;
+     localStorage.setItem('majimag-cloud-base',String(doc.data().updatedAt));sessionStorage.setItem('majimag-cloud-reload','1');location.reload();return;
     }
     setInterval(function(){
      ref.get().then(function(cur){
@@ -20821,7 +20824,7 @@ init();
      var useServer=confirm('서버에 저장된 마을이 있어요.\n확인: 서버 마을 불러오기\n취소: 이 기기 마을을 서버에 올리기');
      if(useServer){
       unpackSave(doc);
-      localStorage.setItem('majimag-cloud-base',String(doc.data().updatedAt||Date.now()));done('google');location.reload();return;
+      localStorage.setItem('majimag-cloud-base',String(doc.data().updatedAt||Date.now()));done('google');sessionStorage.setItem('majimag-cloud-reload','1');location.reload();return;
      }
     }
     var now=Date.now();
