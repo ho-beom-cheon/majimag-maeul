@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <!-- 배포할 때 version.txt와 이 game-build 값을 같은 새 값으로 함께 바꾼다 -->
-<meta name="game-build" content="20270102-1025-no-logos">
+<meta name="game-build" content="20270102-1030-opening-nosfx">
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2b2014">
@@ -4776,7 +4776,7 @@ function sfxNoise(delay,dur,vol,filterFreq){
  src.start(t);
 }
 function playSfx(name){
- if(!sfxOn)return;
+ if(!sfxOn||document.body.classList.contains('accountOpen'))return;
  var now=Date.now(),gap=name==='click'?70:name==='levelup'?350:120;
  if(sfxLast[name]&&now-sfxLast[name]<gap)return;
  sfxLast[name]=now;
