@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <!-- 배포할 때 version.txt와 이 game-build 값을 같은 새 값으로 함께 바꾼다 -->
-<meta name="game-build" content="20270102-0815-pet-tab-contrast">
+<meta name="game-build" content="20270102-0820-gear-sold-gone">
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2b2014">
@@ -8323,11 +8323,7 @@ function equipGear(r,id,diff){
  var before=residentStats(r),hpBefore=residentHp(r)[1];
  fac.goods.stock[id][diff]--;
  var newRand=takeGearRand(id,diff);
- if(g[slot]>=0){
-  fac.goods.stock[id][g[slot]]=
-   Math.min(GOODS_STOCK_MAX,fac.goods.stock[id][g[slot]]+1);
-  putGearRand(id,g[slot],g.gearRand?g.gearRand[slot]:null);
- }
+ /* 갈아입은 옛 장비는 진열로 돌아오지 않고 사라진다 (그늘이 직접) */
  g[slot]=diff;
  if(!g.gearRand)g.gearRand={weapon:null,armor:null,accessory:null};
  g.gearRand[slot]=newRand;
@@ -9974,11 +9970,7 @@ function pickGearForResident(h,id,idx){
  g.gold-=it.price;
  fac.goods.stock[id][idx]--;
  var slot=GEAR_SLOT[id],newRand=takeGearRand(id,idx);
- if(g[slot]>=0){
-  fac.goods.stock[id][g[slot]]=
-   Math.min(GOODS_STOCK_MAX,fac.goods.stock[id][g[slot]]+1);
-  putGearRand(id,g[slot],g.gearRand?g.gearRand[slot]:null);
- }
+ /* 갈아입은 옛 장비는 진열로 돌아오지 않고 사라진다 (그늘이 직접) */
  g[slot]=idx;
  if(!g.gearRand)g.gearRand={weapon:null,armor:null,accessory:null};
  g.gearRand[slot]=newRand;
@@ -12596,9 +12588,7 @@ function storageItems(){
   id:'potion-shop',tier:1,name:'회복약',count:fac.potion.count,
   desc:'사냥·레이드 중 체력이 30% 이하가 되면 자동으로 써서 체력 40%를 회복해요',
   owners:'마을 공용'});
- [['weapon-shop','weapon'],['armor-shop','armor'],
-  ['accessory-shop','accessory'],['forge','forge'],
-  ['resurrection-fountain','revive']].forEach(function(pair){
+ [['resurrection-fountain','revive']].forEach(function(pair){ /* 착용한 장비는 창고에 안 보인다 */
   for(var tier=0;tier<SHOP_ITEMS[pair[0]].length;tier++){
    var names=[];
    RESIDENTS.forEach(function(r){
