@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <!-- 배포할 때 version.txt와 이 game-build 값을 같은 새 값으로 함께 바꾼다 -->
-<meta name="game-build" content="20270102-0600-pet-warehouse">
+<meta name="game-build" content="20270102-0605-no-bulk-sell">
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2b2014">
@@ -12607,7 +12607,6 @@ function renderStorage(){
    ['diamond','다이아',currency.diamond]].map(function(c){
    return '<span class="curPill"><span class="ico '+c[0]+'"></span>'+
     c[1]+' '+(c[0]==='diamond'?diamondBalanceText():fmt(c[2]))+'</span>'}).join('')+'</div>'+
-  (FEATURES.bulk?'<button class="actBtn" id="bulkSellBtn" style="width:100%;min-height:48px;margin:8px 0">재료 일괄 판매 (미리보기)</button>':'')+
   '<div class="storageTabs">'+
   [['all','전체 '+all.length],['mat','재료 '+mats.length],
    ['item','장비·품목 '+consum.length]].map(function(t){
@@ -12635,7 +12634,6 @@ function renderStorage(){
    '쪽</span><button data-storage-page="1"'+
    (storagePage>=pages-1?' disabled':'')+'>다음</button></div>':''),
   'storageInv','storage');
- var bb=$('#bulkSellBtn');if(bb)bb.onclick=renderBulkSell;
  sheet.querySelectorAll('[data-storage-tab]').forEach(function(b){
   b.onclick=function(){
    storageTab=b.dataset.storageTab;storagePage=0;storageSel=null;
