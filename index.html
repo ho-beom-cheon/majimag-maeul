@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <!-- 배포할 때 version.txt와 이 game-build 값을 같은 새 값으로 함께 바꾼다 -->
-<meta name="game-build" content="20270102-0605-no-bulk-sell">
+<meta name="game-build" content="20270102-0610-collection-simple">
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2b2014">
@@ -7922,14 +7922,8 @@ function collectionHtml(){
      esc(souvenirName(rg[0],di))+'">'+(n?'✦':'·')+'</span>';
    }).join('')+'</div>';
  }).join('');
- var recent=f.recentRare.length?
-  '<div class="t2" style="margin-top:6px">최근 희귀 획득 · '+
-  f.recentRare.map(function(x){return esc(x.text)}).join(' · ')+'</div>':'';
- return '<div class="facSec"><div class="facSecTitle">기념품 수집 '+
-  owned+'/45 · 반짝이는 전리품 '+f.shiny+'개</div>'+
-  '<div class="t2" style="margin-bottom:6px">사냥터×난이도 기념품 · '+
-  '반짝이는 전리품 천장 '+f.shinyPity+'/400</div>'+
-  cells+recent+'</div>';
+ return '<div class="facSec"><div class="facSecTitle">기념품 '+
+  owned+'/45 · 반짝이는 전리품 '+f.shiny+'개</div>'+cells+'</div>';
 }
 /* 재굴림은 크리스탈(수정) 사용 (그늘이 직접, 사용자 지시).
    난이도가 높을수록 비싸다: 쉬움 30 · 단계마다 +30 · 헬3 270 */
