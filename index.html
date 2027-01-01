@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <!-- 배포할 때 version.txt와 이 game-build 값을 같은 새 값으로 함께 바꾼다 -->
-<meta name="game-build" content="20270101-1912-monster-name-white">
+<meta name="game-build" content="20270101-1925-gear-detail">
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2b2014">
@@ -1778,6 +1778,25 @@ input[type=range]{accent-color:#dfae52}
 .levelStrip .hallBtn{min-height:40px;padding:2px 12px;font-size:13.5px}
 .pityLine{margin-top:6px;text-align:center;font-size:11px;font-weight:800;color:#9fb8ae}
 .tileGrid.gearTiles .shopTile .nm{height:auto;min-height:1.2em}
+/* 장비 진열: 이름·아이콘만 크게, 정보는 클릭 상세 창에서 (그늘이 직접) */
+.tileGrid.gearTiles{grid-template-columns:repeat(3,1fr);gap:8px}
+.gearTile{padding:12px 4px 10px;gap:6px;min-height:118px;justify-content:center}
+.gearTile .goodsIco{width:76px;height:76px;font-size:44px}
+.gearTile .nm{font-size:13px}
+.gearDetailIco{display:grid;place-items:center;padding:14px 0 4px}
+.gearDetailIco .goodsIco{width:128px;height:128px;font-size:76px}
+.gearDetailName{text-align:center;font-size:19px;font-weight:900;color:#fff3d6}
+.gearDetailSub{text-align:center;font-size:12.5px;font-weight:800;color:#9fb8ae;margin-top:2px}
+.gearDetailRows{margin:12px auto 0;max-width:340px}
+.gearDetailRow{display:flex;justify-content:space-between;gap:12px;
+ padding:7px 4px;border-bottom:1px solid rgba(227,192,122,.22);
+ font-size:14px;font-weight:800;color:#cfe0d8}
+.gearDetailRow b{color:#ffeec4;text-align:right}
+.gearDetailBtns{display:flex;gap:7px;margin-top:14px}
+.gearDetailBtns .hallBtn{flex:1;min-height:52px;font-size:15px}
+.gearDetailBtns .hallBtn small{display:block;font-size:11.5px;line-height:1.2}
+.forgeTabs{display:flex;gap:5px;margin-top:2px}
+.forgeTabs .tab{flex:1;min-height:46px;font-size:15px;font-weight:900}
 #sheet.facility .facBottom .hallBtn{min-height:48px;line-height:1.15}
 #sheet.facility .facBottom .hallBtn small{display:block;line-height:1.15}
 </style>
@@ -7282,7 +7301,7 @@ function raidResultCard(m,killer){
  showGrowthCard('레이드 승리',rows,'',null);
 }
 /* 5단계: 기념품 수집 45종 + 반짝이는 전리품.
-   전투 보너스는 없다. 모으는 재미와 장비 재굴림 1회에 쓴다 */
+   전투 보너스는 없다. 모으는 재미용이다 */
 var SOUVENIR_REGIONS=[['forest','숲'],['deep_forest','깊은숲'],
  ['frost','혹한'],['lava','용암'],['demon','마계']];
 var SOUVENIR_ITEMS={forest:'도토리 부적',deep_forest:'고목 씨앗',
@@ -7323,24 +7342,71 @@ function collectionHtml(){
  return '<div class="facSec"><div class="facSecTitle">기념품 수집 '+
   owned+'/45 · 반짝이는 전리품 '+f.shiny+'개</div>'+
   '<div class="t2" style="margin-bottom:6px">사냥터×난이도 기념품 · '+
-  '반짝이는 전리품 천장 '+f.shinyPity+'/400 · 장비 재굴림에 1개 사용</div>'+
+  '반짝이는 전리품 천장 '+f.shinyPity+'/400</div>'+
   cells+recent+'</div>';
 }
-/* 반짝이는 전리품으로 진열 장비 랜덤 능력치 재굴림 (장비당 1회) */
+/* 재굴림은 크리스탈(수정) 사용 (그늘이 직접, 사용자 지시).
+   난이도가 높을수록 비싸다: 쉬움 30 · 단계마다 +30 · 헬3 270 */
+function rerollCost(idx){return 30*(gearDiffOf(idx)+1)}
 function rerollGear(id,idx){
- var f=funState();
- if(f.shiny<1){toast('반짝이는 전리품이 없어요');return false}
  var arr=fac.goods.gearRandStock[id][idx]||[];
  var cur=gearRandNorm(arr[0]);
  if(!cur||itemStock(id,idx)<=0)return false;
- if(cur.rr){toast('이 장비는 이미 재굴림했어요');return false}
- f.shiny--;
+ var cost=rerollCost(idx);
+ if(currency.crystal<cost){
+  toast('크리스탈이 부족해요 · '+fmt(cost)+' 필요');return false}
+ currency.crystal-=cost;
  var next=gearRandNorm(rollGearRand(idx,false));
  next.rr=1;arr[0]=next;
  toast('재굴림 · '+gearRandText(next,idx));
- saveFacilities();
- if(sheetView==='facility:'+id)renderFacility(id);
+ updateHud();saveFacilities();
+ if(sheetView==='gear-detail')openGearDetail(id,idx);
+ else if(sheetView==='facility:'+id)renderFacility(id);
  return true;
+}
+/* 장비 상세 창: 진열 목록에선 이름·아이콘만, 클릭하면 여기서 정보 */
+function openGearDetail(id,idx){
+ var it=itemDef(id,idx);
+ if(!it||itemStock(id,idx)<=0){renderFacility(id);return}
+ var rand=(fac.goods.gearRandStock[id][idx]||[])[0];
+ var cost=rerollCost(idx);
+ var rows=gearStatLines(id,it,null).filter(function(pair){
+   return pair[0]!=='랜덤 능력치'}).map(function(pair){
+   return '<div class="gearDetailRow"><span>'+pair[0]+
+    '</span><b>'+esc(pair[1])+'</b></div>'}).join('')+
+  '<div class="gearDetailRow"><span>랜덤</span><b>'+
+  gearRandHtml(rand,idx)+'</b></div>'+
+  '<div class="gearDetailRow"><span>골드</span><b>'+fmt(it.price)+
+  '</b></div>'+
+  '<div class="gearDetailRow"><span>보유</span><b>'+
+  fmt(itemStock(id,idx))+'개</b></div>';
+ showSheet('<div class="facTitle">'+esc(it.name)+
+  '<button class="closeBtn" id="sheetClose" aria-label="닫기">✕</button></div>'+
+  '<div class="facScroll"><div class="gearDetailIco">'+
+  goodsIconHtml(id,idx)+'</div>'+
+  '<div class="gearDetailName">'+esc(it.name)+'</div>'+
+  '<div class="gearDetailSub">'+gearLabel(idx)+
+  (id==='weapon-shop'&&it.job?' · '+esc(it.job):'')+'</div>'+
+  '<div class="gearDetailRows">'+rows+'</div>'+
+  '<div class="gearDetailBtns">'+
+  '<button class="hallBtn" data-detail-dismantle="1">분해</button>'+
+  '<button class="hallBtn main" data-detail-reroll="1"'+
+  (currency.crystal<cost?' disabled':'')+'>재굴림<small>크리스탈 '+
+  fmt(cost)+' · 보유 '+fmt(currency.crystal)+'</small></button>'+
+  '</div></div>'+
+  '<div class="facBottom"><button class="hallBtn main" '+
+  'data-detail-back="1">목록으로</button></div>',
+  'hall facility','gear-detail');
+ var c=sheet.querySelector('#sheetClose');
+ if(c)c.onclick=function(){renderFacility(id)};
+ sheet.querySelector('[data-detail-back]').onclick=function(){
+  renderFacility(id)};
+ sheet.querySelector('[data-detail-reroll]').onclick=function(){
+  rerollGear(id,idx)};
+ sheet.querySelector('[data-detail-dismantle]').onclick=function(){
+  if(dismantleGear(id,idx)){
+   if(itemStock(id,idx)>0)openGearDetail(id,idx);
+   else renderFacility(id)}};
 }
 /* 품목 제작·비치: 해금된 품목만, 제작 골드를 내고 재고로 쌓는다.
    무기·방어구·장신구·포션은 난이도 장비라 골드가 아니라 창고 재료를
@@ -9295,7 +9361,7 @@ function gearStatLines(id,it,selR){
    전용 직업·능력치, 필요한 재료 목록(보유/필요, 부족하면 빨강),
    제작 수량 조절(재료가 될 때만 올림), 하단 제작하기/닫기. 난이도 선택과
    주민 장착·지급은 기존 기능을 그대로 둔다 */
-var forgeGearSlot='weapon-shop';
+var forgeGearSlot='weapon-shop',forgeTab='weapon-shop';
 function gearPairName(id,pair){
  return {'weapon-shop':['파쇄형','신속형'],
   'armor-shop':['철벽형','생기형'],
@@ -9398,13 +9464,7 @@ function gearBodyHtml(id,mode,topExtra){
  if(slot){
   html+='<div class="craftHead compact"><div class="craftIcoWrap">'+
    goodsIconHtml(id,diff)+craftStarsHtml(id,gearDiffOf(diff))+'</div>'+
-   '<div class="craftInfo"><div class="craftName">'+esc(it.name)+'</div>'+
-   '<div class="statChips">'+
-   gearStatLines(id,it,selR).map(function(pair){
-    return '<span class="statChip">'+pair[0]+' <b>'+esc(pair[1])+'</b></span>';
-   }).join('')+
-   '<span class="statChip">골드 <b>'+fmt(it.price)+'</b></span>'+
-   '<span class="statChip">보유 <b>'+fmt(stock)+'</b></span>'+
+   '<div class="craftInfo"><div class="craftName">'+esc(it.name)+
    '</div></div></div>';
  }else{
   html+='<div class="craftHead"><div class="craftIcoWrap">'+
@@ -9422,17 +9482,10 @@ function gearBodyHtml(id,mode,topExtra){
  if(mode==='display'&&slot){
   var rows=gearDisplayStock(id).map(function(i){
    var dit=itemDef(id,i);
-   var rand=(fac.goods.gearRandStock[id][i]||[])[0];
-   return '<div class="shopTile"><span class="cnt">'+itemStock(id,i)+'</span>'+
-    goodsIconHtml(id,i)+'<span class="nm">'+esc(dit.name)+'</span>'+
-    '<span class="sub">'+gearLabel(i)+
-    (id==='weapon-shop'?' · '+dit.job:'')+'</span>'+
-    '<span class="sub">'+gearRandHtml(rand,i)+'</span>'+
-    '<span class="sub">골드 '+fmt(dit.price)+'</span>'+
-    '<div class="tileBtns">'+
-    '<button class="hallBtn" data-dismantle="'+id+':'+i+'">분해</button>'+
-    '<button class="hallBtn" data-reroll="'+id+':'+i+'">재굴림</button>'+
-    '</div></div>';
+   return '<button class="shopTile gearTile" data-gear-detail="'+
+    id+':'+i+'" aria-label="'+esc(dit.name)+' 상세 보기">'+
+    goodsIconHtml(id,i)+'<span class="nm">'+esc(dit.name)+
+    '</span></button>';
   }).join('');
   html+=rows?'<div class="tileGrid gearTiles">'+rows+'</div>'
    :'<p class="pityLine">진열 없음 · 대장간에서 제작</p>';
@@ -9576,15 +9629,12 @@ function levelRowHtml(id){
 function goodsTilesHtml(id){
  var lv=buildingLevel(id);
  return '<div class="tileGrid gearTiles">'+SHOP_ITEMS[id].map(function(it,tier){
-  var locked=tier>=lv,stock=itemStock(id,tier);
-  return '<div class="shopTile'+(locked?' on':'')+'">'+
-   '<span class="cnt">'+fmt(stock)+'</span>'+goodsIconHtml(id,tier)+
-   '<span class="nm">'+esc(it.name)+'</span>'+
-   '<span class="sub">'+(tier+1)+'단계 · 골드 '+fmt(it.price)+'</span>'+
-   '<div class="tileBtns">'+(locked
-    ?'<button class="hallBtn" disabled>Lv.'+(tier+1)+' 필요</button>'
-    :'<button class="hallBtn main" data-produce-open="'+id+':'+tier+
-     '">생산</button>')+'</div></div>';
+  var locked=tier>=lv;
+  return '<button class="shopTile gearTile'+(locked?' on':'')+'"'+
+   (locked?' disabled':' data-produce-open="'+id+':'+tier+'"')+
+   ' aria-label="'+esc(it.name)+(locked?' Lv.'+(tier+1)+' 필요':' 생산')+'">'+
+   goodsIconHtml(id,tier)+
+   '<span class="nm">'+esc(it.name)+'</span></button>';
  }).join('')+'</div>';
 }
 function goodsRowsHtml(id){
@@ -9786,23 +9836,23 @@ function facilityBodyHtml(id){
   '건물 레벨이 오르면 수용인원이 늘어요')+gearBodyHtml(id,'craft');
  if(GEAR_SLOT[id])return gearBodyHtml(id,'display');
  if(id==='forge'){
-  var slotSelect='<select class="hallBtn diffSelect" '+
-   'data-forge-gear-slot-select="1" aria-label="제작 장비 선택">'+
-   ['weapon-shop','armor-shop','accessory-shop'].map(function(sid){
-    return '<option value="'+sid+'"'+
-     (forgeGearSlot===sid?' selected':'')+'>'+
-     GEAR_SLOT_NAME[sid]+'</option>';
-   }).join('')+'</select>';
+  /* 무기·방어구·장신구·강화석 탭 (그늘이 직접, 사용자 지시) */
+  var tabs='<div class="forgeTabs">'+
+   [['weapon-shop','무기'],['armor-shop','방어구'],
+    ['accessory-shop','장신구'],['stone','강화석']].map(function(t){
+    return '<button class="tab'+(forgeTab===t[0]?' on':'')+
+     '" data-forge-tab="'+t[0]+'">'+t[1]+'</button>'}).join('')+'</div>';
   var lv=buildingLevel(id),cost=buildingUpCost(id),
    maxLv=buildingMaxLevel(id),lock=buildingUpgradeLockText(id);
-  return gearBodyHtml(forgeGearSlot,'craft',slotSelect)+
-   '<div class="levelStrip"><span class="grow">대장간 Lv.'+lv+'/'+maxLv+
-   lvPipsHtml(lv,maxLv)+'</span>'+
+  var levelStrip='<div class="levelStrip"><span class="grow">대장간 Lv.'+
+   lv+'/'+maxLv+lvPipsHtml(lv,maxLv)+'</span>'+
    '<button class="hallBtn" data-building-upgrade="'+id+'"'+
    (lv>=maxLv||lock?' disabled':'')+'>'+
    (lv>=maxLv?'최고 레벨':lock?'잠김':'업그레이드 · 골드 '+fmt(cost))+
-   '</button></div>'+
-   '<div class="shopSecTitle">강화석</div>'+goodsTilesHtml(id);
+   '</button></div>';
+  if(forgeTab==='stone')return tabs+goodsTilesHtml(id);
+  forgeGearSlot=forgeTab;
+  return tabs+gearBodyHtml(forgeGearSlot,'craft')+levelStrip;
  }
  if(id==='material-shop')return materialBodyHtml();
  if(id==='training-ground')return trainingBodyHtml();
@@ -10023,7 +10073,7 @@ function renderFacility(id){
   :id==='forge'?'<span class="facTitleLv">Lv.'+facilityLevel(id)+'</span>대장간'
   :'<span class="facTitleLv">Lv.'+facilityLevel(id)+'</span>'+meta[0];
  var bottom;
- if(id==='forge')bottom=gearBottomHtml(forgeGearSlot);
+ if(id==='forge'&&forgeTab!=='stone')bottom=gearBottomHtml(forgeGearSlot);
  else if(compact){
   var lv=buildingLevel(id),cost=buildingUpCost(id),
    maxLv=buildingMaxLevel(id),lock=buildingUpgradeLockText(id);
@@ -10076,8 +10126,9 @@ function bindFacility(id){
    var parts=btn.dataset.makeGoods.split(':');
    makeGoods(parts[0],+parts[1],+parts[2]);
   }});
- sheet.querySelectorAll('[data-forge-gear-slot-select]').forEach(function(sel){
-  sel.onchange=function(){forgeGearSlot=sel.value;
+ sheet.querySelectorAll('[data-forge-tab]').forEach(function(btn){
+  btn.onclick=function(){forgeTab=btn.dataset.forgeTab;
+   if(forgeTab!=='stone')forgeGearSlot=forgeTab;
    renderFacility(id)}});
  sheet.querySelectorAll('[data-gear-diff]').forEach(function(btn){
   btn.onclick=function(){
@@ -10132,14 +10183,10 @@ function bindFacility(id){
  }
  sheet.querySelectorAll('[data-synth-shard]').forEach(function(btn){
   btn.onclick=function(){synthShard(btn.dataset.synthShard)}});
- sheet.querySelectorAll('[data-reroll]').forEach(function(btn){
+ sheet.querySelectorAll('[data-gear-detail]').forEach(function(btn){
   btn.onclick=function(){
-   var parts=btn.dataset.reroll.split(':');
-   rerollGear(parts[0],+parts[1])}});
- sheet.querySelectorAll('[data-dismantle]').forEach(function(btn){
-  btn.onclick=function(){
-   var parts=btn.dataset.dismantle.split(':');
-   dismantleGear(parts[0],+parts[1])}});
+   var parts=btn.dataset.gearDetail.split(':');
+   openGearDetail(parts[0],+parts[1])}});
  sheet.querySelectorAll('[data-fun-quest-pick]').forEach(function(btn){
   btn.onclick=function(){funQuestPick(+btn.dataset.funQuestPick)}});
  sheet.querySelectorAll('[data-fun-quest-claim]').forEach(function(btn){
