@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <!-- 배포할 때 version.txt와 이 game-build 값을 같은 새 값으로 함께 바꾼다 -->
-<meta name="game-build" content="20270102-0530-short-status">
+<meta name="game-build" content="20270102-0535-material-trip">
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2b2014">
@@ -11189,7 +11189,7 @@ function residentStatus(r){
  }
  if(h.shopTrip){
   var facName=FAC_META[h.shopTrip.id]?FAC_META[h.shopTrip.id][0]:'건물';
-  if(h.shopTrip.materialSell)return '재료상점';
+  if(h.shopTrip.materialSell)return '재료상점 이동 중';
   if(h.shopTrip.request)return facName+' 앞에서 요구 중';
   if(h.shopTrip.using)return facName+' 이용 중';
   if(h.shopTrip.queued)return facName+' 대기 줄 '+
