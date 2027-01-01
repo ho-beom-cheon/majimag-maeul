@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <!-- 배포할 때 version.txt와 이 game-build 값을 같은 새 값으로 함께 바꾼다 -->
-<meta name="game-build" content="20270101-1925-gear-detail">
+<meta name="game-build" content="20270101-1935-detail-align">
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2b2014">
@@ -1799,6 +1799,131 @@ input[type=range]{accent-color:#dfae52}
 .forgeTabs .tab{flex:1;min-height:46px;font-size:15px;font-weight:900}
 #sheet.facility .facBottom .hallBtn{min-height:48px;line-height:1.15}
 #sheet.facility .facBottom .hallBtn small{display:block;line-height:1.15}
+
+/* ---------- 디테일 어긋남 일괄 수정 (그늘이 직접, 사용자 지시) ----------
+   드롭박스 화살표가 이중 테두리에 붙어 어긋나 보이던 것부터,
+   같은 종류(안쪽 이중 테두리 모서리·배지 걸침·버튼 높이·아이콘
+   중심·글자 줄바꿈)를 전 창에서 바로잡는다. 기능·수치는 그대로다 */
+/* 안쪽 이중 테두리: 작은 컨트롤에서 모서리가 잘려 어긋나 보였다.
+   테두리 한 줄 + 위쪽 하이라이트만 남긴다 */
+:root{--double:inset 0 1px 0 rgba(255,243,214,.16)}
+.resTab,.resCard,.charCard,.charPanel,.charTabs button,.equip,
+.hallStat,.invCell,.assignChip,.assignGhost{
+ box-shadow:0 4px 12px rgba(0,0,0,.35)}
+.tab.on,.resTab.on,.charTabs button.on,.gfxBtn.on,.diffChip.on,
+.diffPick.on,.stagePick.on,.bcell.sel,.shopTile.on,.invCell.on,
+.trainChip.on,.matCell.on,.storageCell.on,.hallBtn.main,.actBtn.main,
+.rebBtn,.assignChip.sel,.assignBoard.picking .assignZone.dropOk,
+.assignBoard.picking .assignZone.dropHover{
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 3px 10px rgba(0,0,0,.35)}
+.facRow.sel,.advRow.sel{box-shadow:none;outline:1.5px solid rgba(255,217,104,.5);
+ outline-offset:-1.5px}
+/* 드롭박스: 브라우저 기본 화살표를 끄고 같은 위치·크기의
+   화살표를 직접 그린다. 글자는 화살표 자리만큼 양쪽을 비워
+   정중앙에 오고, 화살표는 테두리에서 떨어져 앉는다 */
+select{appearance:none;-webkit-appearance:none;-moz-appearance:none;
+ padding:2px 34px 2px 12px;text-align:center;text-align-last:center;
+ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1.5 1.5 6 6.5 10.5 1.5' fill='none' stroke='%23e3c07a' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+ background-repeat:no-repeat;background-position:right 13px center;
+ background-size:12px 8px;cursor:pointer}
+select.hallBtn,select.diffSelect,#matShopDiff{
+ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1.5 1.5 6 6.5 10.5 1.5' fill='none' stroke='%23e3c07a' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"),
+  linear-gradient(180deg,#3d5c5e,#2c474a);
+ background-repeat:no-repeat;background-position:right 13px center,center;
+ background-size:12px 8px,100% 100%}
+.selBar select,.selBar select.hallBtn{padding:2px 30px}
+.diffSelectRow select,.diffSelectRow select.hallBtn{padding:2px 34px}
+select:disabled{opacity:.45;cursor:default}
+select:focus-visible,button:focus-visible{outline:2px solid #ffd968;
+ outline-offset:-2px}
+/* 닫기 X: 글리프를 원 정중앙에, 겹친 링 제거 */
+.closeBtn{display:grid;place-items:center;padding:0 0 2px;
+ box-shadow:0 3px 10px rgba(0,0,0,.4)}
+/* 창 머리띠가 창 밖으로 4px 삐져나오던 것: 창 좌우 여백과 맞춘다 */
+#sheet{--sp:12px}
+#sheet.tall{--sp:8px}
+#sheet.storageInv{--sp:12px}
+.sheetHead,.resHead,.charHead,.storageHead{
+ margin:-12px calc(-1*var(--sp)) 12px;padding:12px var(--sp) 10px}
+#sheet.tall .resHead{margin:-12px calc(-1*var(--sp)) 11px;
+ padding:12px var(--sp) 10px}
+#sheet.storageInv .storageHead{margin:-10px calc(-1*var(--sp)) 0;
+ padding:10px var(--sp) 8px}
+/* 난이도·단계 선택: 잠긴 칸과 고른 칸 높이·색 맞추기 */
+.diffPick,.stagePick{display:flex;flex-direction:column;align-items:center;
+ justify-content:center;gap:1px;min-height:52px;
+ background:linear-gradient(180deg,#2c484b,#223a3d);
+ border:1.5px solid rgba(227,192,122,.5);color:#f5e8cc}
+.stagePick{min-height:46px}
+.diffPick.on,.stagePick.on{background:linear-gradient(180deg,#f3e2b8,#d9bd85);
+ border-color:#b08a4f;color:#3a2c14}
+.diffPick:disabled{opacity:.55;background:linear-gradient(180deg,#223a3d,#1b3033);
+ border-color:rgba(227,192,122,.28);color:#9fb8ae;filter:none}
+.diffPick small{color:#9fb8ae}
+/* 제작 등급 ◆: 아이콘 아래 정중앙 */
+.craftStars{text-align:center;letter-spacing:3px;margin-top:4px;
+ text-indent:3px}
+/* 레벨 점: 글자 기준선에 맞추기 */
+.lvPips{vertical-align:middle;transform:translateY(-1px)}
+.lvPips i{width:8px;height:8px}
+/* 개수 배지: 타일 모서리에 걸치지 않고 안쪽에 앉히기 */
+.shopTile .cnt{right:4px;top:4px;min-width:20px;text-align:center}
+.goodsStockBadge{left:2px;bottom:2px}
+#visitBadge{display:grid;place-items:center;height:20px;line-height:1;
+ padding:0 5px 1px}
+/* 기념품 점: 넓은 알약 대신 동그란 점으로 줄 중앙에 */
+.collectRow .dot{flex:0 0 24px;width:24px;height:24px;margin:0 auto;
+ border-radius:50%}
+/* 설정 버튼 작은 글: 단어 중간에서 끊기지 않게 */
+.gfxBtn{padding:6px 3px}
+.gfxBtn small{word-break:keep-all;line-height:1.35;font-size:10.5px}
+/* 수량 슬라이더: 트랙·손잡이 중심 맞추기 */
+.craftQtyCtl input[type=range]{appearance:none;-webkit-appearance:none;
+ background:transparent;height:44px;cursor:pointer}
+.craftQtyCtl input[type=range]::-webkit-slider-runnable-track{height:6px;
+ border-radius:99px;background:rgba(10,24,26,.65);
+ box-shadow:inset 0 0 0 1px rgba(227,192,122,.4)}
+.craftQtyCtl input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;
+ width:22px;height:22px;margin-top:-8px;border-radius:50%;
+ background:linear-gradient(180deg,#f6d98c,#dfae52);
+ border:2px solid #8a653c;box-shadow:0 2px 6px rgba(0,0,0,.45)}
+.craftQtyCtl input[type=range]::-moz-range-track{height:6px;
+ border-radius:99px;background:rgba(10,24,26,.65)}
+.craftQtyCtl input[type=range]::-moz-range-thumb{width:18px;height:18px;
+ border-radius:50%;background:linear-gradient(180deg,#f6d98c,#dfae52);
+ border:2px solid #8a653c}
+.qtyBtn{display:grid;place-items:center;padding:0 0 2px}
+/* 상단 안내·기어·오른쪽 버튼 글자 중심 */
+#nextGoal{word-break:keep-all;line-height:1.4}
+#gear{display:grid;place-items:center;font-size:21px;padding:0 0 1px}
+#zoomCtl button{display:grid;place-items:center;padding:0 4px 1px}
+/* 시작 안내 시작하기 버튼: 스크롤 아래로 밀리지 않게 하단 고정 */
+#onboardOk{position:sticky;bottom:0;z-index:5;
+ box-shadow:0 -8px 18px rgba(10,20,22,.55)}
+/* 상점 소환권 카드: 아이콘·가격 세로 중심, 왼쪽 색 띠는
+   모서리를 따라가는 안쪽 그림자로 (JS 인라인) */
+.shopStarter{align-items:center}
+.shopStarter img{align-self:center}
+/* 주민 상세: 옛 갈색 박스·화살표 중심·? 중심 맞추기 */
+.charNav button{display:grid;place-items:center;padding:0 0 2px 1px;
+ background:linear-gradient(180deg,#2c484b,#223a3d)}
+.charTabs button{background:linear-gradient(180deg,#2c484b,#223a3d)}
+.charPanel{background:linear-gradient(180deg,#2c484b,#223a3d 60%,#1b3033);
+ border-color:rgba(227,192,122,.5)}
+.traitBox,.traitDesc{background:linear-gradient(180deg,#2c484b,#223a3d);
+ border-color:rgba(227,192,122,.5)}
+.charPower{background:linear-gradient(180deg,#2c484b,#223a3d);
+ border:1.5px solid rgba(227,192,122,.5);border-radius:10px}
+.traitHelp{display:inline-grid;place-items:center;padding:0 0 1px}
+.equipEmpty{word-break:keep-all;line-height:1.35}
+.gfxBtn{display:flex;flex-direction:column;align-items:center;
+ justify-content:center}
+#sheet{scroll-padding-bottom:76px}
+/* 배치 보드: 바깥 이중 프레임·주민 칩 옛 갈색 정리 */
+.assignBoard{box-shadow:0 4px 12px rgba(0,0,0,.35);
+ border-color:rgba(227,192,122,.5)}
+.assignChip{background:linear-gradient(180deg,#2c484b,#223a3d)}
+.assignCount{display:grid;place-items:center;padding:2px 8px 3px}
 </style>
 </head>
 <body>
@@ -11745,7 +11870,7 @@ function renderShop(){
   '<span class="shopBalance"><span class="ico diamond"></span>보유 다이아 '+diamondBalanceText()+'</span>'+
   '<button class="closeBtn" id="sheetClose" aria-label="닫기">✕</button></div>'+
   SUMMON_TICKETS.map(function(t){
-   return '<button class="shopStarter buySummon" style="border-left:4px solid '+RARITY_STYLE[t.key].rc+'">'+
+   return '<button class="shopStarter buySummon" style="box-shadow:inset 4px 0 0 '+RARITY_STYLE[t.key].rc+'">'+
     '<img src="assets/shop/ticket-'+t.key.toLowerCase()+'.webp" alt="">'+
     '<span class="grow"><span class="shopName">'+t.name+'</span>'+
     '<span class="shopDesc" style="display:block">보유 '+summonTickets[t.key]+'장 · 새 주민 창에서 사용<br>'+
