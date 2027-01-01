@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <!-- 배포할 때 version.txt와 이 game-build 값을 같은 새 값으로 함께 바꾼다 -->
-<meta name="game-build" content="20270102-1315-opening-scene">
+<meta name="game-build" content="20270102-1320-opening-speed1">
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2b2014">
@@ -14634,7 +14634,7 @@ function stepGame(now){
  stepGame._last=now;
  bfsFrameCount=0; /* 드래그 중 연기 가능한 BFS 예산 */
  var rawDt=now-gameLast;
- var dtMs=Math.min(50,rawDt)*GAME_SPEED;gameLast=now;
+ var dtMs=Math.min(50,rawDt)*(document.body.classList.contains('accountOpen')?SPEED_NORMAL:GAME_SPEED);gameLast=now;
  measureFrame(now,rawDt);
  if(!heroesReduced){
   for(var hi=0;hi<heroes.length;hi++){
