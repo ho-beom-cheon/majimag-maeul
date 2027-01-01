@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <!-- 배포할 때 version.txt와 이 game-build 값을 같은 새 값으로 함께 바꾼다 -->
-<meta name="game-build" content="20270102-0415-pet-equip-rules">
+<meta name="game-build" content="20270102-0420-perf-zoom-bubble">
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2b2014">
@@ -4791,54 +4791,64 @@ ensureMapTiles(2,0,3,0,2);
    미리 축소해 캐시하고, 이동 중에는 그 픽셀을 1:1로만 옮긴다.
    줌이 바뀌는 동안은 옛 캐시를 쓰다 배율이 안정되면 다시 만든다 */
 var mapTileCache={},mapTileCacheOrder=[],lastCamScale=0,lastScaleChange=0;
+var mapTileMaskCache={};
+/* 외곽 투명 마스크는 타일마다 한 번만 굽는다 (그늘이 직접):
+   줌이 바뀔 때마다 getImageData+flood fill을 다시 돌리면 그 프레임이
+   길어져 버벅였다. 마스크를 재사용하면 재굽기는 drawImage 두 번이다 */
+function floorTileMask(img,lv,xx,yy){
+ var key=xx+'-'+yy+'|'+img.src,m=mapTileMaskCache[key];
+ if(m)return m;
+ var cv=document.createElement('canvas');
+ cv.width=lv.tw;cv.height=lv.th;
+ var cx=cv.getContext('2d');
+ cx.drawImage(img,0,0);
+ var idata=cx.getImageData(0,0,cv.width,cv.height),px=idata.data;
+ var W=cv.width,H=cv.height,seen=new Uint8Array(W*H),stack=[];
+ function outsideCand(i){
+  var o=i*4;
+  return Math.max(Math.abs(px[o]-16),Math.abs(px[o+1]-25),
+   Math.abs(px[o+2]-26))<=30;
+ }
+ function pushOut(i){if(!seen[i]&&outsideCand(i)){seen[i]=1;stack.push(i)}}
+ for(var bx=0;bx<W;bx++){pushOut(bx);pushOut((H-1)*W+bx)}
+ for(var by=0;by<H;by++){pushOut(by*W);pushOut(by*W+W-1)}
+ while(stack.length){
+  var ci=stack.pop(),cxp=ci%W,cyp=(ci/W)|0;
+  px[ci*4+3]=0;
+  if(cxp>0)pushOut(ci-1);
+  if(cxp<W-1)pushOut(ci+1);
+  if(cyp>0)pushOut(ci-W);
+  if(cyp<H-1)pushOut(ci+W);
+ }
+ for(var pi=0;pi<px.length;pi+=4){
+  if(!px[pi+3])continue;
+  var dd=Math.max(Math.abs(px[pi]-16),Math.abs(px[pi+1]-25),
+   Math.abs(px[pi+2]-26));
+  if(dd<=4)px[pi+3]=0;
+  else if(dd<16)px[pi+3]=Math.min(px[pi+3],
+   Math.round((dd-4)/12*255));
+ }
+ cx.putImageData(idata,0,0);
+ /* 마스크는 알파만 쓴다: 색을 흰색으로 바꿔 destination-in에 쓴다 */
+ cx.globalCompositeOperation='source-in';
+ cx.fillStyle='#fff';cx.fillRect(0,0,W,H);
+ mapTileMaskCache[key]=cv;
+ return cv;
+}
 function floorTileCanvas(img,lv,xx,yy,now){
  var eff=cam.s*DPR*MAP_SCALE/lv.f; /* 원본 1px당 디바이스 픽셀 */
  if(Math.abs(cam.s-lastCamScale)>.0001){lastCamScale=cam.s;lastScaleChange=now}
  var key=xx+'-'+yy,c=mapTileCache[key];
  var stale=!c||c.img!==img||Math.abs(Math.log(eff/c.eff))>.02;
- if(stale&&(!c||now-lastScaleChange>140)){
+ if(stale&&(!c||now-lastScaleChange>100)){
   var cv=document.createElement('canvas');
   cv.width=Math.max(1,Math.round(lv.tw*eff));
   cv.height=Math.max(1,Math.round(lv.th*eff));
   var cx=cv.getContext('2d');
   cx.imageSmoothingEnabled=true;cx.imageSmoothingQuality='high';
   cx.drawImage(img,0,0,cv.width,cv.height);
-  /* 레이드 양옆 검은 빈곳 수정(그늘이 직접): 타일에 구워진 맵 밖
-     색(#10191a)을 투명하게 빼고, 아래 배경 그라데이션이 비치게
-     한다. 검은 덩어리 대신 깊은 물 위에 뜬 섬처럼 보인다 */
-  var idata=cx.getImageData(0,0,cv.width,cv.height),px=idata.data;
-  /* 외곽 검은 자국 제거(그늘이 직접): 맵 밖 색뿐 아니라 그 그림자
-     (#0a1113)와 외곽 검은 테두리까지, 타일 가장자리에서 이어진
-     어두운 픽셀만 flood fill로 투명하게 뺀다. 내부 바닥의 어두운
-     무늬는 가장자리와 이어지지 않아 그대로 남는다 */
-  var W=cv.width,H=cv.height,seen=new Uint8Array(W*H),stack=[];
-  function outsideCand(i){
-   var o=i*4;
-   return Math.max(Math.abs(px[o]-16),Math.abs(px[o+1]-25),
-    Math.abs(px[o+2]-26))<=30;
-  }
-  function pushOut(i){if(!seen[i]&&outsideCand(i)){seen[i]=1;stack.push(i)}}
-  for(var bx=0;bx<W;bx++){pushOut(bx);pushOut((H-1)*W+bx)}
-  for(var by=0;by<H;by++){pushOut(by*W);pushOut(by*W+W-1)}
-  while(stack.length){
-   var ci=stack.pop(),cxp=ci%W,cyp=(ci/W)|0;
-   px[ci*4+3]=0;
-   if(cxp>0)pushOut(ci-1);
-   if(cxp<W-1)pushOut(ci+1);
-   if(cyp>0)pushOut(ci-W);
-   if(cyp<H-1)pushOut(ci+W);
-  }
-  /* 남은 경계 프린지: 맵 밖 색에 가까운 픽셀은 반투명으로 눌러
-     검은 줄이 다시 보이지 않게 한다 */
-  for(var pi=0;pi<px.length;pi+=4){
-   if(!px[pi+3])continue;
-   var dd=Math.max(Math.abs(px[pi]-16),Math.abs(px[pi+1]-25),
-    Math.abs(px[pi+2]-26));
-   if(dd<=4)px[pi+3]=0;
-   else if(dd<16)px[pi+3]=Math.min(px[pi+3],
-    Math.round((dd-4)/12*255));
-  }
-  cx.putImageData(idata,0,0);
+  cx.globalCompositeOperation='destination-in';
+  cx.drawImage(floorTileMask(img,lv,xx,yy),0,0,cv.width,cv.height);
   c={img:img,eff:eff,canvas:cv};
   if(!mapTileCache[key])mapTileCacheOrder.push(key);
   mapTileCache[key]=c;
@@ -5888,21 +5898,20 @@ function renderWorld(now){
     매 프레임 깊은 물 그라데이션을 먼저 깐다. 레이드 양옆처럼 맵이
     없는 곳도 검은 빈곳이 아니라 물로 이어져 보인다 */
  gtx.setTransform(1,0,0,1,0,0);
- if(!renderWorld.bgGrad||renderWorld.bgW!==gameCanvas.width||
+ /* 배경+물결을 한 장으로 구워 한 번만 얹는다 (그늘이 직접):
+    그라데이션 채우기+패턴 채우기 두 번의 전체 화면 패스를
+    블릿 한 번으로 줄인다. 물결 위상은 카메라에 붙인다 */
+ if(!renderWorld.bgCache||renderWorld.bgW!==gameCanvas.width||
   renderWorld.bgH!==gameCanvas.height){
-  var bg=gtx.createRadialGradient(gameCanvas.width/2,
+  var bc=document.createElement('canvas');
+  bc.width=gameCanvas.width+128;bc.height=gameCanvas.height+128;
+  var bx=bc.getContext('2d');
+  var bg=bx.createRadialGradient(gameCanvas.width/2,
    gameCanvas.height*.3,0,gameCanvas.width/2,gameCanvas.height*.3,
    Math.max(gameCanvas.width,gameCanvas.height)*.75);
   bg.addColorStop(0,'#2e4a4a');bg.addColorStop(.5,'#1e3436');
   bg.addColorStop(1,'#122224');
-  renderWorld.bgGrad=bg;renderWorld.bgW=gameCanvas.width;
-  renderWorld.bgH=gameCanvas.height;
- }
- gtx.fillStyle=renderWorld.bgGrad;
- gtx.fillRect(0,0,gameCanvas.width,gameCanvas.height);
- /* 물결 무늬: 월드 좌표에 붙여 카메라와 같이 움직이고, 정수 픽셀로
-    스냅해 꿀렁거리지 않는다 */
- if(!renderWorld.waterPat){
+  bx.fillStyle=bg;bx.fillRect(0,0,bc.width,bc.height);
   var wc=document.createElement('canvas');wc.width=wc.height=128;
   var wx=wc.getContext('2d');wx.strokeStyle='rgba(150,210,200,.16)';
   wx.lineWidth=2;wx.lineCap='round';
@@ -5914,16 +5923,15 @@ function renderWorld(now){
    wx.beginPath();wx.moveTo(wxx-128,wy);
    wx.quadraticCurveTo(wxx-128+wl/2,wy-3,wxx-128+wl,wy);wx.stroke();
   }
-  renderWorld.waterPat=gtx.createPattern(wc,'repeat');
+  bx.fillStyle=bx.createPattern(wc,'repeat');
+  bx.fillRect(0,0,bc.width,bc.height);
+  renderWorld.bgCache=bc;renderWorld.bgW=gameCanvas.width;
+  renderWorld.bgH=gameCanvas.height;
  }
- var pat=renderWorld.waterPat;
- if(pat.setTransform){
-  var pox=Math.round((VW/2-cam.x*cam.s)*DPR)%128,
-      poy=Math.round((viewH/2-cam.y*cam.s)*DPR)%128;
-  pat.setTransform(new DOMMatrix().translate(pox,poy));
- }
- gtx.fillStyle=pat;
- gtx.fillRect(0,0,gameCanvas.width,gameCanvas.height);
+ var pox=Math.round((VW/2-cam.x*cam.s)*DPR)%128,
+     poy=Math.round((viewH/2-cam.y*cam.s)*DPR)%128;
+ if(pox>0)pox-=128;if(poy>0)poy-=128;
+ gtx.drawImage(renderWorld.bgCache,pox,poy);
  /* 월드 변환: 이후 모든 그리기는 월드 좌표로 한다 */
  var tx=VW/2-cam.x*cam.s,ty=viewH/2-cam.y*cam.s;
  /* 바닥 꿀렁거림 수정(그늘이 직접): 카메라 이동량을 디바이스 픽셀에
@@ -5979,11 +5987,19 @@ function renderWorld(now){
   var dx=mapX(xx*MAP_TILE_W),dy=mapY(yy*MAP_TILE_H);
   dx=(Math.round((tx+dx*cam.s)*DPR)/DPR-tx)/cam.s;
   dy=(Math.round((ty+dy*cam.s)*DPR)/DPR-ty)/cam.s;
+  /* 줌 중에는 캐시 배율이 현재 배율과 어긋난다. 그때도 타일은
+     제 월드 크기로 그려야 틈·겹침으로 화면이 깨지지 않는다
+     (그늘이 직접). 배율이 맞을 때만 1:1 무스무딩으로 꿀렁거림을
+     막고, 어긋난 동안은 스무딩으로 부드럽게 늘인다 */
   var px=1/(cam.s*DPR),fw=fc.canvas.width,fh=fc.canvas.height;
-  gtx.imageSmoothingEnabled=false;
-  gtx.drawImage(fc.canvas,dx,dy,fw*px,fh*px);
-  gtx.drawImage(fc.canvas,fw-1,0,1,fh,dx+fw*px,dy,px,fh*px);
-  gtx.drawImage(fc.canvas,0,fh-1,fw,1,dx,dy+fh*px,fw*px,px);
+  var twW=MAP_TILE_W*MAP_SCALE,thW=MAP_TILE_H*MAP_SCALE;
+  var effNow=cam.s*DPR*MAP_SCALE/lv.f;
+  var matched=Math.abs(Math.log(effNow/fc.eff))<=.02;
+  gtx.imageSmoothingEnabled=!matched;
+  if(!matched)gtx.imageSmoothingQuality='high';
+  gtx.drawImage(fc.canvas,dx,dy,twW,thW);
+  gtx.drawImage(fc.canvas,fw-1,0,1,fh,dx+twW,dy,px,thW);
+  gtx.drawImage(fc.canvas,0,fh-1,fw,1,dx,dy+thW,twW,px);
   gtx.imageSmoothingEnabled=true;
   lastMapTiles++;if(usedLevel!==level)lastMapFallback++;
  }
@@ -9262,7 +9278,7 @@ function drawReviveWaitBubble(h,hy,scale){
  var now=Date.now();
  if(now>=(h.noticeNext||0)){h.noticeUntil=now+2800;h.noticeNext=now+45000+Math.random()*15000}
  if(now>=h.noticeUntil)return;
- gtx.save();gtx.translate(h.soulX,hy-26*scale);gtx.scale(scale,scale);
+ gtx.save();gtx.translate(h.soulX,hy-26*scale);gtx.scale(scale*1.18,scale*1.18); /* 작은 안내 확대 */
  gtx.font='bold 14px "Noto Sans KR",sans-serif';
  var message='부활의 샘 · 부활석이 없어요';
  var w=Math.ceil(gtx.measureText(message).width)+20;
@@ -9304,7 +9320,7 @@ function drawShopNotice(h,hy,scale){
   h.shopNotice=null;return;
  }
  gtx.save();
- gtx.translate(h.x,hy-26*scale);gtx.scale(scale,scale);
+ gtx.translate(h.x,hy-26*scale);gtx.scale(scale*1.18,scale*1.18); /* 작은 안내 확대 */
  gtx.font='bold 14px "Noto Sans KR",sans-serif';
  var message=shopNoticeText(n.id,n.min);
  var w=Math.ceil(gtx.measureText(message).width)+20;
@@ -9577,7 +9593,7 @@ function drawGearWaitBubble(h,hy,scale){
  var bob=Math.sin(Date.now()/380)*3;
  gtx.save();
  /* 장비 대기 말풍선도 건물 색 테두리+글자로 구분한다 (그늘이 직접) */
- var bs=Math.min(2.4,Math.max(scale,1/cam.s));
+ var bs=Math.min(2.4,Math.max(scale,1/cam.s))*.82; /* 큰 말풍선 축소 (그늘이 직접) */
  gtx.translate(h.x,hy-26*scale+bob*scale);gtx.scale(bs,bs);
  gtx.font='bold 12.5px "Noto Sans KR",sans-serif';
  var w=Math.ceil(gtx.measureText(label).width)+50;
@@ -9613,7 +9629,7 @@ function drawDiffBlockedBubble(h,hy,scale){
  var hx=h.state==='soul'?h.soulX:h.x;
  var bob=Math.sin(Date.now()/380)*3;
  gtx.save();
- var bs=Math.min(2.4,Math.max(scale,1/cam.s));
+ var bs=Math.min(2.4,Math.max(scale,1/cam.s))*.82; /* 큰 말풍선 축소 (그늘이 직접) */
  gtx.translate(hx+54*scale,hy-34*scale+bob*scale);gtx.scale(bs,bs);
  gtx.fillStyle='#fff2cf';gtx.strokeStyle='#c0271b';gtx.lineWidth=2;
  gtx.beginPath();gtx.arc(0,0,13,0,Math.PI*2);gtx.stroke();gtx.fill();
@@ -9682,7 +9698,7 @@ function drawActivityBubble(h,hy,scale){
  /* 글씨가 뭉개지지 않게 화면 기준 크기로 그린다 (작업자: 그늘이 직접):
     줌이 낮아도 말풍선 글자 크기가 화면에서 일정하게 유지되고,
     글자 너비를 재서 말풍선 너비를 잡아 밖으로 튀어나가지 않는다 */
- var bs=Math.min(2.4,Math.max(scale,1/cam.s));
+ var bs=Math.min(2.4,Math.max(scale,1/cam.s))*.82; /* 큰 말풍선 축소 (그늘이 직접) */
  gtx.translate(h.x,hy-26*scale+bob*scale);gtx.scale(bs,bs);
  gtx.font='bold 12.5px "Noto Sans KR",sans-serif';
  var tw=Math.ceil(gtx.measureText(label).width);
@@ -9729,7 +9745,7 @@ function drawSpeechBubble(h,hy,scale){
  if(!h.speech||now>=h.speech.until||!heroAlive(h))return;
  var bob=Math.sin(now/380)*3;
  gtx.save();
- gtx.translate(h.x,hy-26*scale+bob*scale);gtx.scale(scale,scale);
+ gtx.translate(h.x,hy-26*scale+bob*scale);gtx.scale(scale*1.18,scale*1.18);
  gtx.font='bold 14px "Noto Sans KR",sans-serif';
  var w=Math.ceil(gtx.measureText(h.speech.text).width)+20;
  gtx.fillStyle='#fff2cf';gtx.strokeStyle='#513522';gtx.lineWidth=2;
