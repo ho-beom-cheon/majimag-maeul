@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <!-- 배포할 때 version.txt와 이 game-build 값을 같은 새 값으로 함께 바꾼다 -->
-<meta name="game-build" content="20270102-0850-no-green-head">
+<meta name="game-build" content="20270102-0855-all-tone">
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2b2014">
@@ -1629,7 +1629,7 @@ body{background:#0e1b1d}
 #sheet{border-top:5px solid var(--frame);border-radius:18px 18px 0 0}
 @media(min-width:900px){#sheet{border-radius:18px}}
 .sheetHead,.resHead,.charHead,.storageHead,.facTitle,.hallHead{
- background:linear-gradient(180deg,#315457,#223d40 70%,#1b3235);
+ background:#2e2a26;
  border-bottom:2px solid rgba(227,192,122,.55);
  box-shadow:0 8px 18px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,243,214,.25)}
 .sheetTitle,.hallName,#regionCard h2{letter-spacing:.01em;color:#fff3d6}
@@ -1639,7 +1639,7 @@ body{background:#0e1b1d}
 .tab.on,.resTab.on,.charTabs button.on{background:linear-gradient(180deg,#f3e2b8,#d9bd85);
  color:#3a2c14;text-shadow:none;border-color:#b08a4f}
 .row,.panelItem,.bcell,.bossCard,.facRow,.goodsCard,.visitCard,.assignZone,.shopPack,.shopStarter{
- background:linear-gradient(180deg,#2c484b,#223a3d 60%,#1b3033);
+ background:#3a352f;
  border:1.5px solid rgba(227,192,122,.45);border-radius:14px;
  box-shadow:inset 0 1px 0 rgba(255,243,214,.16),0 5px 12px rgba(0,0,0,.38)}
 .facSecTitle,.matListTitle,.produceMatTitle{
@@ -1656,7 +1656,7 @@ select{background:linear-gradient(180deg,#2c474a,#21383b);border-color:rgba(227,
 .gauge .bar,.questBar{border-radius:999px;overflow:hidden;
  box-shadow:inset 0 2px 5px rgba(0,0,0,.65),inset 0 0 0 1.5px rgba(227,192,122,.4)}
 .gauge .bar i{box-shadow:inset 0 2px 2px rgba(255,255,255,.45)}
-#menu{background:linear-gradient(180deg,#2c484b,#1d3235 50%,#142629);
+#menu{background:#2e2a26;
  border-top:3px solid var(--frame)}
 #menu button{color:#e8dcc0}
 #menu button.on{background:linear-gradient(180deg,#fdf3d8,#e8d5ae 60%,#d9bd85);color:#3a2c14}
@@ -1670,7 +1670,7 @@ select{background:linear-gradient(180deg,#2c474a,#21383b);border-color:rgba(227,
 input[type=range]{accent-color:#dfae52}
 .charCard,.resCard{border-radius:16px}
 .equip{border-radius:12px}
-.invCell,.storageCell{border-radius:12px;background:linear-gradient(180deg,#2c484b,#1e3437)}
+.invCell,.storageCell{border-radius:12px;background:#3a352f}
 .bcell .builtTag{background:linear-gradient(180deg,#8a6a34,#6e5326)}
 .diff.on{background:linear-gradient(180deg,#a03a48,#7c2733 60%,#5f1d27)}
 /* 재미 기획 공통 조각 */
@@ -1693,7 +1693,7 @@ input[type=range]{accent-color:#dfae52}
 .diffSelectRow select{flex:1;min-width:0;min-height:44px;text-align:center}
 #matShopDiff,.diffSelect{background:linear-gradient(180deg,#3d5c5e,#2c474a)}
 .goodsCard,.matRow,.craftDesc,.facUpgradeNote,.produceMat,.storageDetail{
- background:linear-gradient(180deg,#2c484b,#223a3d 60%,#1b3033);
+ background:#3a352f;
  border-color:rgba(227,192,122,.45)}
 .goodsCard{padding:10px 12px;margin-bottom:2px}
 .goodsStockBadge{left:auto;right:-6px;bottom:-6px}
@@ -1706,14 +1706,14 @@ input[type=range]{accent-color:#dfae52}
 .storageCell .nm{font-size:9.5px;height:2.4em}
 .collectRow{display:flex;align-items:center;gap:6px;padding:6px 10px;
  margin-bottom:5px;border-radius:12px;
- background:linear-gradient(180deg,#2c484b,#223a3d 60%,#1b3033);
+ background:#3a352f;
  border:1.5px solid rgba(227,192,122,.45)}
 .collectRow .rg{flex:0 0 48px;font-size:13px;font-weight:900;color:#fff3d6}
 .collectRow .dot{flex:1;height:22px;display:grid;place-items:center;
  border-radius:999px;border:1.5px solid rgba(227,192,122,.4);
  background:rgba(10,24,26,.45);font-size:12px;color:#ffd968}
 .collectRow .dot.off{opacity:.35;color:#cfe0d8}
-.assignZone{background:linear-gradient(180deg,#2c484b,#223a3d 60%,#1b3033)}
+.assignZone{background:#3a352f}
 #nextGoal{background:linear-gradient(180deg,rgba(49,84,87,.94),rgba(29,50,53,.94))!important;
  border-color:rgba(227,192,122,.8)!important;color:#ffeec4!important}
 .shopPack,.shopStarter{padding:10px 12px}
@@ -1735,7 +1735,7 @@ input[type=range]{accent-color:#dfae52}
 .shopTile{position:relative;display:flex;flex-direction:column;align-items:center;
  gap:2px;padding:7px 2px 6px;border-radius:12px;min-width:0;
  border:1.5px solid rgba(227,192,122,.45);color:#f5e8cc;font:inherit;cursor:pointer;
- background:linear-gradient(180deg,#2c484b,#223a3d 60%,#1b3033)}
+ background:#3a352f}
 .shopTile.on{border-color:#ffd968;box-shadow:inset 0 0 0 1.5px rgba(255,217,104,.55)}
 .shopTile .matIco{width:44px;height:44px;flex:none}
 .shopTile .goodsIco{width:52px;height:52px;font-size:30px}
@@ -1767,7 +1767,7 @@ input[type=range]{accent-color:#dfae52}
 .needTile{flex:1 1 30%;display:flex;flex-direction:column;align-items:center;gap:1px;
  padding:6px 2px 5px;border-radius:12px;min-width:0;
  border:1.5px solid rgba(227,192,122,.45);
- background:linear-gradient(180deg,#2c484b,#223a3d 60%,#1b3033)}
+ background:#3a352f}
 .needTile .matIco{width:40px;height:40px;flex:none}
 .needTile .nm{font-size:11px;font-weight:900;color:#fff3d6;text-align:center;
  line-height:1.2;word-break:keep-all}
@@ -1852,7 +1852,7 @@ select:focus-visible,button:focus-visible{outline:2px solid #ffd968;
 /* 난이도·단계 선택: 잠긴 칸과 고른 칸 높이·색 맞추기 */
 .diffPick,.stagePick{display:flex;flex-direction:column;align-items:center;
  justify-content:center;gap:1px;min-height:52px;
- background:linear-gradient(180deg,#2c484b,#223a3d);
+ background:#3a352f;
  border:1.5px solid rgba(227,192,122,.5);color:#f5e8cc}
 .stagePick{min-height:46px}
 .diffPick.on,.stagePick.on{background:linear-gradient(180deg,#f3e2b8,#d9bd85);
@@ -1906,13 +1906,13 @@ select:focus-visible,button:focus-visible{outline:2px solid #ffd968;
 .shopStarter img{align-self:center}
 /* 주민 상세: 옛 갈색 박스·화살표 중심·? 중심 맞추기 */
 .charNav button{display:grid;place-items:center;padding:0 0 2px 1px;
- background:linear-gradient(180deg,#2c484b,#223a3d)}
-.charTabs button{background:linear-gradient(180deg,#2c484b,#223a3d)}
-.charPanel{background:linear-gradient(180deg,#2c484b,#223a3d 60%,#1b3033);
+ background:#3a352f}
+.charTabs button{background:#3a352f}
+.charPanel{background:#3a352f;
  border-color:rgba(227,192,122,.5)}
-.traitBox,.traitDesc{background:linear-gradient(180deg,#2c484b,#223a3d);
+.traitBox,.traitDesc{background:#3a352f;
  border-color:rgba(227,192,122,.5)}
-.charPower{background:linear-gradient(180deg,#2c484b,#223a3d);
+.charPower{background:#3a352f;
  border:1.5px solid rgba(227,192,122,.5);border-radius:10px}
 .traitHelp{display:inline-grid;place-items:center;padding:0 0 1px}
 .equipEmpty{word-break:keep-all;line-height:1.35}
@@ -1922,7 +1922,7 @@ select:focus-visible,button:focus-visible{outline:2px solid #ffd968;
 /* 배치 보드: 바깥 이중 프레임·주민 칩 옛 갈색 정리 */
 .assignBoard{box-shadow:0 4px 12px rgba(0,0,0,.35);
  border-color:rgba(227,192,122,.5)}
-.assignChip{background:linear-gradient(180deg,#2c484b,#223a3d)}
+.assignChip{background:#3a352f}
 .assignCount{display:grid;place-items:center;padding:2px 8px 3px}
 /* 펫 (그늘이 직접): 주민 상세 펫 탭·상점 소환 */
 .charTabs{grid-template-columns:repeat(8,1fr)}
@@ -1931,7 +1931,7 @@ select:focus-visible,button:focus-visible{outline:2px solid #ffd968;
 .petTile{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 4px 7px;
  border-radius:12px;border:2px solid rgba(227,192,122,.75);
  box-shadow:inset 0 0 0 1.5px rgba(20,13,8,.85),0 3px 8px rgba(0,0,0,.4);
- background:linear-gradient(180deg,#2c484b,#223a3d);color:#fff3d6;cursor:pointer}
+ background:#3a352f;color:#fff3d6;cursor:pointer}
 .petTile img{width:62px;height:62px;object-fit:contain}
 .petTile .pn{font-size:13px;font-weight:900;line-height:1.15;text-align:center;word-break:keep-all}
 .petTile .pg{font-size:11px;font-weight:900}
