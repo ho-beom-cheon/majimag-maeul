@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <!-- 배포할 때 version.txt와 이 game-build 값을 같은 새 값으로 함께 바꾼다 -->
-<meta name="game-build" content="20270102-0830-pet-badge-style">
+<meta name="game-build" content="20270102-0835-pet-badge-e">
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2b2014">
@@ -12668,7 +12668,7 @@ function renderStorage(){
   return '<button class="storageCell'+(sel&&i.key===sel.key?' on':'')+
    '" data-storage-item="'+i.key+'" aria-pressed="'+
    (sel&&i.key===sel.key)+'" aria-label="'+esc(i.name)+' '+i.count+'개">'+
-   ((i.kind==='pet'&&i.equipped)?'<span class="petOnBadge">장착</span>':'')+'<span class="cnt">'+fmt(i.count)+'</span>'+
+   ((i.kind==='pet'&&i.equipped)?'<span class="petOnBadge">E</span>':'')+'<span class="cnt">'+fmt(i.count)+'</span>'+
    storageItemIcon(i)+
    '<span class="nm">'+esc(i.name)+'</span></button>';
  }).join('');
