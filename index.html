@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <!-- 배포할 때 version.txt와 이 game-build 값을 같은 새 값으로 함께 바꾼다 -->
-<meta name="game-build" content="20270102-0000-map-uniform-building85">
+<meta name="game-build" content="20270101-2355-building85-board72">
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2b2014">
@@ -3364,12 +3364,13 @@ var BUILDINGS=[['village-hall','마을회관'],['material-shop','재료상점'],
    크기를 두 단계(약 1.32배) 키웠다. 출입문이 캐릭터 67px와 자연스럽게
    맞는 크기다. 마을회관은 팩에 없어 기존 외형 유지, 크기만 같이 키웠다.
    단일 시점 에셋이라 방향은 좌우 반전으로 구분한다 */
-/* 마을 건물 한 단계 축소 (그늘이 직접, 사용자 지시): 전부 0.85배 */
-var BUILDING_W={'village-hall':264,'inn':264,'arena':287,'training-ground':280,
- 'restaurant':249,'forge':249,'tavern':249,'class-change':249,
- 'resurrection-fountain':187,'material-shop':241,'hospital':241,
- 'weapon-shop':241,'armor-shop':241,'accessory-shop':227,'potion-shop':227,
- 'notice-board':173};
+/* 마을 건물 추가 축소 (그늘이 직접, 사용자 지시): 전부 한 단계(0.85배),
+   게시판만 두 단계(0.85²=0.7225배). 충돌 받침·입구 기준도 같이 줄어든다 */
+var BUILDING_W={'village-hall':224,'inn':224,'arena':244,'training-ground':238,
+ 'restaurant':212,'forge':212,'tavern':212,'class-change':212,
+ 'resurrection-fountain':159,'material-shop':205,'hospital':205,
+ 'weapon-shop':205,'armor-shop':205,'accessory-shop':193,'potion-shop':193,
+ 'notice-board':125};
 /* dir: 0 se · 1 sw · 2 nw · 3 ne. 게시판은 가로로 긴 판이라 footprint가
    직사각형이다 — se/nw를 볼 때는 긴 축이 c축(북동-남서), sw/ne를 볼 때는
    r축(북서-남동)이라 회전하면 halfR/halfC가 서로 교환된다. 두 기둥이
@@ -3381,8 +3382,8 @@ function buildingFoot(id,dir){
  var w=BUILDING_W[id]||180,footW=w*(BUILDING_BASE_RATIO[id]||.62),
      half=footW/(256*MAP_SCALE*VILLAGE_SCALE),halfR=half,halfC=half;
  if(id==='notice-board'){
-  if(dir===1||dir===3){halfR=.5185/(MAP_SCALE*VILLAGE_SCALE);halfC=.204/(MAP_SCALE*VILLAGE_SCALE)}
-  else{halfR=.204/(MAP_SCALE*VILLAGE_SCALE);halfC=.5185/(MAP_SCALE*VILLAGE_SCALE)}
+  if(dir===1||dir===3){halfR=.3746/(MAP_SCALE*VILLAGE_SCALE);halfC=.1474/(MAP_SCALE*VILLAGE_SCALE)}
+  else{halfR=.1474/(MAP_SCALE*VILLAGE_SCALE);halfC=.3746/(MAP_SCALE*VILLAGE_SCALE)}
   footW=128*MAP_SCALE*VILLAGE_SCALE*(halfR+halfC);half=footW/(256*MAP_SCALE*VILLAGE_SCALE);
  }
  return{w:w,footW:footW,footH:footW/2,rx:footW/2*.92,ry:footW/4*.92,
@@ -5831,6 +5832,10 @@ function renderWorld(now){
  }
  /* 월드 변환: 이후 모든 그리기는 월드 좌표로 한다 */
  var tx=VW/2-cam.x*cam.s,ty=viewH/2-cam.y*cam.s;
+ /* 바닥 꿀렁거림 수정(그늘이 직접): 카메라 이동량을 디바이스 픽셀에
+    맞춰 스냅한다. 소수 픽셀 단위로 밀리면 마계·깊은숲처럼 촘촘한
+    바닥 무늬가 프레임마다 다시 샘플링돼 물결처럼 헤엄쳤다 */
+ tx=Math.round(tx*DPR)/DPR;ty=Math.round(ty*DPR)/DPR;
  gtx.setTransform(DPR*cam.s,0,0,DPR*cam.s,DPR*tx,DPR*ty);
  gtx.imageSmoothingEnabled=true;
  /* 폰 최적화(작업자: 그늘이 직접): 드래그·핀치·카메라 이동 중에는
@@ -5839,8 +5844,9 @@ function renderWorld(now){
     달리 medium은 움직이는 동안 눈으로 구분하기 어렵다 */
  /* 최저는 medium 스무딩으로 축소 비용을 줄이고(해상도·DPR은 그대로),
     고품질은 이동 중에도 high, 보통은 이동 중에만 medium이다 */
- gtx.imageSmoothingQuality=gfxLow()?'medium'
-  :(gfxHigh()?'high':((COARSE_POINTER&&CAM_MOVING)?'medium':'high'));
+ /* 바닥 타일은 이동 중에도 high 유지(꿀렁거림 방지). 오브젝트·개체는
+    아래에서 기존대로 보통 이동 중 medium으로 낮춘다 */
+ gtx.imageSmoothingQuality='high';
  var left=cam.x-VW/2/cam.s-4,right=cam.x+VW/2/cam.s+4;
  var top=cam.y-viewH/2/cam.s-4,bottom=cam.y+viewH/2/cam.s+4;
  viewLeft=left;viewRight=right;viewTop=top;viewBottom=bottom;
@@ -5867,17 +5873,16 @@ function renderWorld(now){
    if(cand&&cand.complete&&cand.naturalWidth){lv=MAP_LEVELS[li];img=cand;usedLevel=li}
   }
   if(!img)continue;
-  var sx0=Math.max(iLeft,xx*MAP_TILE_W),sx1=Math.min(iRight,(xx+1)*MAP_TILE_W);
-  var sy0=Math.max(iTop,yy*MAP_TILE_H),sy1=Math.min(iBottom,(yy+1)*MAP_TILE_H);
-  if(sx1<=sx0||sy1<=sy0)continue;
-  /* 타일 이음선 수정(작업자: 그늘이 직접): 소수 좌표로 맞닿은 타일은
-     경계 픽셀이 소스 밖(투명)과 섞여 어두운 가로·세로 줄이 생겼다
-     (혹한 눈바닥에서 또렷했다). 오른쪽·아래로 화면 1px만큼 겹쳐
-     그려 이웃 타일의 경계 프린지가 배경이 아닌 바닥 위에 얹히게 한다 */
+  /* 바닥 꿀렁거림·이음새 수정(그늘이 직접): 보이는 영역으로 크롭하면
+     소스 시작점이 카메라 따라 소수 픽셀로 움직여 무늬 위상이 매
+     프레임 바뀌고(꿀렁거림), 타일 경계 프린지도 어두운 줄로 보였다.
+     타일은 통째로 고정 좌표에 그리고 화면 밖은 캔버스가 자른다.
+     오른쪽·아래 1px 겹침은 경계 프린지가 배경이 아닌 이웃 바닥
+     위에 얹히게 하는 기존 이음선 처리다 */
   var seam=1/cam.s;
-  gtx.drawImage(img,(sx0-xx*MAP_TILE_W)*lv.f,(sy0-yy*MAP_TILE_H)*lv.f,
-   (sx1-sx0)*lv.f,(sy1-sy0)*lv.f,mapX(sx0),mapY(sy0),
-   (sx1-sx0)*MAP_SCALE+seam,(sy1-sy0)*MAP_SCALE+seam);
+  gtx.drawImage(img,0,0,lv.tw,lv.th,
+   mapX(xx*MAP_TILE_W),mapY(yy*MAP_TILE_H),
+   MAP_TILE_W*MAP_SCALE+seam,MAP_TILE_H*MAP_SCALE+seam);
   lastMapTiles++;if(usedLevel!==level)lastMapFallback++;
  }
  drawPads(now,left,right,top,bottom); /* 패드는 바닥 문양이라 오브젝트·주민 아래에 그린다 */
