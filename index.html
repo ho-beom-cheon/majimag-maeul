@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <!-- 배포할 때 version.txt와 이 game-build 값을 같은 새 값으로 함께 바꾼다 -->
-<meta name="game-build" content="20270102-1310-opening-revert">
+<meta name="game-build" content="20270102-1315-opening-scene">
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2b2014">
@@ -6287,7 +6287,7 @@ function renderWorld(now){
    }
   }else if(di<dynCount){
    var slot=dynSlots[di++];
-   if(document.body.classList.contains('accountOpen'))continue;
+   if(document.body.classList.contains('accountOpen')&&slot.kind!==1&&slot.kind!==4)continue;
    if(slot.kind===0)drawStatue(slot.ref,now);
    else if(slot.kind===1){
     /* 리마스터링: 부활의 샘은 하늘빛 빛무리가 은은히 맥동한다 */
