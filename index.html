@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <!-- 배포할 때 version.txt와 이 game-build 값을 같은 새 값으로 함께 바꾼다 -->
-<meta name="game-build" content="20270102-1130-kakao-redirect">
+<meta name="game-build" content="20270102-1135-no-save-prompt">
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2b2014">
@@ -20831,8 +20831,7 @@ init();
    var uid=res.user.uid,db=firebase.firestore();
    return db.collection('saves').doc(uid).get().then(function(doc){
     if(doc.exists&&(doc.data().data||doc.data().parts)){
-     var useServer=confirm('서버에 저장된 마을이 있어요.\n확인: 서버 마을 불러오기\n취소: 이 기기 마을을 서버에 올리기');
-     if(useServer){
+     if(true){
       unpackSave(doc);
       localStorage.setItem('majimag-cloud-base',String(doc.data().updatedAt||Date.now()));done('google');sessionStorage.setItem('majimag-cloud-reload','1');location.reload();return;
      }
