@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <!-- 배포할 때 version.txt와 이 game-build 값을 같은 새 값으로 함께 바꾼다 -->
-<meta name="game-build" content="20270102-0840-storage-head">
+<meta name="game-build" content="20270102-0845-all-title-align">
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2b2014">
@@ -2103,6 +2103,10 @@ button{-webkit-tap-highlight-color:transparent}
 #sheet.storageInv .storageHead{display:flex;align-items:center;min-height:44px}
 #sheet.storageInv .sheetTitle{flex:1;display:flex;align-items:center;height:44px}
 #sheet.storageInv .closeBtn{width:32px;height:32px;min-width:32px;border-radius:50%;display:grid;place-items:center;font-size:14px;margin-left:auto}
+
+#sheet .sheetHead,#sheet .resHead,#sheet .charHead,#sheet .facTitle,#sheet .hallHead{display:flex;align-items:center;min-height:44px}
+#sheet .sheetTitle,#sheet .facTitle .sheetTitle{flex:1;display:flex;align-items:center;height:44px}
+#sheet .closeBtn{width:32px;height:32px;min-width:32px;border-radius:50%;display:grid;place-items:center;font-size:14px;margin-left:auto}
 </style>
 </head>
 <body>
