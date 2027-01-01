@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <!-- 배포할 때 version.txt와 이 game-build 값을 같은 새 값으로 함께 바꾼다 -->
-<meta name="game-build" content="20270102-0820-gear-sold-gone">
+<meta name="game-build" content="20270102-0825-pet-equipped-badge">
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2b2014">
@@ -2097,6 +2097,8 @@ button{-webkit-tap-highlight-color:transparent}
 #petEquipOpen{background:#c9972f;color:#241a08}
 #sheet.shop .shopStarter *{color:inherit}
 #sheet.shop .shopProb i{color:#ffd968}
+
+.petOnBadge{position:absolute;left:5px;top:5px;background:#f2b705;color:#241a08;border-radius:999px;padding:2px 7px;font-size:10px;font-weight:900;z-index:2}
 </style>
 </head>
 <body>
@@ -12609,7 +12611,7 @@ function storageItems(){
    .map(function(r){return r.name});
   for(var pi=0;pi<owned;pi++)items.push({key:'pet:'+p.key+':'+pi,kind:'pet',id:p.key,name:p.name,count:1,
    desc:PET_GRADES[p.grade].name+' · '+petEffectText(p),
-   owners:holders.length?holders.join(' · ')+' 장착 중':'창고 보관 중'});
+   equipped:pi<holders.length,owners:holders.length?holders.join(' · ')+' 장착 중':'창고 보관 중'});
  });
  aggregateMaterials().sort(function(a,b){
   return materialSellPrice(b.id)*b.count-materialSellPrice(a.id)*a.count;
@@ -12666,7 +12668,7 @@ function renderStorage(){
   return '<button class="storageCell'+(sel&&i.key===sel.key?' on':'')+
    '" data-storage-item="'+i.key+'" aria-pressed="'+
    (sel&&i.key===sel.key)+'" aria-label="'+esc(i.name)+' '+i.count+'개">'+
-   '<span class="cnt">'+fmt(i.count)+'</span>'+
+   ((i.kind==='pet'&&i.equipped)?'<span class="petOnBadge">장착</span>':'')+'<span class="cnt">'+fmt(i.count)+'</span>'+
    storageItemIcon(i)+
    '<span class="nm">'+esc(i.name)+'</span></button>';
  }).join('');
