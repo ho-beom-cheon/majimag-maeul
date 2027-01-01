@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <!-- 배포할 때 version.txt와 이 game-build 값을 같은 새 값으로 함께 바꾼다 -->
-<meta name="game-build" content="20270101-2026-pet-equip-warehouse-name">
+<meta name="game-build" content="20270101-2147-exp-balance-summon-ui">
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2b2014">
@@ -1060,17 +1060,19 @@ select{min-height:44px;border-radius:10px;border:2px solid #c9a86f;background:#3
    재료 선택 격자, 생산하기/닫기 */
 .produceQty{display:flex;align-items:center;justify-content:center;gap:8px;
  margin-top:14px}
-.produceQty .qtyBtn{width:52px;height:52px;flex:0 0 52px;border-radius:10px;
+.produceQty .qtyBtn{width:52px;height:64px;flex:0 0 52px;border-radius:10px;
  border:2px solid #d88a72;background:var(--grain),
  linear-gradient(180deg,#b04a38,#8c3626 60%,#6e2a1e);color:#fff3e6;
  font-size:19px;font-weight:900;box-shadow:var(--double)}
 .produceQty .qtyBtn:disabled{opacity:.4}
-.produceQty.many{gap:6px}
-.produceQty.many .qtyBtn{width:40px;flex:0 0 40px;font-size:15px}
-.produceIco{position:relative;width:76px;height:76px;flex:0 0 76px;
+.produceQty.many{gap:4px}
+.produceQty.many .qtyBtn{width:36px;flex:0 0 36px;font-size:14px}
+.produceQty.many .qtyBtn.wide{width:48px;flex:0 0 48px}
+.produceQty.many .produceIco{width:56px;flex:0 0 56px}
+.produceIco{position:relative;width:64px;height:64px;flex:0 0 64px;
  display:flex;align-items:center;justify-content:center;border-radius:10px;
  border:2px solid rgba(216,185,130,.8);background:rgba(20,14,9,.6)}
-.produceIco .goodsIco{width:56px;height:56px;font-size:34px}
+.produceIco .goodsIco{width:48px;height:48px;font-size:30px}
 .produceInfo{margin-top:12px;text-align:center;font-size:14px;font-weight:900;
  color:#ff9a8a;line-height:1.55;word-break:keep-all}
 .produceInfo .produceCount{color:#d9a7ff;font-size:16px}
@@ -1082,8 +1084,11 @@ select{min-height:44px;border-radius:10px;border:2px solid #c9a86f;background:#3
  border:2px solid rgba(201,168,111,.5);border-radius:10px;
  background:rgba(20,14,9,.55);color:#e6d3ab;font-size:12px;font-weight:900}
 .produceMat .matIco{display:block;margin:0 auto;width:44px;height:44px;flex:none}
-.produceMat .matCnt{position:absolute;right:5px;bottom:22px;font-size:11px;
- color:#ffeec4;text-shadow:0 1px 2px #000}
+.produceMat .matName{display:block;min-height:2.6em;line-height:1.3;
+ margin-top:4px;word-break:keep-all}
+.produceMat .matCnt{display:block;margin-top:2px;font-size:11.5px;
+ color:#ffeec4;font-variant-numeric:tabular-nums}
+.produceMat.lack .matCnt{color:#ff8a7a}
 .produceMat.on{border-color:#8fe04d;box-shadow:0 0 9px rgba(143,224,77,.55)}
 .produceMat.on::after{content:'✔';position:absolute;left:6px;top:3px;
  color:#8fe04d;font-size:17px;text-shadow:0 1px 2px #000}
@@ -1287,10 +1292,10 @@ select{min-height:44px;border-radius:10px;border:2px solid #c9a86f;background:#3
  text-shadow:0 2px 3px rgba(0,0,0,.7)}
 .assignHint{flex:1;min-width:0;font-size:11.5px;font-weight:800;color:#d9c49c;
  line-height:1.35;word-break:keep-all}
-.assignGrid{display:grid;grid-template-columns:repeat(2,1fr);gap:7px}
-@media(min-width:640px){.assignGrid{grid-template-columns:repeat(3,1fr)}}
+/* 구역마다 한 줄씩 (사용자 지시): 모바일에서도 이름·레벨이 안 잘린다 */
+.assignGrid{display:grid;grid-template-columns:1fr;gap:7px}
 .assignZone{--zc:#c9a86f;position:relative;border:2px solid rgba(201,168,111,.5);
- border-radius:11px;padding:6px 7px 7px;min-height:78px;
+ border-radius:11px;padding:6px 7px 7px;min-height:0;
  background:var(--grain),linear-gradient(180deg,rgba(255,240,210,.07),rgba(0,0,0,.30)),
   linear-gradient(180deg,var(--ztop,#352619),var(--zbot,#231810));
  box-shadow:var(--double),inset 0 1px 0 rgba(255,236,196,.16);
@@ -1329,7 +1334,7 @@ select{min-height:44px;border-radius:10px;border:2px solid #c9a86f;background:#3
 .assignChips{display:flex;flex-wrap:wrap;gap:5px;min-height:40px;align-content:flex-start}
 .assignEmpty{align-self:center;width:100%;text-align:center;font-size:11.5px;
  font-weight:800;color:rgba(233,220,192,.52);pointer-events:none;padding:8px 0}
-.assignChip{--rc:#a8a092;flex:1 1 78px;max-width:150px;min-width:0;min-height:40px;
+.assignChip{--rc:#a8a092;flex:1 1 158px;max-width:250px;min-width:0;min-height:40px;
  display:flex;align-items:center;gap:6px;padding:2px 7px 2px 3px;text-align:left;
  border:2px solid var(--rc);border-radius:10px;color:#fff8ea;
  background:var(--grain),linear-gradient(180deg,rgba(255,240,210,.14),rgba(0,0,0,.32)),
@@ -1346,10 +1351,10 @@ select{min-height:44px;border-radius:10px;border:2px solid #c9a86f;background:#3
  image-rendering:auto;pointer-events:none;-webkit-user-drag:none}
 .assignChip .who{flex:1;min-width:0}
 .assignChip .nm{display:block;font-size:14px;font-weight:900;line-height:1.15;
- white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+ white-space:nowrap;
  text-shadow:0 1.5px 2px rgba(0,0,0,.85)}
-.assignChip .st{display:block;font-size:10.5px;font-weight:800;line-height:1.25;
- color:#8ceb96;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+.assignChip .st{display:block;font-size:11px;font-weight:800;line-height:1.25;
+ color:#8ceb96;white-space:nowrap;
  text-shadow:0 1px 2px rgba(0,0,0,.85)}
 .assignChip .st.rest{color:#fad682}.assignChip .st.wait{color:#cdc6ba}
 .assignChip .st.dead{color:#a8dcf5}
@@ -1932,7 +1937,8 @@ select:focus-visible,button:focus-visible{outline:2px solid #ffd968;
 .charTabs button{font-size:13px;padding:0 1px}
 .petGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-top:8px}
 .petTile{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 4px 7px;
- border-radius:12px;border:1.5px solid rgba(227,192,122,.45);
+ border-radius:12px;border:2px solid rgba(227,192,122,.75);
+ box-shadow:inset 0 0 0 1.5px rgba(20,13,8,.85),0 3px 8px rgba(0,0,0,.4);
  background:linear-gradient(180deg,#2c484b,#223a3d);color:#fff3d6;cursor:pointer}
 .petTile img{width:62px;height:62px;object-fit:contain}
 .petTile .pn{font-size:13px;font-weight:900;line-height:1.15;text-align:center;word-break:keep-all}
@@ -1956,6 +1962,45 @@ select:focus-visible,button:focus-visible{outline:2px solid #ffd968;
 .gearDetailBtns .hallBtn.main{flex:2 1 0}
 .goodsMakeCol .hallBtn.main{min-width:92px;border-radius:4px}
 .rebBtn{border-radius:4px}
+/* 소환 임팩트 창 (그늘이 직접, 사용자 지시): 펫·캐릭터 소환 결과.
+   등급이 오를수록 빛줄기·입자·카드 크기·흔들림이 커진다 */
+.summonFx{position:fixed;inset:0;z-index:90;display:flex;align-items:center;
+ justify-content:center;background:rgba(5,8,10,.72);cursor:pointer}
+.summonFx .rays{position:absolute;width:min(150vw,900px);height:min(150vw,900px);
+ border-radius:50%;opacity:.55;animation:summonSpin 14s linear infinite;
+ background:repeating-conic-gradient(from 0deg,var(--fxc) 0deg 6deg,transparent 6deg 18deg);
+ -webkit-mask-image:radial-gradient(circle,#000 0%,transparent 68%);
+ mask-image:radial-gradient(circle,#000 0%,transparent 68%)}
+.summonFx .flash{position:absolute;inset:0;background:var(--fxc);opacity:0;
+ animation:summonFlash .7s ease-out}
+.summonFx .card{position:relative;text-align:center;border-radius:18px;
+ padding:26px 34px 20px;color:#fff3d6;border:3px solid var(--fxc);
+ background:linear-gradient(180deg,rgba(49,84,87,.97),rgba(20,34,37,.97));
+ box-shadow:0 0 calc(18px + var(--fxl)*16px) var(--fxc),0 18px 50px rgba(0,0,0,.6);
+ animation:summonPop .55s cubic-bezier(.2,1.6,.4,1)}
+.summonFx.big .card{animation:summonPop .55s cubic-bezier(.2,1.6,.4,1),
+ summonShake .5s ease-in-out .55s}
+.summonFx .card img{width:calc(104px + var(--fxl)*22px);
+ height:calc(104px + var(--fxl)*22px);object-fit:contain;
+ filter:drop-shadow(0 0 calc(6px + var(--fxl)*7px) var(--fxc))}
+.summonFx .grade{font-size:calc(17px + var(--fxl)*4px);font-weight:900;
+ color:var(--fxc);letter-spacing:.14em}
+.summonFx .name{font-size:calc(26px + var(--fxl)*6px);font-weight:900;margin-top:2px}
+.summonFx .sub{font-size:13.5px;font-weight:800;color:#d9c49c;margin-top:6px}
+.summonFx .ok{margin-top:16px;min-width:150px;min-height:46px;border-radius:4px;
+ border:2px solid var(--fxc);background:rgba(20,14,9,.65);color:#fff3d6;
+ font-size:16px;font-weight:900;cursor:pointer}
+.summonFx .particle{position:absolute;left:50%;top:50%;border-radius:50%;
+ background:var(--fxc);pointer-events:none;animation:summonBurst 1.1s ease-out forwards}
+@keyframes summonSpin{to{transform:rotate(360deg)}}
+@keyframes summonFlash{0%{opacity:.75}100%{opacity:0}}
+@keyframes summonPop{0%{transform:scale(.4);opacity:0}100%{transform:scale(1);opacity:1}}
+@keyframes summonShake{0%,100%{transform:translateX(0)}
+ 25%{transform:translateX(-7px)}50%{transform:translateX(6px)}
+ 75%{transform:translateX(-4px)}}
+@keyframes summonBurst{0%{transform:translate(-50%,-50%) scale(1);opacity:1}
+ 100%{transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(.2);
+ opacity:0}}
 </style>
 </head>
 <body>
@@ -1973,7 +2018,7 @@ select:focus-visible,button:focus-visible{outline:2px solid #ffd968;
   <button id="globalDiffBtn" aria-label="전체 난이도 쉬움, 눌러서 변경"><span class="gDot" id="globalDiffDot"></span><span id="globalDiffLabel">전체 난이도 쉬움</span><span aria-hidden="true">›</span></button>
   <div id="buffBar" aria-label="적용 중인 버프"></div>
   <div id="notice">다리와 이동 패드로 사냥터와 이어져 있습니다</div>
-  <button id="nextGoal" style="display:none;margin-top:6px;min-height:44px;max-width:78vw;padding:6px 12px;border-radius:10px;border:1.5px solid rgba(216,185,130,.85);background:rgba(43,32,20,.92);color:#ffeec4;font-size:13px;font-weight:900;text-align:left"></button>
+  <button id="nextGoal" style="display:none;margin-top:5px;min-height:30px;max-width:76vw;padding:4px 9px;border-radius:8px;border:1.5px solid rgba(216,185,130,.85);background:rgba(43,32,20,.92);color:#ffeec4;font-size:12px;font-weight:900;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></button>
 </div>
 <div id="topRight">
   <button id="gear" aria-label="설정과 도움말">⚙</button>
@@ -1981,7 +2026,6 @@ select:focus-visible,button:focus-visible{outline:2px solid #ffd968;
 
 <div id="zoomCtl">
   <button id="speedBtn" aria-label="게임 속도 전환" aria-pressed="false">1배속</button>
-  <button id="zoomFit">넓게</button>
   <button id="zoomVillage">마을</button>
   <button id="visitBtn">새 주민<span id="visitBadge">0</span></button>
 </div>
@@ -2675,19 +2719,29 @@ var DIFF_BASE_MULT={
  '극한1':{hp:30,atk:15,reward:24},'극한2':{hp:58,atk:23,reward:45},
  '헬1':{hp:95,atk:26,reward:70},'헬2':{hp:135,atk:28,reward:105},
  '헬3':{hp:195,atk:30,reward:155}};
+/* 경험치 배율은 골드 보상 배율과 분리한다 (작업자: 그늘이 직접,
+   사용자 지시 2027-01-01 경험치 밸런스): 골드는 옛 배율 그대로 두고
+   경험치만 아래 표를 쓴다. 임시 경험치 ×10은 이 표에 흡수해 없앴다.
+   맞는 난이도·10단계·적정 지역·솔로 기준 총 처치수가 쉬움 약
+   4,000마리에서 헬3 약 24,000마리까지 난이도마다 늘어난다.
+   설정집 32-exp-balance 표가 기준이다 */
+var DIFF_EXP_MULT=[10,16,26,42,68,110,150,200,270];
 function clampStage(s){return Math.max(1,Math.min(10,Math.round(s)||1))}
 /* 단계 배율만 따로: 레이드 보스는 난이도별 기본 수치가 이미 있어
    기본 배율을 또 곱하면 이중 적용이 된다(옛 헬3 보스 체력
-   70만×2088). 보스는 단계 배율만 받는다 */
+   70만×2088). 보스는 단계 배율만 받는다. 경험치 단계 배율은
+   골드(1.08)와 분리해 1.04씩만 오른다(10단계 ×1.42) */
 function stageMultipliers(stage){
  var s=clampStage(stage)-1;
  return{hp:Math.pow(1.02,s),atk:Math.pow(1.01,s),
-  reward:Math.pow(1.08,s)};
+  reward:Math.pow(1.08,s),exp:Math.pow(1.04,s)};
 }
 function diffMultipliers(diff,stage){
  var b=DIFF_BASE_MULT[diff]||DIFF_BASE_MULT['쉬움'],
-  st=stageMultipliers(stage);
- return{hp:b.hp*st.hp,atk:b.atk*st.atk,reward:b.reward*st.reward};
+  st=stageMultipliers(stage),
+  expMult=DIFF_EXP_MULT[Math.max(0,DIFFS.indexOf(diff))];
+ return{hp:b.hp*st.hp,atk:b.atk*st.atk,reward:b.reward*st.reward,
+  exp:expMult*st.exp};
 }
 /* 네임드 출현 확률: 기본 5% + 단계마다 +0.5%p (10단계 9.5%) */
 function namedChance(stage){return .05+.005*(clampStage(stage)-1)}
@@ -3058,29 +3112,58 @@ var EASY_LEVEL_RANGE=REGION_LEVEL_RANGE;
    죽여도 경험치를 그대로 받는다. 범위 안이면 감소 없음.
    레이드 보스는 범위 논외라 적용하지 않는다. 막타·함께 때린 주민
    각각 자기 환생·전직·레벨 기준으로 따로 계산한다.
-   환생자 추가 규칙 (사용자 지시 2027-01-01): 본인 환생 횟수보다
-   낮은 전체난이도에서 사냥하면 경험치의 30%만 얻는다. 예:
-   환생 2회 주민이 보통(1환생 난이도)·쉬움(0환생 난이도)에서
-   사냥하면 30%, 자기 환생에 맞는 어려움(2환생 난이도)에서는
-   그대로 받는다. 난이도별 기준 환생은 DIFF_EXP_REQ를 쓴다
-   (쉬움 0·보통 1·어려움 2·매우 어려움 3·극한1 4·극한2/헬 5).
-   위 사냥터 레벨 초과 감소가 30%보다 더 크면 더 작은 쪽을 쓴다.
-   레이드·게시판 의뢰·아이템 경험치는 사냥이 아니라 제외한다 */
+   낮은 전체난이도 경험치 감소 (사용자 지시 2027-01-01, 설정집
+   32-exp-balance): 주민 상태(환생·전직)를 난이도 순번으로 바꿔
+   현재 난이도와의 간격으로 줄인다. 맞는 난이도 이상이면 100%.
+   열린 난이도보다 일부러 낮춰 사냥하면 간격 1단계 25%·2단계
+   10%·3단계 이상 4%만 들어온다. 아직 다음 난이도가 안 열려
+   앞선 주민이 최고 해금 난이도에 머무는 경우(프론티어)는 본인
+   잘못이 아니므로 간격 1단계 70%·2단계 40%·3단계 이상 15%로
+   완화한다. 레이드 보스 경험치에도 같은 간격 감소를 적용한다.
+   레벨보다 높은 사냥터에 미리 들어가면 지역 간격마다 ×0.45,
+   지역 하한 레벨과의 차이로 0.95^(하한-레벨) 중 큰 쪽을 쓰되,
+   적정 사냥터 평균의 1.3배를 넘는 경험치는 받지 못한다(경계
+   직전 조기 이동이 가장 쉬워지는 역전 방지). 게시판 의뢰
+   경험치는 현재 레벨 요구치의 2%로 따로 준다 */
 var DIFF_EXP_REQ=[{rebirth:0,stage:0},{rebirth:1,stage:0},
  {rebirth:2,stage:0},{rebirth:3,stage:0},{rebirth:4,stage:0},
  {rebirth:5,stage:0},{rebirth:5,stage:1},{rebirth:5,stage:2},
  {rebirth:5,stage:3}];
+var REGION_ORDER=['forest','deep_forest','frost','lava','demon'];
+/* 주민 상태 순번: 환생 0~5 → 쉬움~극한2(0~5), 전직 1~3차 → 헬1~3(6~8) */
+function residentStateIdx(r){
+ /* 전직 순번은 환생 5회를 채운 주민만 헬 구간으로 본다 */
+ return (r.stage||0)>0&&(r.rebirth||0)>=5?5+(r.stage||0)
+  :Math.min(r.rebirth||0,5);
+}
+function diffGapExpMult(r,diffOverride){
+ if(!r)return 1;
+ var cur=Math.max(0,DIFFS.indexOf(diffOverride||globalDiff));
+ var gap=residentStateIdx(r)-cur;
+ if(gap<=0)return 1;
+ var frontier=cur>=diffUnlockedIdx();
+ if(frontier)return gap===1?.7:gap===2?.4:.15;
+ return gap===1?.25:gap===2?.1:.04;
+}
 function regionExpMult(r,region){
  var range=REGION_LEVEL_RANGE[region];
  if(!range||!r)return 1;
- var mult=1;
+ var mult=diffGapExpMult(r);
  var req=DIFF_EXP_REQ[Math.max(0,DIFFS.indexOf(globalDiff))]||
   DIFF_EXP_REQ[0];
- /* 환생자: 본인 환생보다 낮은 난이도에서 사냥하면 경험치 30% */
- if((r.rebirth||0)>req.rebirth)mult=.3;
  if((r.rebirth||0)>=req.rebirth&&(r.stage||0)>=req.stage){
   var over=(r.lv||1)-range[1];
   if(over>0)mult=Math.min(mult,Math.max(.01,Math.pow(.5,over)));
+ }
+ /* 레벨보다 높은 사냥터: 지역 간격·레벨 차이로 줄이고, 적정
+    사냥터 평균 ×1.3 상한을 건다 */
+ var regionIdx=REGION_ORDER.indexOf(region);
+ var fitIdx=regionIdxOfLevel(r.lv||1);
+ if(regionIdx>fitIdx){
+  var upper=Math.max(Math.pow(.45,regionIdx-fitIdx),
+   Math.pow(.95,range[0]-(r.lv||1)));
+  var cap=1.3*REGION_EXP_AVG[fitIdx]/REGION_EXP_AVG[regionIdx];
+  mult=Math.min(mult,upper,cap);
  }
  return mult;
 }
@@ -3632,25 +3715,45 @@ function initResidentItems(r,ri){
    전직 전에는 직업 기본 스킬 3개만 보유하고, 1차·2차 전직
    액티브와 3차 전직 궁극기를 갈래 전용으로 하나씩 습득한다. 전직 단계와
    전직 스킬은 환생해도 사라지지 않는다.
-   필요 경험치는 옛 곡선의 두 배에서 시작해 뒤로 갈수록 더 가파르게
-   늘어난다(Lv.1 약 2배 → Lv.50 약 2.6배 → Lv.99 약 3.4배). 여기에
-   환생 횟수 배율(0회 1 → 1회 2.5 → 2회 6 → 3회 14 → 4회 26,
-   5회 완료 후 32)을 곱한다. 극한1(환생4) 벽 완화를 위해 4회만
-   32→26으로 낮췄고, 환생5 배율은 극한2까지 같이 느려지지 않게
-   그대로 둔다. 대신 헬 구간 속도 보정으로 전직 단계 전용 배율
-   (전직 전 1 → 1차 ×1.15 → 2차 ×1.35 → 3차 ×1.60)을 따로 곱한다.
-   임시 경험치 ×10(EXP_EVENT_MULT)은 끄지 않는다. (작업자: 그늘이 직접)
+   필요 경험치는 2027-01-01 밸런스(작업자: 그늘이 직접, 설정집
+   32-exp-balance)로 크게 키웠다: 적정 사냥터 평균 몬스터 경험치에
+   레벨당 목표 처치수(14.2+3.22×레벨)를 곱한 값이라, 맞는 난이도·
+   10단계·적정 지역에서 레벨당 처치수가 쉬움 Lv.1 약 4마리 →
+   Lv.99 약 77마리, 헬3 Lv.1 약 24마리 → Lv.99 약 462마리로
+   난이도와 레벨이 오를수록 계속 늘어난다. 지역 경계(Lv.31·46·
+   71·91)에서 요구치 숫자 자체는 다음 사냥터 경험치 규모만큼
+   뛰지만 처치수 기준 속도는 끊기지 않는다. 환생·전직 배율은
+   아래 표를 곱한다. 옛 곡선은 저장본 경험치 % 이행에만 쓴다.
    레벨·경험치·환생 횟수·전직 단계는 localStorage에 저장돼 새로고침해도
    유지되고, 저장본이 없으면 지금 표시되던 레벨과 경험치 %(RESIDENTS의
    exp)를 초기값으로 삼는다. 외형은 바꾸지 않는다(환생 착장 확정본 없음) */
 var LEVEL_MAX=100,REBIRTH_MAX=5;
-var REBIRTH_EXP_MULT=[1,2.5,6,14,26,32];
-var ADV_EXP_MULT=[1,1.15,1.35,1.60]; /* 전직 단계 전용 필요 경험치 배율 */
+/* 요구치 배율 (설정집 32-exp-balance): 환생 0~5회, 전직 0~3차.
+   조합하면 쉬움 3.3 → 보통 6.85 → 어려움 14.6 → 매우 어려움 30.4
+   → 극한1 62.7 → 극한2 130.4 → 헬1 약 217.8 → 헬2 약 342.9 →
+   헬3 약 533.3으로, 올라갈수록 레벨업이 계속 힘들어진다 */
+var REBIRTH_EXP_MULT=[3.3,6.85,14.6,30.4,62.7,130.4];
+var ADV_EXP_MULT=[1,1.67,2.63,4.09];
+/* 지역별 평균 몬스터 경험치(기본 곡선 2+0.55lv+0.0133lv²의 지역
+   레벨 구간 평균): 숲 1~30, 깊은숲 31~45, 혹한 46~70, 용암 71~90,
+   마계 91~100 */
+var REGION_EXP_AVG=[14.72,42.35,79.33,132.90,175.93];
+function regionIdxOfLevel(lv){
+ return lv<=30?0:lv<=45?1:lv<=70?2:lv<=90?3:4;
+}
 function needExp(lv,rebirth,stage){
  if(lv>=LEVEL_MAX)return 0;
- return Math.round((160+lv*44+lv*lv*2.4+lv*lv*lv*.02)*
+ return Math.round(REGION_EXP_AVG[regionIdxOfLevel(lv)]*
+  (14.2+3.22*lv)*
   REBIRTH_EXP_MULT[Math.min(rebirth||0,5)]*
   ADV_EXP_MULT[Math.min(stage||0,3)]);
+}
+/* 옛 요구치 곡선: 밸런스 이행 시 경험치 %를 보존하는 데만 쓴다 */
+function oldNeedExp(lv,rebirth,stage){
+ if(lv>=LEVEL_MAX)return 0;
+ var oldRebirth=[1,2.5,6,14,26,32],oldAdv=[1,1.15,1.35,1.60];
+ return Math.round((160+lv*44+lv*lv*2.4+lv*lv*lv*.02)*
+  oldRebirth[Math.min(rebirth||0,5)]*oldAdv[Math.min(stage||0,3)]);
 }
 function expPct(r){
  if(r.lv>=LEVEL_MAX)return 100;
@@ -3914,7 +4017,7 @@ var RESIDENT_KEY='majimag-maeul-residents-v1';
 function saveResidents(){
  if(typeof SAVE_DISABLED!=='undefined'&&SAVE_DISABLED)return;
  try{
-  var data={};
+  var data={__expBalanceV2:true};
   RESIDENTS.forEach(function(r){
    data[r.id]={lv:r.lv,exp:Math.floor(r.exp),rebirth:r.rebirth||0,joinRebirth:(r.joinRebirth==null?null:r.joinRebirth),traitId:r.traitId,
     stage:Math.max(0,Math.min(ADVANCE_MAX,r.stage||0)),
@@ -3947,6 +4050,12 @@ function saveResidents(){
    restoreClassChain(r,s); /* 선택 갈래 사슬 복원: 없으면 전직 탭에서 고른다 */
    syncSub(r);
    r.exp=r.lv>=LEVEL_MAX?0:Math.max(0,+s.exp||0);
+   /* 경험치 밸런스 이행: 옛 요구치 기준 %를 새 요구치에 그대로 옮긴다 */
+   if(!data.__expBalanceV2&&r.lv<LEVEL_MAX){
+    var oldNeed=oldNeedExp(r.lv,r.rebirth,r.stage);
+    if(oldNeed)r.exp=Math.round(needExp(r.lv,r.rebirth,r.stage)*
+     Math.min(r.exp/oldNeed,.999));
+   }
    var need=needExp(r.lv,r.rebirth,r.stage);
    if(need&&r.exp>=need)r.exp=need-1;
    /* 저장된 배치가 있으면 그대로 이어받고, 없으면 초기 분배를 유지한다 */
@@ -6022,7 +6131,6 @@ function zoomAt(cx,cy,f){
  var after=toWorld(cx,cy);
  cam.x+=before[0]-after[0];cam.y+=before[1]-after[1];markCamMoving();applyCam();
 }
-document.getElementById('zoomFit').onclick=function(){closeAll();flyTo(MAP_CX,MAP_CY,minCamScale())};
 document.getElementById('zoomVillage').onclick=function(){flyTo(4032,2304,villageScale())};
 
 /* ---------- 동상(몬스터 수 3단계)과 전체 난이도(쉬움~헬3) 분리 ----------
@@ -6157,7 +6265,8 @@ function openDiffSelector(){
     '" data-stagepick="'+s+'" aria-pressed="'+(s===globalDiffStage)+'">'+s+'단계</button>';
   }).join('')+'</div>'+
   '<div class="diffMultLine">'+diffLabel()+' · 체력 ×'+fmtMult(mult.hp)+
-  ' · 공격 ×'+fmtMult(mult.atk)+' · 보상 ×'+fmtMult(mult.reward)+'</div>'+
+  ' · 공격 ×'+fmtMult(mult.atk)+' · 골드 ×'+fmtMult(mult.reward)+
+  ' · 경험치 ×'+fmtMult(mult.exp)+'</div>'+
   '<p class="hint">'+(raidBossDef(globalDiff)
    ?'이 난이도에는 몬스터와 레이드 보스가 있습니다.'
    :'이 난이도는 레이드 보스가 아직 준비 중입니다.')+
@@ -7335,6 +7444,38 @@ function fxBanner(text,ms,vibe){
  fxBannerQueue.push({text:text,ms:ms||1600,vibe:!!vibe});
  fxBannerNext();
 }
+/* 소환 임팩트 창: level 0(보통)~5(최고 등급). 등급이 오를수록
+   카드·빛·입자가 커지고, 3 이상은 화면 흔들림과 진동이 붙는다 */
+function summonFxWindow(o){
+ var level=Math.max(0,Math.min(5,o.level||0));
+ if(!funState().fxOn)level=0; /* 연출 끄기면 카드만 조용히 */
+ var el=document.createElement('div');
+ el.className='summonFx'+(level>=3?' big':'');
+ el.style.setProperty('--fxc',o.color||'#ffd968');
+ el.style.setProperty('--fxl',level);
+ var particles='';
+ for(var i=0;i<10+level*14;i++){
+  var ang=Math.random()*Math.PI*2,dist=90+Math.random()*(120+level*55);
+  var size=4+Math.random()*(4+level*2);
+  particles+='<span class="particle" style="width:'+size+'px;height:'+
+   size+'px;--dx:'+Math.round(Math.cos(ang)*dist)+'px;--dy:'+
+   Math.round(Math.sin(ang)*dist)+'px;animation-delay:'+
+   (Math.random()*.25)+'s"></span>';
+ }
+ el.innerHTML='<div class="flash"></div><div class="rays"></div>'+particles+
+  '<div class="card"><div class="grade">'+esc(o.grade)+'</div>'+
+  (o.img?'<img src="'+o.img+'" alt="">':'')+
+  '<div class="name">'+esc(o.name)+'</div>'+
+  (o.sub?'<div class="sub">'+esc(o.sub)+'</div>':'')+
+  '<button class="ok">확인</button></div>';
+ document.body.appendChild(el);
+ var f=funState();
+ if(level>=3&&f.vibeOn&&navigator.vibrate)navigator.vibrate([40,40,80]);
+ var done=false;
+ function finish(){if(done)return;done=true;el.remove()}
+ el.onclick=finish;
+ setTimeout(finish,2600+level*600);
+}
 function journalOf(r){
  var f=funState();
  if(!f.journal[r.id])
@@ -7954,7 +8095,7 @@ function facDefaults(){
   potion:{count:0,bought:0,used:0},
   fountain:{speed:0,hp:0,revives:0},
   arena:{stage:1,clears:0,wins:0,losses:0,best:0,active:null,last:'',nextAt:0},
-  fun:null};
+  raidExpAt:{},fun:null};
 }
 var fac=facDefaults();
 
@@ -8073,8 +8214,11 @@ function summonPet(){
  updateHud();saveFacilities();
  toast(PET_GRADES[grade].name+' 펫 '+pet.name+' 획득 · 보유 '+
   st.owned[pet.key]+'마리');
- if(grade==='legend'||grade==='epic')
-  showNotice('✦ '+PET_GRADES[grade].name+' 펫 '+pet.name+'!',6000);
+ summonFxWindow({grade:PET_GRADES[grade].name+' 펫',name:pet.name,
+  color:PET_GRADES[grade].color,
+  level:{normal:0,rare:1,epic:3,legend:5}[grade],
+  img:'assets/pets/'+pet.key+'-icon.webp',
+  sub:'보유 '+st.owned[pet.key]+'마리 · 주민 펫 탭에서 붙일 수 있어요'});
  return pet;
 }
 var petImgs={};
@@ -8088,6 +8232,19 @@ function petImg(key){
 /* 펫 그리기: 몸에 붙지 않고 졸졸 따라온다. 주민이 지나간 길을
    잠깐 늦게 따라가므로 걸을 땐 뒤에 떨어져 오고, 멈추면 옆에 선다.
    나는 펫은 얼굴 옆쪽 높이, 걷는 펫은 발밑. 멀어지면 바로 붙는다 */
+var petOutlineCache={};
+function petOutlineImg(key,img){
+ if(petOutlineCache[key])return petOutlineCache[key];
+ var c=document.createElement('canvas');
+ c.width=img.naturalWidth;c.height=img.naturalHeight;
+ var x=c.getContext('2d');
+ x.drawImage(img,0,0);
+ x.globalCompositeOperation='source-in';
+ x.fillStyle='rgba(18,11,5,.92)';
+ x.fillRect(0,0,c.width,c.height);
+ petOutlineCache[key]=c;
+ return c;
+}
 function drawPet(h){
  if(!h||h.state==='soul'||h.state==='death'||h.state==='revive'||
   h.state==='teleport'){if(h)h.petTrail=null;return}
@@ -8157,8 +8314,16 @@ function drawPet(h){
  gtx.globalAlpha=h.opacity;
  gtx.translate(h.petX,h.petY+bob);
  gtx.scale((h.petFace||h.face)>=0?1:-1,1); /* 원본은 오른쪽 전방 */
+ /* 펫 테두리 한 번 더 (사용자 지시): 어두운 실루엣을 네 방향으로
+    살짝 어긋나게 깔아 배경에서 펫이 또렷이 떨어져 보이게 한다 */
+ var outline=petOutlineImg(pet.key,img);
+ var oy=fly?-size/2:-size+4;
+ [[-1.6,0],[1.6,0],[0,-1.6],[0,1.6]].forEach(function(off){
+  gtx.drawImage(outline,(frame%4)*128,Math.floor(frame/4)*128,128,128,
+   -size/2+off[0],oy+off[1],size,size);
+ });
  gtx.drawImage(img,(frame%4)*128,Math.floor(frame/4)*128,128,128,
-  -size/2,fly?-size/2:-size+4,size,size);
+  -size/2,oy,size,size);
  gtx.restore();
 }
 function petPanelHtml(r){
@@ -8476,6 +8641,10 @@ function applyFacilities(data){
  }
  if(data.pets&&typeof data.pets==='object'){
   try{d.pets=JSON.parse(JSON.stringify(data.pets))}catch(e){d.pets=null}
+ }
+ if(data.raidExpAt&&typeof data.raidExpAt==='object'){
+  DIFFS.forEach(function(diff){
+   if(isFinite(data.raidExpAt[diff]))d.raidExpAt[diff]=+data.raidExpAt[diff]});
  }
  d.savedAt=+data.savedAt||0;
  fac=d;
@@ -10112,8 +10281,7 @@ function renderProduce(){
    (qty<=0?' disabled':'')+'>-100</button>':'')+
   '<button class="qtyBtn" data-produce-qty="-10"'+(qty<=0?' disabled':'')+'>-10</button>'+
   '<button class="qtyBtn" data-produce-qty="-1"'+(qty<=0?' disabled':'')+'>−</button>'+
-  '<div class="produceIco">'+goodsIconHtml(id,tier)+
-  '<span class="goodsStockBadge">'+stock+'</span></div>'+
+  '<div class="produceIco">'+goodsIconHtml(id,tier)+'</div>'+
   '<button class="qtyBtn" data-produce-qty="1"'+(qty>=maxQty?' disabled':'')+'>+</button>'+
   '<button class="qtyBtn" data-produce-qty="10"'+(qty>=maxQty?' disabled':'')+'>+10</button>'+
   (STOCK_9999[id]?'<button class="qtyBtn wide" data-produce-qty="100"'+
@@ -10134,9 +10302,10 @@ function renderProduce(){
    var have=warehouseMatCount(m.id);
    return '<button class="produceMat'+(i===produceSel.matIdx?' on':'')+
     (have<m.per*qty?' lack':'')+'" data-produce-mat="'+i+'">'+
-    matIconHtml(m.id)+'<span class="matCnt">'+(m.per*qty)+'/'+have+'</span>'+
-    '<div>'+esc(matName(m.id))+
-    ((m.yield||1)>1?'<br>생산 '+(m.yield)+'배':'')+'</div></button>';
+    matIconHtml(m.id)+
+    '<span class="matName">'+esc(matName(m.id))+
+    ((m.yield||1)>1?'<br>생산 '+(m.yield)+'배':'')+'</span>'+
+    '<span class="matCnt">사용 '+(m.per*qty)+' / 보유 '+have+'</span></button>';
   }).join('')+'</div>'+
   '<div class="facBottom">'+
   '<button class="hallBtn facUpBtn" data-produce-go="1"'+
@@ -10266,7 +10435,7 @@ function facilityExtraHtml(id){
      '<div class="grow"><div class="t1">'+esc(questTitle(q))+'</div>'+
      '<div class="t2">진행 '+prog+'/'+q.target+' · 보상 골드 '+
      fmt(q.rewardGold)+' · 크리스탈 '+q.rewardCrystal+
-     ' · 경험치 '+fmt(q.rewardExp)+
+     ' · 경험치 요구치 최대 2%'+
      (done&&boardStock<=0?
       ' · <span class="hallReason">의뢰서 재고가 없어요</span>':'')+
      '</div><div class="questBar"><i style="width:'+
@@ -10599,16 +10768,17 @@ function bindFacility(id){
    var mult=itemDef('notice-board',tier).rewardMult;
    fac.goods.stock['notice-board'][tier]--;
    var gold=Math.round(q.rewardGold*mult),
-       crystal=Math.round(q.rewardCrystal*mult),
-       exp=Math.round(q.rewardExp*Math.min(1.5,mult));
+       crystal=Math.round(q.rewardCrystal*mult);
    currency.gold+=gold;currency.crystal+=crystal;
-   /* 경험치는 총량을 사냥 배치 주민끼리 나눈다 (전원 개별 지급 아님) */
+   /* 경험치는 사냥 배치 주민 각자 현재 레벨 요구치의 최대 2%를
+      받는다. 주민이 많을수록 의뢰가 빨리 끝나므로 인원수 제곱근으로
+      나눠 사냥보다 빠른 길이 되지 않게 한다 */
    var hunters=RESIDENTS.filter(function(r){
     return r.assign&&r.assign!=='village'&&
      !(r.hero&&(r.hero.state==='soul'||r.trainUntil))&&
      !residentDiffBlocked(r)});
    if(hunters.length)hunters.forEach(function(r){
-    gainExp(r,Math.round(exp/hunters.length))});
+    gainExp(r,needExp(r.lv,r.rebirth,r.stage)*.02/Math.sqrt(hunters.length))});
    fac.board.done++;
    fac.board.quests.splice(idx,1);
    ensureQuests();
@@ -11095,10 +11265,11 @@ function renderVisits(){
     (visitQueue.length>=VISIT_LIMIT?' disabled':'')+'>'+t.name+' 사용 · 보유 '+count+'장</button>';
   }).join('')+
   (full?'<p>'+residentCapText()+'</p>':'')+
+  (visitQueue.length>=VISIT_LIMIT?'<p>대기 목록이 가득 찼어요 · 대기 주민을 받거나 돌려보내 비운 뒤 소환을 다시 시도하세요</p>':'')+
   (visitQueue.length?'':'<p>대기 중인 생존자가 없습니다.</p>')+
   visitQueue.map(function(v){
    return '<div class="visitCard" style="'+rarityVars(v)+'"><img src="'+residentSprite(v)+'" alt="">'+
-    '<span><b>'+esc(v.name)+'</b><br>'+esc(v.job)+' <b style="color:var(--rc)">'+v.rarity+'</b><br>Lv.1 · 환생 '+v.rebirth+'회</span>'+
+    '<span><b>'+esc(v.name)+'</b><br>'+esc(v.job)+' <b style="color:var(--rc)">'+v.rarity+'</b><br>Lv.1 · 환생 '+joinRebirthForUnlocked()+'회</span>'+
     '<button class="welcome"'+(full?' disabled':'')+'>받기</button><button class="dismissVisit">돌려보내기</button></div>';
   }).join(''),'tall','visits');
  stopSyncTimer();
@@ -11139,6 +11310,10 @@ function decideVisit(v,accept){
  if(i<0)return;
  if(accept&&residentFull()){toast(residentCapText());return}
  if(accept){
+  /* 받을 때 열린 난이도 기준으로 환생 횟수를 정한다 (사용자 지시):
+     어려움 때 모집된 후보도 매우 어려움이 열린 뒤 받으면 환생 3회 */
+  v.rebirth=joinRebirthForUnlocked();
+  v.joinRebirth=v.rebirth;
   var r=addResident('survivor-'+(RESIDENTS.length+1),v);
   residentGoods(r);heroes.push(makeHero(r,heroes.length));
   var newly=refreshDiffUnlock();
@@ -11158,11 +11333,20 @@ function buySummon(t){
 }
 function useSummon(t){
  checkVisit();
- if(visitQueue.length>=VISIT_LIMIT)return toast('대기열이 가득 찼습니다 (10/10)');
+ /* 대기 목록이 꽉 차면 소환권을 쓰지 않고, 비우고 다시 시도하라고 알린다 */
+ if(visitQueue.length>=VISIT_LIMIT)return toast(
+  '주민 대기 목록이 가득 찼어요 ('+VISIT_LIMIT+'/'+VISIT_LIMIT+
+  ') · 대기 주민을 받거나 돌려보내 비운 뒤 다시 시도하세요');
  if(!summonTickets[t.key])return toast('소환권이 없습니다');
  enqueueVisitor(t.weights);
  summonTickets[t.key]--;
  refreshVisit();saveGame();
+ var v=visitQueue[visitQueue.length-1];
+ if(v)summonFxWindow({grade:v.rarity,name:v.name,
+  color:(RARITY_STYLE[v.rarity]||{}).rc,
+  level:{NORMAL:0,RARE:1,UNIQUE:2,EPIC:3,LEGEND:4,GOD:5}[v.rarity]||0,
+  img:residentSprite(v),
+  sub:v.job+' · Lv.1 · 환생 '+joinRebirthForUnlocked()+'회 · 대기 목록에서 받을 수 있어요'});
 }
 function buyTriple(){
  if(tripleUnlocked)return;
@@ -11272,9 +11456,9 @@ function residentHp(r){
  var cur=r.hero?Math.round(r.hero.hp*max):max;
  return[cur,max];
 }
-/* 임시 경험치 10배 이벤트 중이라 몬스터 경험치 보상에 배율 10이 붙는다
-   (테스트가 끝나면 1로). 경험치 적립·레벨업은 gainExp가 맡는다 */
-var EXP_EVENT_MULT=10;
+/* 임시 경험치 ×10은 2027-01-01 밸런스에서 DIFF_EXP_MULT에 흡수해
+   없앴다. 이름은 옛 테스트 코드 호환용으로 1로만 남긴다 */
+var EXP_EVENT_MULT=1;
 /* 작업자: 코덱스. 250ms 주기마다 전투력 배율을 한 번 계산해 두 게이지에 적용한다.
    마을 자동 회복은 없다. 허기는 식당, 에너지는 여관, 체력은 붕대나
    부활로만 회복된다. */
@@ -11435,8 +11619,10 @@ function rebirthLineHtml(r){
  return (reb<REBIRTH_MAX
   ?'다음 조건 <b>Lv.100 달성</b> · 지금 Lv.'+r.lv+
    '<br>환생 시 레벨만 <b>Lv.1</b> · 능력치는 유지되고 <b>+35%</b> 추가'+
-   '<br>다음 필요 경험치 ×'+(Math.round(REBIRTH_EXP_MULT[Math.min(reb+1,5)]*ADV_EXP_MULT[Math.min(r.stage||0,3)]*100)/100)+
-   ' · 낮은 난이도 사냥 경험치 30%'
+   '<br>다음 환생 요구 경험치 약 ×'+
+   (Math.round(REBIRTH_EXP_MULT[Math.min(reb+1,5)]/
+    REBIRTH_EXP_MULT[Math.min(reb,5)]*10)/10)+
+   ' · 이전 난이도 사냥은 경험치 감소'
   :'환생을 모두 마쳤어요 · 누적 능력치 + 환생 보너스 +175%')+
   '<br>스킬은 전직으로만 생겨요';
 }
@@ -11560,6 +11746,7 @@ function releaseResident(r){
  delete petState().assign[r.id]; /* 펫은 보유로 돌아간다 */
  RESIDENTS.splice(idx,1);
  heroes=heroes.filter(function(h){return h.resident!==r});
+ heroes.forEach(function(h,i){h.index=i}); /* 막타 분배 인덱스 중복 방지 */
  if(typeof monsters!=='undefined')monsters.forEach(function(m){
   if(m.target&&m.target.resident===r)m.target=null;
  });
@@ -11568,6 +11755,13 @@ function releaseResident(r){
  releaseConfirmId=null;
  var beforeDiff=globalDiff;
  clampGlobalDiff(); /* 해금 재판정: 잠기면 열린 최고 난이도로 하향 */
+ /* 방출로 난이도가 잠기면 왼쪽 상단 표시·몬스터 배율·다음 목표·
+    주민 제한 표시까지 같이 갱신한다 (사용자 지시) */
+ updateGlobalDiffBtn();
+ if(globalDiff!==beforeDiff&&typeof onGlobalDiffChange==='function')
+  onGlobalDiffChange();
+ if(typeof refreshNextGoal==='function')refreshNextGoal();
+ refreshVisit();
  updateHud();saveFacilities();saveGame();
  toast(r.name+'을(를) 방출했어요 · 장비·재료는 창고로 돌아왔어요'+
   (globalDiff!==beforeDiff?' · '+beforeDiff+' 난이도가 잠겨 '+
@@ -14481,7 +14675,7 @@ function monsterStatsFor(lv,diff,stage){
   diffIdx=Math.max(0,DIFFS.indexOf(diff));
  return{hp:c.hp*mult.hp,dmg:c.dmg*mult.atk,
   def:Math.round(c.def*(1+diffIdx*.12)*(1+(clampStage(stage)-1)*.01)),
-  exp:c.exp*mult.reward,gold:c.gold*mult.reward,mult:mult};
+  exp:c.exp*mult.exp,gold:c.gold*mult.reward,mult:mult};
 }
 var REGION_NUM={forest:8,deep_forest:9,frost:6,lava:2,demon:3,raid:4};
 var REGION_BOUNDS={forest:[45,63,17,45],deep_forest:[45,63,46,63],
@@ -15239,8 +15433,9 @@ function assignMonster(m,respawn){
  var diff=globalDiff,base=REGION_BALANCE[m.region];
  m.sp=speciesFor(m.region,diff,m.slot);
  /* 네임드: 출현 확률 기본 5%+단계마다 0.5%p (조금 크게, 보라 윤곽
-    아우라, 이름만 표시, 체력 2.2배·공격 1.6배·보상 3배. 공격 2배는
-    헬 구간에서 한 대에 체력 3분의 1이 빠져 1.6배로 눌렀다) */
+    아우라, 이름만 표시). 일반몹의 다섯 배 세게 (사용자 지시
+    2027-01-01): 체력 5배·보상(경험치·골드) 5배, 공격은 5배면
+    한 대에 주민이 죽어 2배로 둔다 */
  m.named=Math.random()<namedChance(globalDiffStage);
  m.dispName=m.named?(m.sp.namedName||m.sp.name):m.sp.name;
  m.dispH=m.sp.dispH*monsterGrowth(m);
@@ -15256,9 +15451,9 @@ function assignMonster(m,respawn){
  m.def=st.def;
  m.maxHp=Math.max(1,Math.round(st.hp*varF));
  m.dmg=st.dmg*varF;
- if(m.named){m.maxHp=Math.round(m.maxHp*2.2);m.dmg*=1.6;varF*=3}
- /* 경험치 보상: 보상 배율 위에 임시 ×10 이벤트가 그대로 곱해진다 */
- m.expReward=Math.round(st.exp*EXP_EVENT_MULT*varF);
+ if(m.named){m.maxHp=Math.round(m.maxHp*5);m.dmg*=2;varF*=5}
+ /* 경험치 보상: 난이도 경험치 배율 분리 적용 (설정집 32-exp-balance) */
+ m.expReward=Math.round(st.exp*varF);
  m.hitters={};
  m.goldReward=Math.max(1,Math.round(st.gold*varF));
  m.hp=m.maxHp;m.state='idle';m.idleLeft=600+Math.random()*1800;
@@ -15701,7 +15896,7 @@ function stepMonsters(dtMs){
    (체력바 위치 보정용). 공격·특수·궁극기 범위·피해·쿨타임은 무변경 */
 var BOSS_DEFS={
  brak:{id:'brak',file:'easy-brak',name:'봉인 파수꾼 브락',diff:'쉬움',
-  lv:100,maxHp:25000,dmg:.21,gold:6000,exp:9000,dispH:124,bodyH:118,radius:73,footDrop:2,speed:38,
+  lv:100,maxHp:25000,dmg:.21,gold:6000,exp:52800,dispH:124,bodyH:118,radius:73,footDrop:2,speed:38,
   actions:{
    idle:{frames:32,ms:2400,loop:true},
    walk:{frames:24,ms:1120,loop:true},
@@ -15725,7 +15920,7 @@ var BOSS_DEFS={
    ultimate:{frames:48,ms:2400,impactMs:1400,impactFrame:28,mult:3,fx:true,
     cd:22000,skillName:'봉인 붕괴',shape:{type:'circle',range:4.8*128}}}},
  captain:{id:'captain',file:'normal-captain',name:'타락한 근위대장',diff:'보통',
-  lv:100,maxHp:65000,dmg:.49,gold:12000,exp:18000,dispH:149,bodyH:172,radius:86,footDrop:11,speed:44,
+  lv:100,maxHp:65000,dmg:.49,gold:12000,exp:84400,dispH:149,bodyH:172,radius:86,footDrop:11,speed:44,
   actions:{
    idle:{frames:32,ms:2400,loop:true},
    walk:{frames:24,ms:840,loop:true},
@@ -15749,13 +15944,13 @@ var BOSS_DEFS={
    fx/ground 시트는 없다. artFace=원본이 왼쪽을 향해 반전이 필요한 보스,
    line=직선기 그림만 왼쪽으로 뻗는 보스. dash는 돌진 기술인 보스만 */
 var HARDPLUS_BOSSES=[
- {"id":"commander","file":"hard-commander","name":"무너진 기사단장","diff":"어려움","lv":100,"maxHp":152000,"dmg":0.95,"gold":20000,"exp":30000,"dispH":160,"radius":93,"speed":42,"skills":["몰락의 반월참","부서진 맹세의 방패 돌진","폐왕령: 피의 묘표"],"dash":true,"sheets":{"idle":{"x":18,"y":48,"w":282,"h":244,"cols":4,"ax":160,"ay":292},"walk":{"x":39,"y":48,"w":242,"h":244,"cols":4,"ax":160,"ay":292,"frames":8},"attack":{"x":0,"y":52,"w":320,"h":266,"cols":4,"ax":160,"ay":292},"hit":{"x":39,"y":16,"w":254,"h":276,"cols":4,"ax":160,"ay":292},"death":{"x":33,"y":47,"w":252,"h":254,"cols":4,"ax":160,"ay":292},"special1":{"x":0,"y":0,"w":320,"h":320,"cols":4,"ax":160,"ay":292},"special2":{"x":2,"y":0,"w":318,"h":320,"cols":4,"ax":160,"ay":292},"ultimate":{"x":0,"y":0,"w":320,"h":320,"cols":4,"ax":160,"ay":292}}},
- {"id":"king","file":"veryhard-king","name":"심연에 물든 왕","diff":"매우 어려움","lv":100,"maxHp":342000,"dmg":1.78,"gold":34000,"exp":50000,"dispH":170,"radius":99,"speed":43,"skills":["심연 교차 참격","타락한 왕의 관통","심연 왕좌의 붕괴"],"dash":true,"sheets":{"idle":{"x":18,"y":52,"w":282,"h":240,"cols":4,"ax":160,"ay":292},"walk":{"x":60,"y":52,"w":198,"h":240,"cols":4,"ax":160,"ay":292,"frames":8},"attack":{"x":0,"y":42,"w":318,"h":276,"cols":4,"ax":160,"ay":292},"hit":{"x":40,"y":16,"w":252,"h":276,"cols":4,"ax":160,"ay":292},"death":{"x":34,"y":44,"w":252,"h":256,"cols":4,"ax":160,"ay":292},"special1":{"x":0,"y":0,"w":320,"h":320,"cols":4,"ax":160,"ay":292},"special2":{"x":0,"y":0,"w":318,"h":320,"cols":4,"ax":160,"ay":292},"ultimate":{"x":0,"y":0,"w":320,"h":320,"cols":4,"ax":160,"ay":292}},"line":-1},
- {"id":"dragon","file":"extreme-dragon","name":"심연 고룡","diff":"극한1","lv":100,"maxHp":756000,"dmg":3.08,"gold":55000,"exp":80000,"dispH":185,"radius":107,"speed":44,"skills":["고룡의 삼중 조흔","심연 숨결","종언의 날개 강림"],"dash":false,"sheets":{"idle":{"x":18,"y":41,"w":282,"h":252,"cols":4,"ax":160,"ay":292},"walk":{"x":36,"y":46,"w":248,"h":258,"cols":4,"ax":160,"ay":292,"frames":8},"attack":{"x":0,"y":44,"w":318,"h":274,"cols":4,"ax":160,"ay":292},"hit":{"x":0,"y":6,"w":294,"h":286,"cols":4,"ax":160,"ay":292},"death":{"x":26,"y":44,"w":268,"h":256,"cols":4,"ax":160,"ay":292},"special1":{"x":0,"y":0,"w":320,"h":320,"cols":4,"ax":160,"ay":292},"special2":{"x":0,"y":0,"w":312,"h":320,"cols":4,"ax":160,"ay":292},"ultimate":{"x":0,"y":0,"w":320,"h":320,"cols":4,"ax":160,"ay":292}},"artFace":-1},
- {"id": "azhar", "file": "extreme2-azhar", "name": "태초 고룡 아자르", "diff": "극한2", "lv": 100, "maxHp": 1460000, "dmg": 4.74, "gold": 80000, "exp": 115000, "dispH": 192, "radius": 111, "speed": 45, "skills": ["아자르의 삼중 조흔", "태초 숨결", "종언의 날개 강림"], "dash": false, "sheets": {"idle": {"x": 39, "y": 51, "w": 242, "h": 241, "cols": 4, "ax": 160, "ay": 292}, "walk": {"x": 31, "y": 52, "w": 257, "h": 253, "cols": 4, "ax": 160, "ay": 292, "frames": 8}, "attack": {"x": 33, "y": 51, "w": 268, "h": 264, "cols": 4, "ax": 160, "ay": 292}, "hit": {"x": 39, "y": 52, "w": 246, "h": 240, "cols": 4, "ax": 160, "ay": 292}, "death": {"x": 31, "y": 52, "w": 250, "h": 250, "cols": 4, "ax": 160, "ay": 292}, "special1": {"x": 35, "y": 46, "w": 263, "h": 257, "cols": 4, "ax": 160, "ay": 292}, "special2": {"x": 50, "y": 48, "w": 259, "h": 254, "cols": 4, "ax": 160, "ay": 292}, "ultimate": {"x": 27, "y": 44, "w": 274, "h": 271, "cols": 4, "ax": 160, "ay": 292}}},
- {"id":"lord","file":"hell1-lord","name":"지옥 군주","diff":"헬1","lv":100,"maxHp":2400000,"dmg":5.34,"gold":100000,"exp":145000,"dispH":180,"radius":104,"speed":46,"skills":["업화의 대선참","용암검 직선 관통","지옥문 개방"],"dash":true,"sheets":{"idle":{"x":18,"y":49,"w":282,"h":244,"cols":4,"ax":160,"ay":292},"walk":{"x":44,"y":48,"w":232,"h":252,"cols":4,"ax":160,"ay":292,"frames":16},"attack":{"x":0,"y":40,"w":320,"h":278,"cols":4,"ax":160,"ay":292},"hit":{"x":40,"y":6,"w":252,"h":286,"cols":4,"ax":160,"ay":292},"death":{"x":16,"y":43,"w":286,"h":258,"cols":4,"ax":160,"ay":292},"special1":{"x":0,"y":0,"w":320,"h":320,"cols":4,"ax":160,"ay":292},"special2":{"x":2,"y":0,"w":318,"h":320,"cols":4,"ax":160,"ay":292},"ultimate":{"x":0,"y":0,"w":320,"h":320,"cols":4,"ax":160,"ay":292}}},
- {"id":"overlord","file":"hell2-overlord","name":"심연 대군주","diff":"헬2","lv":100,"maxHp":3410000,"dmg":5.78,"gold":150000,"exp":220000,"dispH":190,"radius":110,"speed":46,"skills":["대군주의 처단 반월","심연 균열선","여섯 어둠의 심판"],"dash":false,"sheets":{"idle":{"x":18,"y":49,"w":282,"h":244,"cols":4,"ax":160,"ay":292},"walk":{"x":46,"y":47,"w":228,"h":254,"cols":4,"ax":160,"ay":292,"frames":16},"attack":{"x":0,"y":32,"w":320,"h":286,"cols":4,"ax":160,"ay":292},"hit":{"x":39,"y":6,"w":254,"h":286,"cols":4,"ax":160,"ay":292},"death":{"x":26,"y":49,"w":268,"h":252,"cols":4,"ax":160,"ay":292},"special1":{"x":0,"y":0,"w":320,"h":320,"cols":4,"ax":160,"ay":292},"special2":{"x":2,"y":42,"w":318,"h":278,"cols":4,"ax":160,"ay":292},"ultimate":{"x":0,"y":0,"w":320,"h":320,"cols":4,"ax":160,"ay":292}}},
- {"id":"ruler","file":"hell3-ruler","name":"종말의 지배자","diff":"헬3","lv":100,"maxHp":4910000,"dmg":6.17,"gold":220000,"exp":320000,"dispH":200,"radius":116,"speed":48,"skills":["종말의 금환 선무","흑구 투척: 소멸선","만물의 종언"],"dash":false,"sheets":{"idle":{"x":18,"y":39,"w":282,"h":254,"cols":4,"ax":160,"ay":292},"walk":{"x":76,"y":45,"w":170,"h":248,"cols":4,"ax":160,"ay":292,"frames":8},"attack":{"x":0,"y":40,"w":318,"h":278,"cols":4,"ax":160,"ay":292},"hit":{"x":40,"y":16,"w":252,"h":276,"cols":4,"ax":160,"ay":292},"death":{"x":16,"y":50,"w":286,"h":252,"cols":4,"ax":160,"ay":292},"special1":{"x":0,"y":0,"w":320,"h":320,"cols":4,"ax":160,"ay":292},"special2":{"x":0,"y":0,"w":292,"h":320,"cols":4,"ax":160,"ay":292},"ultimate":{"x":0,"y":0,"w":320,"h":320,"cols":4,"ax":160,"ay":292}},"line":-1}];
+ {"id":"commander","file":"hard-commander","name":"무너진 기사단장","diff":"어려움","lv":100,"maxHp":152000,"dmg":0.95,"gold":20000,"exp":137200,"dispH":160,"radius":93,"speed":42,"skills":["몰락의 반월참","부서진 맹세의 방패 돌진","폐왕령: 피의 묘표"],"dash":true,"sheets":{"idle":{"x":18,"y":48,"w":282,"h":244,"cols":4,"ax":160,"ay":292},"walk":{"x":39,"y":48,"w":242,"h":244,"cols":4,"ax":160,"ay":292,"frames":8},"attack":{"x":0,"y":52,"w":320,"h":266,"cols":4,"ax":160,"ay":292},"hit":{"x":39,"y":16,"w":254,"h":276,"cols":4,"ax":160,"ay":292},"death":{"x":33,"y":47,"w":252,"h":254,"cols":4,"ax":160,"ay":292},"special1":{"x":0,"y":0,"w":320,"h":320,"cols":4,"ax":160,"ay":292},"special2":{"x":2,"y":0,"w":318,"h":320,"cols":4,"ax":160,"ay":292},"ultimate":{"x":0,"y":0,"w":320,"h":320,"cols":4,"ax":160,"ay":292}}},
+ {"id":"king","file":"veryhard-king","name":"심연에 물든 왕","diff":"매우 어려움","lv":100,"maxHp":342000,"dmg":1.78,"gold":34000,"exp":221700,"dispH":170,"radius":99,"speed":43,"skills":["심연 교차 참격","타락한 왕의 관통","심연 왕좌의 붕괴"],"dash":true,"sheets":{"idle":{"x":18,"y":52,"w":282,"h":240,"cols":4,"ax":160,"ay":292},"walk":{"x":60,"y":52,"w":198,"h":240,"cols":4,"ax":160,"ay":292,"frames":8},"attack":{"x":0,"y":42,"w":318,"h":276,"cols":4,"ax":160,"ay":292},"hit":{"x":40,"y":16,"w":252,"h":276,"cols":4,"ax":160,"ay":292},"death":{"x":34,"y":44,"w":252,"h":256,"cols":4,"ax":160,"ay":292},"special1":{"x":0,"y":0,"w":320,"h":320,"cols":4,"ax":160,"ay":292},"special2":{"x":0,"y":0,"w":318,"h":320,"cols":4,"ax":160,"ay":292},"ultimate":{"x":0,"y":0,"w":320,"h":320,"cols":4,"ax":160,"ay":292}},"line":-1},
+ {"id":"dragon","file":"extreme-dragon","name":"심연 고룡","diff":"극한1","lv":100,"maxHp":756000,"dmg":3.08,"gold":55000,"exp":358900,"dispH":185,"radius":107,"speed":44,"skills":["고룡의 삼중 조흔","심연 숨결","종언의 날개 강림"],"dash":false,"sheets":{"idle":{"x":18,"y":41,"w":282,"h":252,"cols":4,"ax":160,"ay":292},"walk":{"x":36,"y":46,"w":248,"h":258,"cols":4,"ax":160,"ay":292,"frames":8},"attack":{"x":0,"y":44,"w":318,"h":274,"cols":4,"ax":160,"ay":292},"hit":{"x":0,"y":6,"w":294,"h":286,"cols":4,"ax":160,"ay":292},"death":{"x":26,"y":44,"w":268,"h":256,"cols":4,"ax":160,"ay":292},"special1":{"x":0,"y":0,"w":320,"h":320,"cols":4,"ax":160,"ay":292},"special2":{"x":0,"y":0,"w":312,"h":320,"cols":4,"ax":160,"ay":292},"ultimate":{"x":0,"y":0,"w":320,"h":320,"cols":4,"ax":160,"ay":292}},"artFace":-1},
+ {"id": "azhar", "file": "extreme2-azhar", "name": "태초 고룡 아자르", "diff": "극한2", "lv": 100, "maxHp": 1460000, "dmg": 4.74, "gold": 80000, "exp": 580600, "dispH": 192, "radius": 111, "speed": 45, "skills": ["아자르의 삼중 조흔", "태초 숨결", "종언의 날개 강림"], "dash": false, "sheets": {"idle": {"x": 39, "y": 51, "w": 242, "h": 241, "cols": 4, "ax": 160, "ay": 292}, "walk": {"x": 31, "y": 52, "w": 257, "h": 253, "cols": 4, "ax": 160, "ay": 292, "frames": 8}, "attack": {"x": 33, "y": 51, "w": 268, "h": 264, "cols": 4, "ax": 160, "ay": 292}, "hit": {"x": 39, "y": 52, "w": 246, "h": 240, "cols": 4, "ax": 160, "ay": 292}, "death": {"x": 31, "y": 52, "w": 250, "h": 250, "cols": 4, "ax": 160, "ay": 292}, "special1": {"x": 35, "y": 46, "w": 263, "h": 257, "cols": 4, "ax": 160, "ay": 292}, "special2": {"x": 50, "y": 48, "w": 259, "h": 254, "cols": 4, "ax": 160, "ay": 292}, "ultimate": {"x": 27, "y": 44, "w": 274, "h": 271, "cols": 4, "ax": 160, "ay": 292}}},
+ {"id":"lord","file":"hell1-lord","name":"지옥 군주","diff":"헬1","lv":100,"maxHp":2400000,"dmg":5.34,"gold":100000,"exp":791700,"dispH":180,"radius":104,"speed":46,"skills":["업화의 대선참","용암검 직선 관통","지옥문 개방"],"dash":true,"sheets":{"idle":{"x":18,"y":49,"w":282,"h":244,"cols":4,"ax":160,"ay":292},"walk":{"x":44,"y":48,"w":232,"h":252,"cols":4,"ax":160,"ay":292,"frames":16},"attack":{"x":0,"y":40,"w":320,"h":278,"cols":4,"ax":160,"ay":292},"hit":{"x":40,"y":6,"w":252,"h":286,"cols":4,"ax":160,"ay":292},"death":{"x":16,"y":43,"w":286,"h":258,"cols":4,"ax":160,"ay":292},"special1":{"x":0,"y":0,"w":320,"h":320,"cols":4,"ax":160,"ay":292},"special2":{"x":2,"y":0,"w":318,"h":320,"cols":4,"ax":160,"ay":292},"ultimate":{"x":0,"y":0,"w":320,"h":320,"cols":4,"ax":160,"ay":292}}},
+ {"id":"overlord","file":"hell2-overlord","name":"심연 대군주","diff":"헬2","lv":100,"maxHp":3410000,"dmg":5.78,"gold":150000,"exp":1055600,"dispH":190,"radius":110,"speed":46,"skills":["대군주의 처단 반월","심연 균열선","여섯 어둠의 심판"],"dash":false,"sheets":{"idle":{"x":18,"y":49,"w":282,"h":244,"cols":4,"ax":160,"ay":292},"walk":{"x":46,"y":47,"w":228,"h":254,"cols":4,"ax":160,"ay":292,"frames":16},"attack":{"x":0,"y":32,"w":320,"h":286,"cols":4,"ax":160,"ay":292},"hit":{"x":39,"y":6,"w":254,"h":286,"cols":4,"ax":160,"ay":292},"death":{"x":26,"y":49,"w":268,"h":252,"cols":4,"ax":160,"ay":292},"special1":{"x":0,"y":0,"w":320,"h":320,"cols":4,"ax":160,"ay":292},"special2":{"x":2,"y":42,"w":318,"h":278,"cols":4,"ax":160,"ay":292},"ultimate":{"x":0,"y":0,"w":320,"h":320,"cols":4,"ax":160,"ay":292}}},
+ {"id":"ruler","file":"hell3-ruler","name":"종말의 지배자","diff":"헬3","lv":100,"maxHp":4910000,"dmg":6.17,"gold":220000,"exp":1425100,"dispH":200,"radius":116,"speed":48,"skills":["종말의 금환 선무","흑구 투척: 소멸선","만물의 종언"],"dash":false,"sheets":{"idle":{"x":18,"y":39,"w":282,"h":254,"cols":4,"ax":160,"ay":292},"walk":{"x":76,"y":45,"w":170,"h":248,"cols":4,"ax":160,"ay":292,"frames":8},"attack":{"x":0,"y":40,"w":318,"h":278,"cols":4,"ax":160,"ay":292},"hit":{"x":40,"y":16,"w":252,"h":276,"cols":4,"ax":160,"ay":292},"death":{"x":16,"y":50,"w":286,"h":252,"cols":4,"ax":160,"ay":292},"special1":{"x":0,"y":0,"w":320,"h":320,"cols":4,"ax":160,"ay":292},"special2":{"x":0,"y":0,"w":292,"h":320,"cols":4,"ax":160,"ay":292},"ultimate":{"x":0,"y":0,"w":320,"h":320,"cols":4,"ax":160,"ay":292}},"line":-1}];
 function hardplusBoss(b){
  function act(name,o){o.sheet=b.sheets[name];return o}
  var def={id:b.id,file:b.file,name:b.name,diff:b.diff,lv:b.lv,maxHp:b.maxHp,
@@ -15880,7 +16075,7 @@ function makeBoss(def,saved){
   hp:saved&&isFinite(saved.hp)?Math.max(0,Math.min(maxHp,saved.hp)):maxHp,
   dmg:saved&&isFinite(saved.dmg)?saved.dmg:def.dmg*mult.atk,
   expReward:saved&&isFinite(saved.expReward)?saved.expReward
-   :Math.round(def.exp*mult.reward),
+   :Math.round(def.exp*mult.exp),
   goldReward:saved&&isFinite(saved.goldReward)?saved.goldReward
    :Math.round(def.gold*mult.reward),
   x:saved&&isFinite(saved.x)?saved.x:RAID_ARENA.x,
@@ -15987,11 +16182,24 @@ function bossGrantRewards(m){
  heroes.forEach(function(o){
   if(o!==h&&m.hitters&&m.hitters[o.index]>0){
    others.push(o);totalOther+=m.hitters[o.index]}});
+ /* 보스 경험치도 낮은 난이도 간격 감소를 받고, 주민 1인당 현재
+    레벨 요구치의 50%를 넘지 않는다(저레벨 막타 폭주 방지).
+    같은 난이도 보스를 1시간 안에 다시 잡으면 경험치는 20%만
+    들어온다(반복 소환이 사냥보다 빠른 길 방지) */
+ if(!fac.raidExpAt||typeof fac.raidExpAt!=='object')fac.raidExpAt={};
+ var bossDiff=(m.def&&m.def.diff)||globalDiff;
+ var repeatMult=Date.now()-(fac.raidExpAt[bossDiff]||0)<3600000?.2:1;
+ fac.raidExpAt[bossDiff]=Date.now();
+ function bossExp(r,share){
+  var amount=m.expReward*share*repeatMult*facExpMult(r)*diffGapExpMult(r,bossDiff);
+  var cap=needExp(r.lv,r.rebirth,r.stage)*.5;
+  gainExp(r,Math.min(amount,cap));
+ }
  if(others.length&&totalOther>0){
-  gainExp(h.resident,m.expReward*.6*facExpMult(h.resident));
+  bossExp(h.resident,.6);
   others.forEach(function(o){
-   gainExp(o.resident,m.expReward*.4*m.hitters[o.index]/totalOther*facExpMult(o.resident))});
- }else gainExp(h.resident,m.expReward*facExpMult(h.resident));
+   bossExp(o.resident,.4*m.hitters[o.index]/totalOther)});
+ }else bossExp(h.resident,1);
  onQuestKill(m,h.resident);
  if(FEATURES.funFx)raidResultCard(m,h.resident);
  var gold=Math.round(m.goldReward*hallGoldMult()*facGoldMult(h.resident)*petGoldMult(h.resident));
@@ -16447,7 +16655,7 @@ function snapshotGame(minimal){
   globalDiff:globalDiff,globalDiffStage:globalDiffStage,unlockedDiff:DIFFS[diffUnlockedIdx()],
   statueOf:Object.assign({},statueOf),
   cooldownUntil:minimal?{}:Object.assign({},cooldownUntil),
-  rosterVersion:1,rebirthFixV1:true,summonTickets:summonTickets,tripleUnlocked:tripleUnlocked,
+  rosterVersion:1,rebirthFixV1:true,expBalanceV2:true,summonTickets:summonTickets,tripleUnlocked:tripleUnlocked,
   speed:GAME_SPEED===SPEED_TRIPLE?'triple':GAME_SPEED===SPEED_FAST?'fast':'normal',
   graphics:gfxMode, /* 그래픽 최저/보통/고품질 (그늘이 직접) */
   sfx:sfxOn, /* 효과음 켜기/끄기 (그늘이 직접) */
@@ -16482,7 +16690,7 @@ function saveGame(){
   /* 옛 키도 함께 써서 구버전 빌드가 열려도 주민·회관이 이어지게 한다 */
   try{
    localStorage.setItem(HALL_KEY,JSON.stringify(hall));
-   var data={};
+   var data={__expBalanceV2:true};
    RESIDENTS.forEach(function(r){data[r.id]=snap.residents[r.id]});
    localStorage.setItem(RESIDENT_KEY,JSON.stringify(data));
   }catch(e2){}
@@ -16562,6 +16770,11 @@ function applySaveData(data){
     restoreClassChain(r,s);
    syncSub(r);
    if(isFinite(s.exp))r.exp=r.lv>=LEVEL_MAX?0:Math.max(0,+s.exp);
+   if(!data.expBalanceV2&&r.lv<LEVEL_MAX&&isFinite(s.exp)){
+    var oldNeed=oldNeedExp(r.lv,r.rebirth,r.stage);
+    if(oldNeed)r.exp=Math.round(needExp(r.lv,r.rebirth,r.stage)*
+     Math.min(r.exp/oldNeed,.999));
+   }
    var need=needExp(r.lv,r.rebirth,r.stage);
    if(need&&r.exp>=need)r.exp=need-1;
    if(s.assign==='raid')r.assign='village'; /* 레이드 배치 제거 */
@@ -16930,14 +17143,14 @@ function nextGoalInfo(){
     안내는 화면 이동까지만 하고 배치·훈련·소환을 대신 실행하지 않는다 */
  if(!RESIDENTS.length){
   if(visitQueue.length)return{text:'다음 목표 · 새 주민 '+visitQueue.length+
-   '명 대기 중 · 받으면 마을에 합류해요',menu:'visits'};
-  return{text:'다음 목표 · 새 주민 기다리기 · 1시간마다 대기 명단에 와요',
+   '명 대기 중',menu:'visits'};
+  return{text:'다음 목표 · 새 주민 기다리기 (1시간마다)',
    menu:'visits'};
  }
  var soulWait=RESIDENTS.filter(function(r){
   return r.hero&&r.hero.state==='soul'&&r.hero.soulStage==='wait'})[0];
  if(soulWait)return{text:'막힘 · '+soulWait.name+
-  ' 부활석 대기 중 · 부활의 샘에서 부활석을 제작해 비치하세요',
+  ' 부활석 대기 중 · 부활의 샘 확인',
   facility:'resurrection-fountain'};
  var demand=RESIDENTS.filter(function(r){
   return r.hero&&r.hero.shopTrip&&r.hero.shopTrip.request})[0];
@@ -16945,30 +17158,30 @@ function nextGoalInfo(){
   var did=demand.hero.shopTrip.id;
   var dname=FAC_META[did]?FAC_META[did][0]:'건물';
   return{text:'막힘 · '+demand.name+' '+dname+
-   ' 앞에서 요구 중 · 품목 비치와 골드를 확인하세요',facility:did};
+   ' 앞에서 요구 중',facility:did};
  }
  var blockedList=RESIDENTS.filter(residentDiffBlocked);
  if(blockedList.length)return{text:'막힘 · '+blockedList[0].name+
   (blockedList.length>1?' 외 '+(blockedList.length-1)+'명':'')+
-  ' 사냥제한 · '+trainReqText()+' · 훈련소 버튼으로 보낼 수 있어요',
+  ' 사냥제한 · 훈련소로 보내기',
   menu:'residents'};
  var fq=FEATURES.funQuest?funState().quest:null;
- if(fq&&fq.done)return{text:'다음 목표 · 선택 의뢰 완료 · 게시판에서 보상 고르기',
+ if(fq&&fq.done)return{text:'다음 목표 · 선택 의뢰 완료 · 보상 고르기',
   facility:'notice-board'};
  if(fq&&fq.progress>=fq.target*.7)return{text:'다음 목표 · '+
   FUN_QUEST_NAMES[fq.type]+' '+fmt(fq.progress)+'/'+fmt(fq.target)+
-  ' · 거의 다 왔어요',facility:'notice-board'};
+  '',facility:'notice-board'};
  if(visitQueue.length&&RESIDENTS.length<residentCap())
   return{text:'다음 목표 · 새 주민 '+visitQueue.length+
-   '명 대기 중 · 받으면 마을에 합류해요',menu:'visits'};
+   '명 대기 중',menu:'visits'};
  if(RESIDENTS.every(function(r){return r.assign==='village'}))
-  return{text:'다음 목표 · 주민 전원 마을 배치 · 배치 탭에서 사냥터를 정하세요',
+  return{text:'다음 목표 · 사냥터 배치 정하기',
    menu:'residents',view:'assign'};
  var essential=[['hospital','병원'],['restaurant','식당'],['inn','여관']]
   .filter(function(b){return !isBuilt(b[0])});
  if(essential.length)return{text:'다음 목표 · '+
   essential.map(function(b){return b[1]}).join('·')+
-  ' 짓기 · 마을 자동 회복은 없어 품목을 비치해야 해요',menu:'build'};
+  ' 짓기',menu:'build'};
  var reb=RESIDENTS.filter(function(r){
   return r.lv>=LEVEL_MAX&&(r.rebirth||0)<REBIRTH_MAX})[0];
  if(reb)return{text:'다음 목표 · '+reb.name+' 환생 가능',menu:'residents'};
@@ -16977,21 +17190,31 @@ function nextGoalInfo(){
   var req=DIFF_UNLOCK_REQ[idx+1];
   var cnt=RESIDENTS.filter(function(r){return req.advance?
    (r.stage||0)>=req.advance:(r.rebirth||0)>=req.rebirth}).length;
-  return{text:'다음 목표 · '+DIFFS[idx+1]+' 해금 '+
+  var goalText='다음 목표 · '+DIFFS[idx+1]+' 해금 '+
    (req.advance?req.advance+'차 전직':'환생 '+req.rebirth+'회')+
-   ' 주민 '+cnt+'/'+req.count+'명',menu:'residents'};
+   ' '+cnt+'/'+req.count+'명';
+  /* 아직 조건을 채운 주민이 없으면 숫자만 보여주지 않고, 환생·전직까지
+     얼마나 왔는지(최고 레벨)를 같이 보여준다 */
+  if(cnt<req.count){
+   var topLv=RESIDENTS.reduce(function(m,r){
+    return Math.max(m,r.lv||1)},1);
+   goalText+=req.advance
+    ?' · 최고 Lv.'+topLv+'/'+advanceNeedLv(req.advance-1)
+    :' · 최고 Lv.'+topLv+'/100';
+  }
+  return{text:goalText,menu:'residents'};
  }
  if(RESIDENTS.length<residentCap())
   return{text:'다음 목표 · 새 주민 받기 ('+RESIDENTS.length+'/'+
    residentCap()+'명)',menu:'visits'};
- return{text:'다음 목표 · 레이드 보스 도전 (직접 소환 · 10분 제한)',
+ return{text:'다음 목표 · 레이드 보스 도전',
   menu:'raid'};
 }
 function refreshNextGoal(){
  var el=document.getElementById('nextGoal');if(!el)return;
  var info=nextGoalInfo();
  if(!info){el.style.display='none';return}
- el.style.display='block';el.textContent=info.text+' ›';
+ el.style.display='block';el.textContent=info.text+' ›';el.title=info.text;
  el.style.borderColor=info.text.indexOf('막힘')===0?
   'rgba(255,120,100,.95)':'rgba(216,185,130,.85)';
  el.onclick=function(){
@@ -18259,7 +18482,7 @@ window.__game={heroes:function(){return heroes},monsters:function(){return monst
  villageLevel:villageLevel,hallTaxRate:hallTaxRate,hallTaxCap:hallTaxCap,
  collectTax:collectTax,setPolicy:setPolicy,buyBlessing:buyBlessing,
  upgradeHall:upgradeHall,residentStats:residentStats,residentHp:residentHp,
- gainExp:gainExp,needExp:needExp,expPct:expPct,expText:expText,regionExpMult:regionExpMult,
+ gainExp:gainExp,needExp:needExp,summonFxWindow:summonFxWindow,expPct:expPct,expText:expText,regionExpMult:regionExpMult,
  DIFF_EXP_REQ:DIFF_EXP_REQ,
  doRebirth:doRebirth,rebirthState:rebirthState,
  advanceSkills:advanceSkills,learnedAdvanceSkills:learnedAdvanceSkills,
