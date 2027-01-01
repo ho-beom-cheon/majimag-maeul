@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <!-- 배포할 때 version.txt와 이 game-build 값을 같은 새 값으로 함께 바꾼다 -->
-<meta name="game-build" content="20270101-1901-compact-shop">
+<meta name="game-build" content="20270101-1912-monster-name-white">
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2b2014">
@@ -5227,12 +5227,12 @@ function drawMonsterTag(m){
  /* 이름+레벨·체력바 합본 (네임드는 네임드 이름만 보라빛으로) */
  if(m.state==='death')
   drawTag(m.x,m.y-(m.dispH||sp.dispH)-7*CHAR_SCALE,headScale,
-   m.dispName||sp.name,m.named?'#e9b8ff':'#8f8f8f' /* 일반 몬스터 이름 회색: 흰색은 혹한에서 안 보인다 */,'',0,false,
+   m.dispName||sp.name,m.named?'#e9b8ff':'#fff','',0,false,
    undefined,undefined,false);
  else
   drawEntityTag(m.x,m.y-(m.dispH||sp.dispH)-7*CHAR_SCALE,
    m.y+5*CHAR_SCALE,headScale,m.dispName||sp.name,
-   m.named?'#e9b8ff':'#8f8f8f' /* 일반 몬스터 이름 회색: 흰색은 혹한에서 안 보인다 */,String(m.lv),m.hp/m.maxHp,undefined);
+   m.named?'#e9b8ff':'#fff',String(m.lv),m.hp/m.maxHp,undefined);
 }
 function drawProjectile(p){
  if(p.branchProj){
