@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <!-- 배포할 때 version.txt와 이 game-build 값을 같은 새 값으로 함께 바꾼다 -->
-<meta name="game-build" content="20270102-0620-storage-header">
+<meta name="game-build" content="20270102-0625-storage-cells">
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2b2014">
@@ -1170,7 +1170,7 @@ select{min-height:44px;border-radius:10px;border:2px solid #c9a86f;background:#3
  font-size:14px;font-weight:900;box-shadow:var(--double);
  text-shadow:0 1.5px 2px rgba(0,0,0,.7)}
 .storageTabs button.on{border-color:#ffd968;color:#fff3d6;background:var(--btn-on-bg)}
-.storageGrid{display:grid;grid-template-columns:repeat(6,1fr);gap:5px;margin-top:8px}
+.storageGrid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:8px}
 .storageCell{position:relative;min-width:0;padding:4px 2px 3px;text-align:center;
  border:1.5px solid rgba(201,168,111,.5);border-radius:9px;color:#f5e8cc;
  background:var(--grain),linear-gradient(180deg,#352619,#231810);
@@ -1708,10 +1708,10 @@ input[type=range]{accent-color:#dfae52}
 .craftDesc{padding:10px 12px}
 .facDesc{padding:10px 12px;line-height:1.55}
 .matRow{padding:7px 12px 7px 8px}
-.storageCell{padding:16px 2px 5px}
+.storageCell{padding:18px 3px 7px}
 .storageCell .cnt{right:4px;top:3px;z-index:2;font-size:10px;padding:0 6px}
-.storageCell .matIco,.storageCell .potionIco{width:32px;height:32px}
-.storageCell .nm{font-size:9.5px;height:2.4em}
+.storageCell .matIco,.storageCell .potionIco{width:40px;height:40px}
+.storageCell .nm{font-size:10.5px;height:2.4em}
 .collectRow{display:flex;align-items:center;gap:6px;padding:6px 10px;
  margin-bottom:5px;border-radius:12px;
  background:linear-gradient(180deg,#2c484b,#223a3d 60%,#1b3033);
@@ -12567,7 +12567,7 @@ function renderStorage(){
  var mats=all.filter(function(i){return i.kind==='mat'});
  var consum=all.filter(function(i){return i.kind==='item'});
  var list=storageTab==='mat'?mats:storageTab==='item'?consum:all;
- var perPage=18,pages=Math.max(1,Math.ceil(list.length/perPage));
+ var perPage=15,pages=Math.max(1,Math.ceil(list.length/perPage));
  storagePage=Math.max(0,Math.min(pages-1,storagePage));
  var pageItems=list.slice(storagePage*perPage,storagePage*perPage+perPage);
  var sel=null;
@@ -12601,8 +12601,7 @@ function renderStorage(){
    return '<span class="curPill"><span class="ico '+c[0]+'"></span>'+
     c[1]+' '+(c[0]==='diamond'?diamondBalanceText():fmt(c[2]))+'</span>'}).join('')+'</div>'+
   '<div class="storageTabs">'+
-  [['all','전체 '+all.length],['mat','재료 '+mats.length],
-   ['item','장비·품목 '+consum.length]].map(function(t){
+  [['all','전체'],['mat','재료'],['item','장비·품목']].map(function(t){
    return '<button data-storage-tab="'+t[0]+'"'+
     (storageTab===t[0]?' class="on" aria-pressed="true"':' aria-pressed="false"')+
     '>'+t[1]+'</button>'}).join('')+'</div>'+
