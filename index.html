@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <!-- 배포할 때 version.txt와 이 game-build 값을 같은 새 값으로 함께 바꾼다 -->
-<meta name="game-build" content="20270102-0745-visible-perf">
+<meta name="game-build" content="20270102-0750-window-padding">
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2b2014">
@@ -2067,6 +2067,12 @@ button{-webkit-tap-highlight-color:transparent}
 #menu button{color:#d8cbb2;text-shadow:none;background:transparent}
 #menu button.on{background:#463d31;color:#fff3d6;box-shadow:inset 0 2px #c9972f}
 #curBar,#gear,#zoomCtl button,#globalDiffBtn{background:rgba(46,42,38,.94);border-color:#575046;box-shadow:0 3px 10px rgba(0,0,0,.35)}
+
+/* 전체 창 내부 여백 (그늘이 직접) */
+#sheet{padding:18px 16px 16px}
+#sheet .sheetHead,#sheet .resHead,#sheet .charHead{margin:-18px -16px 12px;padding:18px 16px 10px}
+#sheet .row,#sheet .panelItem,#sheet .traitBox{padding-left:14px;padding-right:14px}
+#sheet .facPager{margin-top:14px}
 </style>
 </head>
 <body>
