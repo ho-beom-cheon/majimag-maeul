@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <!-- 배포할 때 version.txt와 이 game-build 값을 같은 새 값으로 함께 바꾼다 -->
-<meta name="game-build" content="20270101-2205-unslop-audit">
+<meta name="game-build" content="20270101-2345-map-shrink2">
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2b2014">
@@ -2104,16 +2104,61 @@ button{-webkit-tap-highlight-color:transparent}
    옛 저장(outerScale 없음)의 주민·카메라 좌표는 같은 변환으로
    옮기고, 마을 안 건물은 변환이 항등이라 배치가 그대로 보존된다 */
 var MAP_SCALE=.85,WORLD_CX=4032,WORLD_CY=2304;
-var OUTER_SCALE=.85; /* 사냥터·레이드 추가 축소 한 단계 */
+/* 마을·숲·혹한·용암·레이드 두 단계 축소 (그늘이 직접, 사용자 지시):
+   한 단계=0.85배라 두 단계=0.7225배다. 깊은숲·마계는 제외해
+   내부 칸 간격(0.85배)을 그대로 두고, 줄어든 마을 쪽으로 자리만
+   옮긴다. 대상 지역은 마을과 맞닿은 축이 0.7225배, 바깥 축이
+   0.614125배(0.85^3)라 면적이 현재의 0.7225배로 두 단계 줄어든다.
+   제외 지역과 맞닿은 경계는 10칸에 걸쳐 부드럽게 이어 붙여
+   바닥·울타리·다리 입구가 끊기지 않게 한다. 칸 격자·차단·재질·
+   다리 차선·패드 쌍·동상 칸은 무변경이라 이동 경로는 그대로다.
+   캐릭터·몬스터·건물·동상 표시 크기는 유지하고, 건물 받침은
+   줄어든 마을 칸 단위로 환산해 실제 크기를 유지한다. 옛 저장
+   (mapWarpV2 없음)의 건물·주민·카메라 좌표는 같은 변환으로 옮기고,
+   겹치거나 마을 밖으로 나간 건물만 가장 가까운 빈자리로 옮긴다 */
+var SHRINK2=.7225,OUTER_SCALE=.614125,EXCLUDED_SCALE=.85;
+var VILLAGE_SCALE=SHRINK2;
 var VILLAGE_R_LO=17.5,VILLAGE_R_HI=44.5,VILLAGE_C_LO=16.5,VILLAGE_C_HI=45.5;
-function warpAxis(v,lo,hi){
- return v<lo?lo+(v-lo)*OUTER_SCALE:v>hi?hi+(v-hi)*OUTER_SCALE:v}
-function unwarpAxis(v,lo,hi){
- return v<lo?lo+(v-lo)/OUTER_SCALE:v>hi?hi+(v-hi)/OUTER_SCALE:v}
-function warpRC(r,c){return[warpAxis(r,VILLAGE_R_LO,VILLAGE_R_HI),
- warpAxis(c,VILLAGE_C_LO,VILLAGE_C_HI)]}
-function unwarpRC(r,c){return[unwarpAxis(r,VILLAGE_R_LO,VILLAGE_R_HI),
- unwarpAxis(c,VILLAGE_C_LO,VILLAGE_C_HI)]}
+function warpAxisBase(v,lo,hi,outer){
+ var mid=(lo+hi)/2,vlo=mid+(lo-mid)*SHRINK2,vhi=mid+(hi-mid)*SHRINK2;
+ return v<lo?vlo+(v-lo)*outer:v>hi?vhi+(v-hi)*outer:mid+(v-mid)*SHRINK2}
+function unwarpAxisBase(v,lo,hi,outer){
+ var mid=(lo+hi)/2,vlo=mid+(lo-mid)*SHRINK2,vhi=mid+(hi-mid)*SHRINK2;
+ return v<vlo?lo+(v-vlo)/outer:v>vhi?hi+(v-vhi)/outer:mid+(v-mid)/SHRINK2}
+function smooth01(x){x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)}
+function warpRC(r,c){
+ var rb=warpAxisBase(r,VILLAGE_R_LO,VILLAGE_R_HI,OUTER_SCALE),
+     re=warpAxisBase(r,VILLAGE_R_LO,VILLAGE_R_HI,EXCLUDED_SCALE),
+     cb=warpAxisBase(c,VILLAGE_C_LO,VILLAGE_C_HI,OUTER_SCALE),
+     ce=warpAxisBase(c,VILLAGE_C_LO,VILLAGE_C_HI,EXCLUDED_SCALE),
+     wr=rb+(re-rb)*smooth01((c-40.5)/10),
+     w=Math.max(smooth01((VILLAGE_R_LO-r)/10),
+       smooth01((r-VILLAGE_R_HI)/10)),
+     wc=cb+(ce-cb)*w;
+ return[wr,wc]}
+function unwarpRC(wr,wc){
+ var r=unwarpAxisBase(wr,VILLAGE_R_LO,VILLAGE_R_HI,OUTER_SCALE),
+     c=unwarpAxisBase(wc,VILLAGE_C_LO,VILLAGE_C_HI,OUTER_SCALE);
+ for(var i=0;i<10;i++){
+  var p=warpRC(r,c),er=p[0]-wr,ec=p[1]-wc;
+  if(Math.abs(er)<1e-9&&Math.abs(ec)<1e-9)break;
+  var e=.01,pr=warpRC(r+e,c),pc=warpRC(r,c+e),
+      a=(pr[0]-p[0])/e,b=(pc[0]-p[0])/e,
+      d=(pr[1]-p[1])/e,f=(pc[1]-p[1])/e,det=a*f-b*d;
+  if(!det)break;
+  var dr=Math.max(-4,Math.min(4,(er*f-ec*b)/det)),
+      dc=Math.max(-4,Math.min(4,(a*ec-d*er)/det));
+  r-=dr;c-=dc;
+  if(Math.abs(dr)<1e-9&&Math.abs(dc)<1e-9)break;
+ }
+ return[r,c]}
+/* 축소 전(마을 항등·바깥 0.85배) 변환: 옛 저장 마이그레이션용 */
+function oldWarpAxis(v,lo,hi){
+ return v<lo?lo+(v-lo)*EXCLUDED_SCALE:v>hi?hi+(v-hi)*EXCLUDED_SCALE:v}
+function oldUnwarpAxis(v,lo,hi){
+ return v<lo?lo+(v-lo)/EXCLUDED_SCALE:v>hi?hi+(v-hi)/EXCLUDED_SCALE:v}
+function oldUnwarpRC(r,c){return[oldUnwarpAxis(r,VILLAGE_R_LO,VILLAGE_R_HI),
+ oldUnwarpAxis(c,VILLAGE_C_LO,VILLAGE_C_HI)]}
 var MAP_IMG_W=8192,MAP_IMG_H=4476; /* 바닥 타일 원본 그림 크기 */
 function mapX(x){return WORLD_CX+(x-WORLD_CX)*MAP_SCALE}
 function mapY(y){return WORLD_CY+(y-WORLD_CY)*MAP_SCALE}
@@ -2124,12 +2169,19 @@ function mapPt(pt){
  var rc=warpRC((s+dv)/2,(s-dv)/2);
  return[mapX(64*(rc[0]+rc[1])+64),mapY(2304+32*(rc[0]-rc[1]))];
 }
-/* 축소 전 월드 좌표 한 점을 지금 월드 좌표로 (옛 저장 마이그레이션) */
+/* 바깥 축소 전 월드 좌표 한 점을 지금 월드 좌표로 (옛 저장 마이그레이션) */
 function warpWorldPt(x,y){
  var s=((WORLD_CX+(x-WORLD_CX)/MAP_SCALE)-64)/64,
      dv=((WORLD_CY+(y-WORLD_CY)/MAP_SCALE)-2304)/32;
  var rc=warpRC((s+dv)/2,(s-dv)/2);
  return[mapX(64*(rc[0]+rc[1])+64),mapY(2304+32*(rc[0]-rc[1]))];
+}
+/* 직전 빌드(마을 항등·바깥 0.85배) 월드 좌표를 지금 좌표로 */
+function currentWorldPtToNew(x,y){
+ var s=((WORLD_CX+(x-WORLD_CX)/MAP_SCALE)-64)/64,
+     dv=((WORLD_CY+(y-WORLD_CY)/MAP_SCALE)-2304)/32,
+     rc=oldUnwarpRC((s+dv)/2,(s-dv)/2),w=warpRC(rc[0],rc[1]);
+ return[mapX(64*(w[0]+w[1])+64),mapY(2304+32*(w[0]-w[1]))];
 }
 function mapInvX(x){return WORLD_CX+(x-WORLD_CX)/MAP_SCALE}
 function mapInvY(y){return WORLD_CY+(y-WORLD_CY)/MAP_SCALE}
@@ -2242,7 +2294,7 @@ DECORATIONS.forEach(function(d){DECOR_CELLS[d[0]*64+d[1]]=1});
    않았던 남서쪽 다리가 레이드 다리이고, 다른 연결(패드 포함)은 없다.
    보스·주민 전투 이동은 아레나 다이아몬드 안에서 이뤄진다 */
 var RAID_ARENA={x:mapPt([2560,3040])[0],y:mapPt([2560,3040])[1],
- limit:1070*MAP_SCALE}; /* 중심 칸 (31,8), 아레나는 칸 정사각형 반변 9 */
+ limit:1070*MAP_SCALE*SHRINK2}; /* 중심 칸 (31,8), 아레나는 칸 정사각형 반변 9 */
 function inRaidArena(x,y){
  var f=cellFloat(x,y);
  return Math.abs(f[0]-31)<=9&&Math.abs(f[1]-8)<=9;
@@ -2290,7 +2342,7 @@ var REGION_ID_BY_NUM={2:'lava',3:'demon',4:'raid',5:'village',
 function cellFloat(x,y){var s=(mapInvX(x)-64)/64,dv=(mapInvY(y)-2304)/32;
  return unwarpRC((s+dv)/2,(s-dv)/2)}
 function placedHalf(p){return p.half!==undefined?p.half:
- (p.w||120)*.62/(256*MAP_SCALE)} /* 받침 실제 크기 유지(칸만 작아짐) */
+ (p.w||120)*.62/(256*MAP_SCALE*VILLAGE_SCALE)} /* 받침 실제 크기 유지(칸만 작아짐) */
 /* 방향별 footprint 반변(칸 단위). 게시판처럼 직사각형인 건물은 배치 당시
    방향의 halfR/halfC를 저장해 두고, 없으면 정사각형 half로 본다 */
 function placedHalves(p){
@@ -2588,6 +2640,15 @@ var REGIONS=[
 /* 지역 폴리곤· 중심은 옛 좌표로 적어 두고 축소 좌표로 옮긴다 */
 REGIONS.forEach(function(r){r.poly=r.poly.map(mapPt);r.c=mapPt(r.c)});
 var regionById={};REGIONS.forEach(function(r){regionById[r.id]=r});
+/* 축소 뒤 실제 지역 폴리곤으로 카메라 경계를 다시 잡는다 */
+MAP_BOUNDS={l:Infinity,r:-Infinity,t:Infinity,b:-Infinity};
+REGIONS.forEach(function(r){r.poly.forEach(function(pt){
+ MAP_BOUNDS.l=Math.min(MAP_BOUNDS.l,pt[0]);
+ MAP_BOUNDS.r=Math.max(MAP_BOUNDS.r,pt[0]);
+ MAP_BOUNDS.t=Math.min(MAP_BOUNDS.t,pt[1]);
+ MAP_BOUNDS.b=Math.max(MAP_BOUNDS.b,pt[1]);})});
+MAP_CX=(MAP_BOUNDS.l+MAP_BOUNDS.r)/2;
+MAP_CY=(MAP_BOUNDS.t+MAP_BOUNDS.b)/2;
 /* 난이도 분리 (작업자: 그늘이 직접, 설정집 '난이도 체계'·'동상 아우라 난이도색'):
    전체 난이도 쉬움~헬3는 상단 버튼에서 난이도와 내부 1~10단계를 함께
    고르고, 몬스터 종·능력치·보상을 결정한다. 동상은 그 사냥터의 몬스터
@@ -3304,11 +3365,11 @@ var BUILDING_BASE_RATIO={'arena':.86,'training-ground':.78,
  'resurrection-fountain':.77};
 function buildingFoot(id,dir){
  var w=BUILDING_W[id]||180,footW=w*(BUILDING_BASE_RATIO[id]||.62),
-     half=footW/(256*MAP_SCALE),halfR=half,halfC=half;
+     half=footW/(256*MAP_SCALE*VILLAGE_SCALE),halfR=half,halfC=half;
  if(id==='notice-board'){
-  if(dir===1||dir===3){halfR=.61/MAP_SCALE;halfC=.24/MAP_SCALE}
-  else{halfR=.24/MAP_SCALE;halfC=.61/MAP_SCALE}
-  footW=128*MAP_SCALE*(halfR+halfC);half=footW/(256*MAP_SCALE);
+  if(dir===1||dir===3){halfR=.61/(MAP_SCALE*VILLAGE_SCALE);halfC=.24/(MAP_SCALE*VILLAGE_SCALE)}
+  else{halfR=.24/(MAP_SCALE*VILLAGE_SCALE);halfC=.61/(MAP_SCALE*VILLAGE_SCALE)}
+  footW=128*MAP_SCALE*VILLAGE_SCALE*(halfR+halfC);half=footW/(256*MAP_SCALE*VILLAGE_SCALE);
  }
  return{w:w,footW:footW,footH:footW/2,rx:footW/2*.92,ry:footW/4*.92,
   half:half,halfR:halfR,halfC:halfC};
@@ -3333,7 +3394,7 @@ var DECOR_ITEMS=[['banner','배너',100],['barrel','통',52],['bench','벤치',9
 var DECOR_W={};DECOR_ITEMS.forEach(function(d){DECOR_W[d[0]]=d[2]});
 var placedDecor=[];
 function decorFoot(id){
- var w=DECOR_W[id]||96,footW=w*.62,half=footW/(256*MAP_SCALE);
+ var w=DECOR_W[id]||96,footW=w*.62,half=footW/(256*MAP_SCALE*VILLAGE_SCALE);
  return{w:w,footW:footW,footH:footW/2,rx:footW/2*.92,ry:footW/4*.92,
   half:half,halfR:half,halfC:half};
 }
@@ -5189,7 +5250,7 @@ function drawPads(now,left,right,top,bottom){
   var p=PADS[i];
   if(p.x<left-120||p.x>right+120||p.y<top-160||p.y>bottom+60)continue;
   var pk=(p.r>=VILLAGE_R_LO&&p.r<=VILLAGE_R_HI&&
-   p.c>=VILLAGE_C_LO&&p.c<=VILLAGE_C_HI)?1:OUTER_SCALE;
+   p.c>=VILLAGE_C_LO&&p.c<=VILLAGE_C_HI)?VILLAGE_SCALE:EXCLUDED_SCALE;
   if(gfxLow()){drawPadFrame(1,p.x,p.y,pulse,pk);continue}
   /* 마법진+하늘빛 빛무리를 한 장으로 구워 패드당 한 번만 그린다 */
   if(!padMergedSprite&&padImg.complete&&padImg.naturalWidth){
@@ -5685,11 +5746,11 @@ function drawGhost(){
  var corners=[[bf.halfR,bf.halfC],[bf.halfR,-bf.halfC],
   [-bf.halfR,-bf.halfC],[-bf.halfR,bf.halfC]];
  var sinkG=bf.w>=190?.05:.035;
- var cyG=p[1]+bf.w*sinkG-32*MAP_SCALE*(bf.halfR+bf.halfC);
+ var cyG=p[1]+bf.w*sinkG-32*MAP_SCALE*VILLAGE_SCALE*(bf.halfR+bf.halfC);
  gtx.beginPath();
  for(var ci=0;ci<4;ci++){
-  var wx=p[0]+64*MAP_SCALE*(corners[ci][0]+corners[ci][1]),
-      wy=cyG+32*MAP_SCALE*(corners[ci][0]-corners[ci][1]);
+  var wx=p[0]+64*MAP_SCALE*VILLAGE_SCALE*(corners[ci][0]+corners[ci][1]),
+      wy=cyG+32*MAP_SCALE*VILLAGE_SCALE*(corners[ci][0]-corners[ci][1]);
   if(ci===0)gtx.moveTo(wx,wy);else gtx.lineTo(wx,wy);
  }
  gtx.closePath();
@@ -12513,9 +12574,9 @@ function createMapObjects(){
    되게 dx,dy로 옮기고, 난간 높이와 맞는 굵은 둥근 머리 기둥 크기
    (0.5배 폭·세로 1.9배)로 세운다. 앵커(128,232)를 칸 중심+16에 맞춤 */
   var ti=VILLAGE_TYPE_INDEX[o[2]],xy=cellXY(o[0],o[1]);
-  var cx=xy[0]+o[4]*MAP_SCALE,cy=xy[1]+(16+o[5])*MAP_SCALE;
+  var cx=xy[0]+o[4]*MAP_SCALE*VILLAGE_SCALE,cy=xy[1]+(16+o[5])*MAP_SCALE*VILLAGE_SCALE;
   var sc=(o[3]==='fence'?.8:o[3]==='gate'?.9:
-   o[2]==='post'?.5:1)*MAP_SCALE; /* 울타리·게이트는 맵 디자인이라 함께 축소 */
+   o[2]==='post'?.5:1)*MAP_SCALE*VILLAGE_SCALE; /* 울타리·게이트는 맵 디자인이라 함께 축소 */
   var sy=o[2]==='post'?1.9:1,dw=256*sc,dh=256*sc*sy;
   staticObjects.push({x:cx-128*sc,y:cy-232*sc-(dh-256*sc),
    ax:(ti%6)*256,ay:((ti/6)|0)*256,footY:cy,w:dw,h:dh,dw:dw,dh:dh,kind:0});
@@ -12524,10 +12585,11 @@ function createMapObjects(){
    레이드·용암·마계 0.98배, 혹한 0.92, 숲·깊은숲 0.9로 줄여 테두리가
    한 줄로 이어져 보이게 한다. 앵커를 칸 중심+16에 맞춤 */
   var r=o[0],c=o[1],t=HUNT_TYPES[o[2]],xy=cellXY(r,c);
-  var cx=xy[0],cy=xy[1]+16*MAP_SCALE;
-  /* 사냥터·레이드 추가 축소에 맞춰 오브젝트도 한 단계 줄여
-     테두리 간격과 크기가 함께 줄어 이어지게 한다 (그늘이 직접) */
-  var sc=(o[2]<18?.98:(o[2]<24?.92:.9))*MAP_SCALE*OUTER_SCALE,dw=192*sc,dh=192*sc;
+  /* 깊은숲·마계 오브젝트는 제외라 기존 크기, 대상 지역만 두 단계 축소 */
+  var excluded=(r<17.5&&c>45.5)||(r>44.5&&c>45.5),
+      ok=excluded?EXCLUDED_SCALE:OUTER_SCALE;
+  var cx=xy[0],cy=xy[1]+16*MAP_SCALE*(excluded?1:SHRINK2);
+  var sc=(o[2]<18?.98:(o[2]<24?.92:.9))*MAP_SCALE*ok,dw=192*sc,dh=192*sc;
   staticObjects.push({x:cx-96*sc,y:cy-176*sc,ax:(o[2]%6)*192,ay:((o[2]/6)|0)*192,
    footY:cy,w:dw,h:dh,dw:dw,dh:dh,kind:1});
  });
@@ -12558,7 +12620,7 @@ function createMapObjects(){
    배치한 건물과 부활의 샘은 placed 발자국으로 그때그때 더해진다.
    [중심x, 발 기준선y, 가로반경, 세로반경] 타원 발자국 */
 var OBSTACLES=[
- [4032,2304,64*MAP_SCALE,30*MAP_SCALE]];  /* 마을 중앙 우물 광장 */
+ [4032,2304,64*MAP_SCALE*VILLAGE_SCALE,30*MAP_SCALE*VILLAGE_SCALE]];  /* 마을 중앙 우물 광장 */
 /* 캐릭터·몬스터 크기 축소 (작업자: 그늘이 직접): 레퍼런스처럼 맵 대비
    작게 보이도록 표시 높이를 기존 108px의 62%인 약 67px로 줄인다.
    건물·맵 오브젝트·동상 크기는 그대로다. 발 앵커는 셀 규격 그대로라
@@ -12877,7 +12939,7 @@ var heroes=[],gameLast=0,heroesReduced=false;
    무늬에 묻혀 안 보인다는 지적이 있었다. 원형 광장은 되살리지
    않고 십자 길 중심에 기존 샘 외형 그대로 또렷이 둔다. 혼이
    닿는 지점·부활 위치(reviveX/reviveY)는 기존 그대로 샘 앞이다 */
-var FOUNTAIN={x:4032,y:2304,reviveX:mapX(4096),reviveY:mapY(2420),flash:null}; /* 십자 길 중심 (31,31) */
+var FOUNTAIN={x:4032,y:2304,reviveX:mapPt([4096,2420])[0],reviveY:mapPt([4096,2420])[1],flash:null}; /* 십자 길 중심 (31,31) */
 /* 샘 앞 자리 끼임 방지 (작업자: 그늘이 직접): 샘 앞 기본 자리가
    사용자가 지은 건물·꾸미기에 막혀 있으면 그 안에 부활하거나
    복귀 목표가 건물 안이라 모서리에 붙어 끼었다. 후보는 샘 뒤
@@ -14731,8 +14793,8 @@ function clampToRegion(p,regionId){
 function regionRandomPoint(regionId,disperse,exclude){
  if(regionId==='raid'){ /* 아레나 다이아몬드 안 무작위 지점 */
   for(var ri2=0;ri2<40;ri2++){
-   var rx=RAID_ARENA.x+(Math.random()*2-1)*620*MAP_SCALE;
-   var ry=RAID_ARENA.y+(Math.random()*2-1)*300*MAP_SCALE;
+   var rx=RAID_ARENA.x+(Math.random()*2-1)*620*MAP_SCALE*SHRINK2;
+   var ry=RAID_ARENA.y+(Math.random()*2-1)*300*MAP_SCALE*SHRINK2;
    if(inRaidArena(rx,ry))return[rx,ry];
   }
   return[RAID_ARENA.x,RAID_ARENA.y];
@@ -16647,7 +16709,7 @@ function snapshotGame(minimal){
    soulX:Math.round(h.soulX||h.x),soulY:Math.round(h.soulY||h.y),
    soulStage:h.soulStage||'rise'};
  });
- return{schema:2,saveVersion:SAVE_VERSION,mapScale:MAP_SCALE,outerScale:OUTER_SCALE,savedAt:Date.now(),
+ return{schema:2,saveVersion:SAVE_VERSION,mapScale:MAP_SCALE,outerScale:OUTER_SCALE,mapWarpV2:2,savedAt:Date.now(),
   currency:{gold:Math.floor(currency.gold),
    crystal:Math.floor(currency.crystal),diamond:Math.floor(currency.diamond)},
   residents:residents,
@@ -16732,10 +16794,12 @@ function applySaveData(data){
  /* 사냥터·레이드 추가 축소 마이그레이션 (작업자: 그늘이 직접):
     outerScale 없는 옛 저장의 좌표를 마을 밖만 한 단계 줄인
     자리로 옮긴다. 마을 안 건물·주민은 항등이라 그대로다 */
- var needWarp=!(isFinite(data.outerScale)&&+data.outerScale===OUTER_SCALE);
+ var needWarp=data.mapWarpV2!==2;
+ var fromCurrent=isFinite(data.outerScale)&&+data.outerScale===EXCLUDED_SCALE;
  function migPt(x,y){
   var wx=migX(x),wy=migY(y);
-  return needWarp?warpWorldPt(wx,wy):[wx,wy];
+  if(!needWarp)return[wx,wy];
+  return fromCurrent?currentWorldPtToNew(wx,wy):warpWorldPt(wx,wy);
  }
  if(data.currency&&typeof data.currency==='object'){
   ['gold','crystal','diamond'].forEach(function(k){
@@ -18627,7 +18691,7 @@ function runAutotest(){
   var raidRoute=heroRoute({x:v[0],y:v[1]},raidEntry[0],raidEntry[1],'raid');
   out.push('map scale '+MAP_SCALE+' villageW '+
    Math.round(regionById.village.poly[2][0]-regionById.village.poly[0][0])+
-   '/2938 raidLimit '+Math.round(RAID_ARENA.limit)+'/910'+
+   '/2122 raidLimit '+Math.round(RAID_ARENA.limit)+'/657'+
    ' statueXY '+STATUES.map(function(st){
     var xy=cellXY(st.r,st.c);
     return Math.abs(st.x-xy[0])<1&&Math.abs(st.y-xy[1])<1?'ok':'FAIL'}).join(','));
