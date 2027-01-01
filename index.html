@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <!-- 배포할 때 version.txt와 이 game-build 값을 같은 새 값으로 함께 바꾼다 -->
-<meta name="game-build" content="20270102-1345-opening-layout-photo">
+<meta name="game-build" content="20270102-1350-opening-layout-cells">
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2b2014">
@@ -6312,12 +6312,13 @@ function renderWorld(now){
   }else break;
  }
  if(document.body.classList.contains('accountOpen')){
-  [['village-hall',3550,1900],['material-shop',3900,1850],['inn',4300,1850],
-   ['restaurant',3200,2150],['forge',3650,2200],['hospital',4450,2200],
-   ['arena',4850,2304],['tavern',3500,2550],['training-ground',3650,2750],
-   ['weapon-shop',4300,2600],['armor-shop',4600,2450],['notice-board',4032,2050],
-   ['resurrection-fountain',4032,2304]].forEach(function(b){
-   drawBuildingSprite('assets/buildings/'+b[0]+'-se.webp',BUILDING_W[b[0]],b[1],b[2])});
+  [['village-hall',24,24],['material-shop',24,29],['inn',24,35],
+   ['restaurant',29,22],['forge',29,27],['hospital',29,36],
+   ['arena',31,40],['tavern',36,24],['training-ground',38,28],
+   ['weapon-shop',36,35],['armor-shop',33,38],['notice-board',27,31],
+   ['resurrection-fountain',31,31]].forEach(function(b){
+   var xy=cellXY(b[1],b[2]);
+   drawBuildingSprite('assets/buildings/'+b[0]+'-se.webp',BUILDING_W[b[0]],xy[0],xy[1])});
  }
  lastVisibleObjects=drawn;
  if(!DRAGGING){drawDropFx();drawBursts();drawFloatNums()} /* 드래그 중엔 보이는 화면 우선 */
