@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <!-- 배포할 때 version.txt와 이 game-build 값을 같은 새 값으로 함께 바꾼다 -->
-<meta name="game-build" content="20270102-1657-summon-direct">
+<meta name="game-build" content="20270102-1658-ticket-warehouse">
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2b2014">
@@ -11647,12 +11647,6 @@ function renderVisits(){
   '<span class="count">대기 '+visitQueue.length+'/'+VISIT_LIMIT+'</span>'+
   '<button class="closeBtn" id="sheetClose" aria-label="닫기">✕</button></div>'+
   '<p id="visitTime">'+visitText()+'</p>'+
-  SUMMON_TICKETS.map(function(t){
-   var count=summonTickets[t.key];
-   if(!count)return '';
-   return '<button class="hallBtn main useSummon" data-ticket="'+t.key+'"'+
-    (visitQueue.length>=VISIT_LIMIT?' disabled':'')+'>'+t.name+' 사용 · 보유 '+count+'장</button>';
-  }).join('')+
   (full?'<p>'+residentCapText()+'</p>':'')+
   (visitQueue.length>=VISIT_LIMIT?'<p>대기 목록이 가득 찼어요 · 대기 주민을 받거나 돌려보내 비운 뒤 소환을 다시 시도하세요</p>':'')+
   (visitQueue.length?'':'<p>대기 중인 생존자가 없습니다.</p>')+
@@ -11663,10 +11657,6 @@ function renderVisits(){
   }).join(''),'tall','visits');
  stopSyncTimer();
  sheet.scrollTop=scroll;
- SUMMON_TICKETS.forEach(function(t){
-  var btn=sheet.querySelector('[data-ticket="'+t.key+'"]');
-  if(btn)btn.onclick=function(){useSummon(t)};
- });
  sheet.querySelectorAll('.visitCard').forEach(function(card,i){
   var v=visitQueue[i];
   card.querySelector('.welcome').onclick=function(){decideVisit(v,true)};
@@ -12668,9 +12658,15 @@ function storageItems(){
    owners:owners+' 보유 · 재료상점에서 골드로 구매 가능',
    price:materialSellPrice(e.id)});
  });
+ SUMMON_TICKETS.forEach(function(t){
+  var n=summonTickets[t.key]||0;if(n<=0)return;
+  items.push({key:'ticket:'+t.key,kind:'ticket',id:t.key,name:t.name,count:n,
+   desc:'사용하면 새 주민이 대기 목록에 와요 · 대기 10명이면 사용할 수 없어요',
+   owners:'마을 창고'})});
  return items;
 }
 function storageItemIcon(i){
+ if(i.kind==='ticket')return '<span style="font-size:34px;line-height:52px">🎟</span>';
  if(i.kind==='pet')return '<img src="assets/pets/'+i.id+'-icon.webp" alt="" style="width:52px;height:52px;object-fit:contain">';
  return i.kind==='mat'?matIconHtml(i.id):goodsIconHtml(i.id,i.tier||0);
 }
@@ -12698,6 +12694,7 @@ function renderStorage(){
  function cat(i){
   if(i.kind==='mat')return 'mat';
   if(i.kind==='pet')return 'pet';
+  if(i.kind==='ticket')return 'consum';
   if(['weapon-shop','armor-shop','accessory-shop'].indexOf(i.id)>=0)return 'gear';
   if(['potion-shop','hospital','restaurant','tavern','resurrection-fountain'].indexOf(i.id)>=0)return 'consum';
   return 'etc'}
@@ -12742,7 +12739,8 @@ function renderStorage(){
    (sel.price?' · 재료상점 구매 단가 골드 '+fmt(sel.price):'')+
    '<br>보유 · '+esc(sel.owners)+'</div></div>'+
    '</div>'+
-   (sel.kind==='pet'?'<button type="button" class="actBtn" id="petEquipOpen" style="width:100%;min-height:46px;margin-top:10px">장착</button>':'')
+   (sel.kind==='pet'?'<button type="button" class="actBtn" id="petEquipOpen" style="width:100%;min-height:46px;margin-top:10px">장착</button>':'')+
+   (sel.kind==='ticket'?'<button type="button" class="actBtn" id="ticketUse" style="width:100%;min-height:46px;margin-top:10px">사용하기</button>':'')
    :'')+
   (pages>1?'<div class="facPager">'+
    '<button data-storage-page="-1"'+(storagePage<=0?' disabled':'')+
@@ -12757,6 +12755,9 @@ function renderStorage(){
  sheet.querySelectorAll('[data-storage-item]').forEach(function(b){
   b.onclick=function(){storageSel=b.dataset.storageItem;renderStorage()}});
  var pe=$('#petEquipOpen');if(pe)pe.onclick=function(){openPetEquip(sel.id)};
+ var tu=$('#ticketUse');if(tu)tu.onclick=function(){
+  var t=SUMMON_TICKETS.filter(function(x){return x.key===sel.id})[0];
+  if(t)useSummon(t)};
  sheet.querySelectorAll('[data-storage-page]').forEach(function(b){
   b.onclick=function(){
    storagePage+=+b.dataset.storagePage;storageSel=null;renderStorage()}});
