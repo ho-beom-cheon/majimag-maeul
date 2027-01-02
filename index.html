@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <!-- 배포할 때 version.txt와 이 game-build 값을 같은 새 값으로 함께 바꾼다 -->
-<meta name="game-build" content="20270102-2136-update-toast">
+<meta name="game-build" content="20270102-2137-visit-badge-back">
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2b2014">
@@ -2209,6 +2209,9 @@ select.hallBtn option{background:#2e2a26;color:#f3e9d2}
 .facUpgradeNote{display:none}
 
 #toast{white-space:pre-line;text-align:center}
+
+#zoomCtl #visitBtn{clip-path:none;overflow:visible}
+#visitBadge{right:-4px;top:-4px;z-index:2}
 </style>
 </head>
 <body>
@@ -21008,6 +21011,19 @@ function apply(){Array.prototype.forEach.call(c.querySelectorAll('button:not(.fo
 h.onclick=function(){folded=!folded;localStorage.setItem('majimag-zoomctl-fold',folded?'1':'0');apply()};
 apply();
 })();
+</script>
+<script>
+(function(){history.pushState({game:1},'');
+window.addEventListener('popstate',function(){
+ var o=document.createElement('div');
+ o.style.cssText='position:fixed;inset:0;z-index:220;background:rgba(20,18,16,.85);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;color:#f3ead8;text-align:center;padding:24px';
+ o.innerHTML='<div style="font-size:20px;font-weight:900">게임을 종료하시겠습니까?</div>'+
+ '<div style="display:flex;gap:10px"><button id="exitNo" style="min-height:50px;padding:0 26px;border-radius:12px;border:2px solid #8a6f45;background:#3a2e20;color:#ffe9b8;font-size:15px;font-weight:900">계속하기</button>'+
+ '<button id="exitYes" style="min-height:50px;padding:0 26px;border-radius:12px;border:2px solid #8a6f45;background:#a83929;color:#fff;font-size:15px;font-weight:900">종료</button></div>';
+ document.body.appendChild(o);
+ document.getElementById('exitNo').onclick=function(){o.remove();history.pushState({game:1},'')};
+ document.getElementById('exitYes').onclick=function(){history.back()};
+});})();
 </script>
 </body>
 </html>
