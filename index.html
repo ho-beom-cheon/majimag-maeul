@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <!-- 배포할 때 version.txt와 이 game-build 값을 같은 새 값으로 함께 바꾼다 -->
-<meta name="game-build" content="20270102-1723-price-right">
+<meta name="game-build" content="20270102-1724-price-align">
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2b2014">
@@ -10442,7 +10442,7 @@ function gearBodyHtml(id,mode,topExtra){
      esc(pair[1])+'</b></div>';
    }).join('')+
    '</div>'+
-   '<div style="margin-left:auto;text-align:right">'+
+   '<div style="margin-left:auto;text-align:right;align-self:center;font-size:14px;line-height:1.7">'+
    '<div class="craftStat"><span>🪙 구매가</span> <b style="color:#f2c14e">'+fmt(it.price)+'</b></div>'+
    '<div class="craftStat"><span>보유</span> <b>'+fmt(stock)+'개</b></div></div>'+
    '</div>';
