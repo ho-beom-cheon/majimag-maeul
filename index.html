@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <!-- 배포할 때 version.txt와 이 game-build 값을 같은 새 값으로 함께 바꾼다 -->
-<meta name="game-build" content="20270102-1659-visits-window">
+<meta name="game-build" content="20270102-1700-no-region-card">
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2b2014">
@@ -6753,7 +6753,7 @@ function handleTap(cx,cy){
  var reg=regionAt(p);
  if(!reg)return;
  if(!reg.open){toast('접근할 수 없습니다');return}
- if(reg.type==='village'){regionCard.classList.remove('open');return}
+ if(reg.type==='village'||reg.type==='hunting'){regionCard.classList.remove('open');return}
  openRegion(reg);
 }
 
