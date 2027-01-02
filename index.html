@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <!-- 배포할 때 version.txt와 이 game-build 값을 같은 새 값으로 함께 바꾼다 -->
-<meta name="game-build" content="20270102-2115-top-ui-parchment">
+<meta name="game-build" content="20270102-2116-right-buttons">
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2b2014">
@@ -2167,6 +2167,11 @@ select.hallBtn option{background:#2e2a26;color:#f3e9d2}
 #gear{color:#5a4020}
 #zoomCtl button{color:#4a3517}
 #zoomCtl button.on{background:radial-gradient(ellipse at 30% 20%,#ffe9a8,#e8c96a 60%,#c9972f);border-color:#8a6a42;color:#3a2703}
+
+/* 우측 버튼 축소·드래그 (2027-01-02) */
+#zoomCtl button{width:52px;height:40px;font-size:14px}
+#zoomCtl{touch-action:none;cursor:grab}
+#zoomCtl .dragHandle{height:16px;display:grid;place-items:center;color:#8a6a42;font-size:11px;letter-spacing:2px;user-select:none}
 </style>
 </head>
 <body>
@@ -2213,8 +2218,7 @@ setTimeout(function(){done=true},12000);})();
 </div>
 
 <div id="zoomCtl">
-  <button id="speedBtn" aria-label="게임 속도 전환" aria-pressed="false">1배속</button>
-  <button id="zoomVillage">마을</button>
+  <button id="speedBtn" aria-label="게임 속도 전환" aria-pressed="false">×1</button>
   <button id="visitBtn">새 주민<span id="visitBadge">0</span></button>
 </div>
 
@@ -6598,7 +6602,7 @@ function zoomAt(cx,cy,f){
  var after=toWorld(cx,cy);
  cam.x+=before[0]-after[0];cam.y+=before[1]-after[1];markCamMoving();applyCam();
 }
-document.getElementById('zoomVillage').onclick=function(){flyTo(4032,2304,villageScale())};
+
 
 /* ---------- 동상(몬스터 수 3단계)과 전체 난이도(쉬움~헬3) 분리 ----------
    동상 클릭: 쉬움→보통→어려움→쉬움 순환, 그 지역 몬스터 수만 바뀐다.
@@ -14738,7 +14742,7 @@ function stepGame(now){
 function applySpeedUI(){
  var btn=document.getElementById('speedBtn');if(!btn)return;
  var fast=GAME_SPEED!==SPEED_NORMAL;
- btn.textContent=GAME_SPEED===SPEED_TRIPLE?'3배속':fast?'2배속':'1배속';
+ btn.textContent=GAME_SPEED===SPEED_TRIPLE?'×3':fast?'×2':'×1';
  btn.classList.toggle('on',fast);
  btn.setAttribute('aria-pressed',fast?'true':'false');
 }
@@ -20956,6 +20960,19 @@ document.addEventListener('mousedown',function(e){
  setTimeout(function(){document.addEventListener('mousedown',function h(ev){
   if(!m.contains(ev.target)){m.remove();document.removeEventListener('mousedown',h)}})},0);
 },true);
+</script>
+<script>
+(function(){var c=document.getElementById('zoomCtl');if(!c)return;
+var h=document.createElement('div');h.className='dragHandle';h.textContent='⠿';c.insertBefore(h,c.firstChild);
+var saved=+localStorage.getItem('majimag-zoomctl-top')||0;
+if(saved)c.style.top=saved+'px';
+var sy=0,st=0,dragging=false;
+h.addEventListener('pointerdown',function(e){dragging=true;sy=e.clientY;st=c.getBoundingClientRect().top;h.setPointerCapture(e.pointerId);e.preventDefault()});
+h.addEventListener('pointermove',function(e){if(!dragging)return;
+ var nt=Math.max(8,Math.min(innerHeight-160,st+(e.clientY-sy)));c.style.top=nt+'px'});
+h.addEventListener('pointerup',function(){dragging=false;
+ localStorage.setItem('majimag-zoomctl-top',String(Math.round(c.getBoundingClientRect().top)))});
+})();
 </script>
 </body>
 </html>
