@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <!-- 배포할 때 version.txt와 이 game-build 값을 같은 새 값으로 함께 바꾼다 -->
-<meta name="game-build" content="20270102-2122-visit-icon">
+<meta name="game-build" content="20270102-2125-fold-bottom-ui">
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2b2014">
@@ -2186,6 +2186,14 @@ select.hallBtn option{background:#2e2a26;color:#f3e9d2}
 #zoomCtl .dragHandle{color:#d8b878}
 
 #zoomCtl #visitBtn{display:grid;place-items:center}
+
+/* 우측 접기 화살표 + UI 하단 도트 픽셀 (2027-01-02) */
+#zoomCtl .foldBtn{width:52px;height:26px;font-size:13px}
+#menu{background:linear-gradient(180deg,#4a3a28,#2e2114);border-top:3px solid #140f08;box-shadow:inset 0 2px 0 #8a6f45,0 -6px 18px rgba(0,0,0,.5)}
+#menu button{background:transparent;color:#ffe9b8;text-shadow:2px 2px 0 rgba(0,0,0,.75);font-weight:900;border-right:2px solid rgba(20,15,8,.6)}
+#menu button:last-child{border-right:0}
+#menu button svg{filter:drop-shadow(2px 2px 0 rgba(0,0,0,.6))}
+#menu button.on,#menu button:active{background:linear-gradient(180deg,#8a6a24,#5d4517);color:#fff8e6}
 </style>
 </head>
 <body>
@@ -2233,7 +2241,7 @@ setTimeout(function(){done=true},12000);})();
 
 <div id="zoomCtl">
   <button id="speedBtn" aria-label="게임 속도 전환" aria-pressed="false">×1</button>
-  <button id="visitBtn" aria-label="새 주민"><svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><circle cx="10" cy="8" r="4"/><path d="M2 21c.7-4.4 4-6.6 8-6.6s7.3 2.2 8 6.6z"/><path d="M18.5 4v6M15.5 7h6" stroke="currentColor" stroke-width="2.4" fill="none"/></svg><span id="visitBadge">0</span></button>
+  <button id="visitBtn" aria-label="새 주민"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><circle cx="10" cy="8" r="4"/><path d="M2 21c.7-4.4 4-6.6 8-6.6s7.3 2.2 8 6.6z"/><path d="M17.5 5v5M15 7.5h5" stroke="currentColor" stroke-width="2.4" fill="none"/></svg><span id="visitBadge">0</span></button>
 </div>
 
 <div id="regionCard" role="dialog" aria-label="지역 정보"></div>
@@ -20977,15 +20985,13 @@ document.addEventListener('mousedown',function(e){
 </script>
 <script>
 (function(){var c=document.getElementById('zoomCtl');if(!c)return;
-var h=document.createElement('div');h.className='dragHandle';h.textContent='⠿';c.insertBefore(h,c.firstChild);
-var saved=+localStorage.getItem('majimag-zoomctl-top')||0;
-if(saved)c.style.top=saved+'px';
-var sy=0,st=0,dragging=false;
-h.addEventListener('pointerdown',function(e){dragging=true;sy=e.clientY;st=c.getBoundingClientRect().top;h.setPointerCapture(e.pointerId);e.preventDefault()});
-h.addEventListener('pointermove',function(e){if(!dragging)return;
- var nt=Math.max(8,Math.min(innerHeight-160,st+(e.clientY-sy)));c.style.top=nt+'px'});
-h.addEventListener('pointerup',function(){dragging=false;
- localStorage.setItem('majimag-zoomctl-top',String(Math.round(c.getBoundingClientRect().top)))});
+var h=document.createElement('button');h.className='foldBtn';h.textContent='▲';h.setAttribute('aria-label','버튼 접기');
+c.insertBefore(h,c.firstChild);
+var folded=localStorage.getItem('majimag-zoomctl-fold')==='1';
+function apply(){Array.prototype.forEach.call(c.querySelectorAll('button:not(.foldBtn)'),function(b){b.style.display=folded?'none':''});
+ h.textContent=folded?'▼':'▲';h.setAttribute('aria-label',folded?'버튼 펴기':'버튼 접기')}
+h.onclick=function(){folded=!folded;localStorage.setItem('majimag-zoomctl-fold',folded?'1':'0');apply()};
+apply();
 })();
 </script>
 </body>
