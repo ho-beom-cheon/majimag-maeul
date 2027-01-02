@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <!-- 배포할 때 version.txt와 이 game-build 값을 같은 새 값으로 함께 바꾼다 -->
-<meta name="game-build" content="20270102-1700-no-region-card">
+<meta name="game-build" content="20270102-1701-training-trim">
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2b2014">
@@ -10179,7 +10179,7 @@ var FAC_META={
  'armor-shop':['방어구상점','대장간에서 제작한 방어구가 진열된다. 주민을 클릭해 보내면 대기 말풍선이 뜬다.'],
  'accessory-shop':['장신구상점','대장간에서 제작한 장신구가 진열된다. 주민을 클릭해 보내면 대기 말풍선이 뜬다.'],
  'tavern':['주점','술을 비치하면 주민이 사 마시고 용기가 올라 전체 능력치가 조금 오른다.'],
- 'training-ground':['훈련장','난이도 조건을 못 맞춘 주민을 버튼으로 보내면 골드만 내고 훈련해 바로 Lv.100이 된다. 알아서 가지 않고, 인원 제한은 없다.'],
+ 'training-ground':['훈련장','조건 미달 주민을 보내면 Lv.100이 돼요'],
  'potion-shop':['포션상점','창고 재료로 난이도별 회복약을 제작해 창고에 쌓는다.'],
  'resurrection-fountain':['부활의 샘','창고 재료로 난이도별 부활석을 제작해 쌓으면 주민이 사서 지니고 다닌다.'],
  'class-change':['전직소','전직서를 비치하면 주민이 사서 전직한다.'],
@@ -10738,12 +10738,7 @@ function trainingBodyHtml(){
  var idx=diffEntryIdx();
  var blocked=RESIDENTS.filter(function(r){return residentDiffBlocked(r)});
  var html='<div class="facNote">'+esc(trainReqText())+
-  ' · 조건을 못 맞춘 주민은 '+esc(globalDiff)+
-  ' 사냥터에 들어가지 못해요. 훈련은 알아서 가지 않고, '+
-  '<b>보내기 버튼을 눌러야</b> 훈련장으로 가요.'+
-  '<br>훈련은 재고·재료 없이 <b>골드만</b> 내면 되고, '+
-  '<b>인원 제한은 없어요</b>. 훈련이 끝나면 바로 <b>Lv.100</b>이 돼 '+
-  '환생할 수 있어요.</div>';
+  ' · 골드만 내면 Lv.100 · 인원 제한 없음</div>';
  if(idx>0)html+='<div class="facRow"><div class="grow">'+
   '<div class="t1">'+esc(globalDiff)+' 훈련</div>'+
   '<div class="t2">훈련 시간 '+TRAIN_MIN[idx]+'분 · 골드 '+
@@ -10771,10 +10766,7 @@ function trainingBodyHtml(){
      '">훈련 보내기</button>':'')+'</div>';
   }).join(''):'<p>없어요 · 전 주민이 사냥터에 들어갈 수 있어요.</p>')+
   '</div>';
- html+='<div class="facNote">난이도별 훈련 시간·골드 · '+
-  DIFFS.slice(1).map(function(d,i){
-   return d+' '+TRAIN_MIN[i+1]+'분/'+fmt(TRAIN_GOLD[i+1])}).join(' · ')+
-  '</div>';
+
  return html;
 }
 function facilityBodyHtml(id){
