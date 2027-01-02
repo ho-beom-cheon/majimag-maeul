@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <!-- 배포할 때 version.txt와 이 game-build 값을 같은 새 값으로 함께 바꾼다 -->
-<meta name="game-build" content="20270102-1708-price-chip">
+<meta name="game-build" content="20270102-1709-trim2">
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2b2014">
@@ -10274,10 +10274,7 @@ function levelCompactHtml(id,note){
  var lock=buildingUpgradeLockText(id);
  return '<div class="facSec"><div class="facRow"><div class="grow">'+
   '<div class="t1">건물 레벨 Lv.'+lv+'/'+maxLv+lvPipsHtml(lv,maxLv)+'</div>'+
-  '<div class="t2">'+note+
-  (lack?' · <span class="hallReason">골드 '+fmt(cost-currency.gold)+
-   ' 부족</span>':'')+
-  (lock?' · <span class="hallReason">'+lock+'</span>':'')+'</div></div>'+
+  '</div>'+
   '<button class="hallBtn" data-building-upgrade="'+id+'"'+
   (lv>=maxLv||lock?' disabled':'')+'>'+
   (lv>=maxLv?'최고 레벨':lock?'업그레이드 잠김<small>난이도 조건 미달</small>'
@@ -10485,12 +10482,6 @@ function gearBodyHtml(id,mode,topExtra){
   html+='<div class="pityLine">전설 0.2% · 천장 '+
    funState().gearPity+'/300</div>';
  }else{
-  html+='<div class="facNote">건물 Lv.'+buildingLevel(gateId)+
-   '/5 · '+buildingDiffCapText(gateId)+' 난이도 제작 가능 · '+
-   '업그레이드하면 다음 난이도가 열려요 · '+
-   '난이도 '+(id==='resurrection-fountain'?'부활석':id==='hospital'?'붕대':id==='restaurant'?'음식':id==='tavern'?'술':'포션')+'은 '+
-   '업그레이드한 건물 레벨까지만 제작해요'+
-   ' · 재료는 재료상점에서 주민 재료를 골드로 사서 창고로 옮겨요</div>';
  }
  return html;
 }
