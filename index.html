@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <!-- 배포할 때 version.txt와 이 game-build 값을 같은 새 값으로 함께 바꾼다 -->
-<meta name="game-build" content="20270102-2103-boot-loading">
+<meta name="game-build" content="20270102-2105-boot-images">
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2b2014">
@@ -2145,12 +2145,12 @@ select.hallBtn option{background:#2e2a26;color:#f3e9d2}
 </head>
 <body>
 <div id="bootLoad" style="position:fixed;inset:0;z-index:200;background:linear-gradient(180deg,#1c2b33,#14100d);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;color:#f3ead8;font-family:inherit;transition:opacity .5s">
- <img src="icon-512.png" alt="" style="width:120px;height:120px;border-radius:24px;image-rendering:pixelated">
- <div style="font-size:30px;font-weight:900;letter-spacing:.14em;text-shadow:0 4px 18px rgba(0,0,0,.7)">LASTHAVEN</div>
- <div style="display:flex;gap:10px;align-items:flex-end">
-  <img src="assets/buildings/arena-ne.webp" alt="" style="height:64px;image-rendering:pixelated">
-  <img src="assets/objects/teleport-pad.webp" alt="" style="height:44px;image-rendering:pixelated">
-  <img src="assets/buildings/accessory-shop-ne.webp" alt="" style="height:64px;image-rendering:pixelated">
+ <div style="font-size:34px;font-weight:900;letter-spacing:.14em;text-shadow:0 4px 18px rgba(0,0,0,.7)">LASTHAVEN</div>
+ <div style="color:#d8c9a8;font-size:13px;margin-top:-8px">마지막 안식처</div>
+ <div style="position:relative;width:min(340px,86vw);height:150px">
+  <img src="assets/buildings/inn-ne.webp" alt="" style="position:absolute;left:0;bottom:8px;height:92px;image-rendering:pixelated">
+  <img src="assets/buildings/hospital-ne.webp" alt="" style="position:absolute;right:0;bottom:8px;height:92px;image-rendering:pixelated">
+  <img src="assets/buildings/resurrection-fountain-ne.webp" alt="" style="position:absolute;left:50%;bottom:0;transform:translateX(-50%);height:118px;image-rendering:pixelated">
  </div>
  <div style="width:min(320px,80vw)">
   <div style="height:14px;border:1px solid #575046;border-radius:8px;background:#2e2a26;overflow:hidden"><div id="bootBar" style="height:100%;width:0%;background:linear-gradient(90deg,#c9972f,#f2c14e);border-radius:8px;transition:width .2s"></div></div>
