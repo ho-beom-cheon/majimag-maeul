@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <!-- 배포할 때 version.txt와 이 game-build 값을 같은 새 값으로 함께 바꾼다 -->
-<meta name="game-build" content="20270102-1705-select-small">
+<meta name="game-build" content="20270102-1706-no-fac-desc">
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2b2014">
@@ -11034,7 +11034,7 @@ function renderFacility(id){
  showSheet(
   '<div class="facTitle">'+title+
   '<button class="closeBtn" id="sheetClose" aria-label="닫기">✕</button></div>'+
-  (compact?'':'<div class="facDesc">'+meta[1]+
+  (compact?'':'<div class="facDesc" style="display:none">'+meta[1]+
    (gear?'':' · 보유 골드 '+fmt(currency.gold))+'</div>'+
    (gear?'':facTabsHtml(id)))+
   '<div class="facScroll">'+facilityBodyHtml(id)+'</div>'+bottom,
