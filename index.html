@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <!-- 배포할 때 version.txt와 이 game-build 값을 같은 새 값으로 함께 바꾼다 -->
-<meta name="game-build" content="20270102-2128-sheet-gap">
+<meta name="game-build" content="20270102-2129-bottom-small">
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2b2014">
@@ -2198,6 +2198,11 @@ select.hallBtn option{background:#2e2a26;color:#f3e9d2}
 /* 창 하단 간격 (2027-01-02) */
 #sheet{bottom:calc(84px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));padding-bottom:26px}
 @media(min-width:900px){#sheet{bottom:calc(96px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}}
+
+/* UI 하단 축소 (2027-01-02) */
+#menu button{min-height:52px;padding:5px 2px 4px;gap:1px;font-size:12.5px}
+#menu button svg{width:26px;height:26px}
+#sheet{bottom:calc(68px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
 </style>
 </head>
 <body>
