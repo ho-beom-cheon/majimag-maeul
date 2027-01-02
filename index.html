@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <!-- 배포할 때 version.txt와 이 game-build 값을 같은 새 값으로 함께 바꾼다 -->
-<meta name="game-build" content="20270102-1405-guest-connect">
+<meta name="game-build" content="20270102-1605-cloud-cost">
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2b2014">
@@ -20775,15 +20775,24 @@ init();
      unpackSave(doc);
      localStorage.setItem('majimag-cloud-base',String(doc.data().updatedAt));sessionStorage.setItem('majimag-cloud-reload','1');location.reload();return;
     }
-    setInterval(function(){
+    var lastParts='';
+    function cloudSync(force){
+     if(!force&&document.hidden)return;
+     var parts=packSave(),joined=parts.join('');
+     if(joined===lastParts)return;
      ref.get().then(function(cur){
       var b=+localStorage.getItem('majimag-cloud-base')||0;
       if(cur.exists&&cur.data().updatedAt>b)return;
       var now=Date.now();
-      return ref.set({parts:packSave(),updatedAt:now}).then(function(){
+      return ref.set({parts:parts,updatedAt:now}).then(function(){
+       lastParts=joined;
        localStorage.setItem('majimag-cloud-base',String(now))});
      }).catch(function(){});
-    },30000);
+    }
+    setInterval(function(){cloudSync(false)},300000);
+    document.addEventListener('visibilitychange',function(){
+     if(document.hidden)cloudSync(true)});
+    window.addEventListener('pagehide',function(){cloudSync(true)});
    }).catch(function(){});
   });
   return;
