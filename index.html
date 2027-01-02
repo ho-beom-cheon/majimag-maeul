@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <!-- 배포할 때 version.txt와 이 game-build 값을 같은 새 값으로 함께 바꾼다 -->
-<meta name="game-build" content="20270102-2105-boot-images">
+<meta name="game-build" content="20270102-2107-session-kick">
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2b2014">
@@ -20816,7 +20816,8 @@ init();
   firebase.auth().onAuthStateChanged(function(user){
    if(!user)return;
    var ref=firebase.firestore().collection('saves').doc(user.uid);
-   ref.update({pingAt:Date.now()}).catch(function(){});
+   var mySession=Math.random().toString(36).slice(2)+Date.now();window.__mySession=mySession;
+   ref.update({pingAt:Date.now(),session:mySession}).catch(function(){});
    setTimeout(function(){
    ref.get().then(function(doc){
     var base=+localStorage.getItem('majimag-cloud-base')||0;
@@ -20833,20 +20834,25 @@ init();
       var b=+localStorage.getItem('majimag-cloud-base')||0;
       if(cur.exists&&cur.data().updatedAt>b)return;
       var now=Date.now();
-      return ref.set({parts:parts,updatedAt:now}).then(function(){
+      return ref.set({parts:parts,updatedAt:now,session:window.__mySession},{merge:true}).then(function(){
        lastParts=joined;
        localStorage.setItem('majimag-cloud-base',String(now))});
      }).catch(function(){});
     }
     setInterval(function(){cloudSync(false)},300000);
-    var lastPing=0;
+    var kicked=false;
     ref.onSnapshot(function(snap){
-     if(!snap.exists)return;
-     if(snap.data().pingAt&&snap.data().pingAt!==lastPing){
-      lastPing=snap.data().pingAt;cloudSync(true)}
-     var b=+localStorage.getItem('majimag-cloud-base')||0;
-     if(snap.data().updatedAt>b&&window.toast)
-      toast('다른 기기에서 플레이 중이에요 · 이 기기는 저장하지 않아요');
+     if(!snap.exists||kicked)return;
+     var sess=snap.data().session;
+     if(sess&&sess!==window.__mySession){
+      kicked=true;cloudSync(true);
+      setTimeout(function(){
+       var o=document.createElement('div');
+       o.style.cssText='position:fixed;inset:0;z-index:210;background:rgba(20,18,16,.88);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:#f3ead8;text-align:center;padding:24px';
+       o.innerHTML='<div style="font-size:20px;font-weight:900">다른 기기에서 접속했어요</div><div style="font-size:14px;color:#d8c9a8;line-height:1.6">마을은 저장했어요.<br>이 기기에서는 종료됩니다.</div><button style="min-height:48px;padding:0 28px;border-radius:12px;border:1px solid #575046;background:#c9972f;color:#241a05;font-size:15px;font-weight:900" onclick="location.reload()">다시 접속하기</button>';
+       document.body.appendChild(o);
+      },1200);
+     }
     },function(){});
     document.addEventListener('visibilitychange',function(){
      if(document.hidden)cloudSync(true)});
