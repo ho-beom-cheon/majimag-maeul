@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <!-- 배포할 때 version.txt와 이 game-build 값을 같은 새 값으로 함께 바꾼다 -->
-<meta name="game-build" content="20270102-2112-top-ui-game">
+<meta name="game-build" content="20270102-2113-top-ui-pixel">
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2b2014">
@@ -2153,6 +2153,12 @@ select.hallBtn option{background:#2e2a26;color:#f3e9d2}
 #zoomCtl button{width:60px;height:46px;border-radius:14px;border:2px solid #6b5a3e;background:linear-gradient(180deg,rgba(62,52,40,.96),rgba(38,32,26,.96));color:#fff3d6;font-weight:900;font-size:14px;box-shadow:0 4px 12px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,236,196,.22)}
 #zoomCtl button.on{background:linear-gradient(180deg,#8a6a2f,#6b4f1e);border-color:#f2c14e;color:#fff8e6}
 #zoomCtl button:active,#gear:active,#globalDiffBtn:active{transform:translateY(2px);box-shadow:0 2px 6px rgba(0,0,0,.5)}
+
+/* UI 상단 도트 픽셀 테두리 (2027-01-02) */
+#curBar,#globalDiffBtn,#gear,#zoomCtl button{border-radius:0;border:3px solid #1a140d;outline:2px solid #8a6f45;outline-offset:-5px;background:linear-gradient(180deg,rgba(74,60,44,.97),rgba(46,38,28,.97));box-shadow:0 4px 0 rgba(0,0,0,.55)}
+#gear{border-radius:0}
+#zoomCtl button.on{background:linear-gradient(180deg,#a07c33,#7a5c22);outline-color:#f2c14e}
+#zoomCtl button:active,#gear:active,#globalDiffBtn:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.55)}
 </style>
 </head>
 <body>
