@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <!-- 배포할 때 version.txt와 이 game-build 값을 같은 새 값으로 함께 바꾼다 -->
-<meta name="game-build" content="20270102-1702-other-device-notice">
+<meta name="game-build" content="20270102-1703-ping-save">
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2b2014">
@@ -20782,6 +20782,8 @@ init();
   firebase.auth().onAuthStateChanged(function(user){
    if(!user)return;
    var ref=firebase.firestore().collection('saves').doc(user.uid);
+   ref.update({pingAt:Date.now()}).catch(function(){});
+   setTimeout(function(){
    ref.get().then(function(doc){
     var base=+localStorage.getItem('majimag-cloud-base')||0;
     if(doc.exists&&doc.data().updatedAt>base&&(doc.data().data||doc.data().parts)){
@@ -20803,8 +20805,11 @@ init();
      }).catch(function(){});
     }
     setInterval(function(){cloudSync(false)},300000);
+    var lastPing=0;
     ref.onSnapshot(function(snap){
      if(!snap.exists)return;
+     if(snap.data().pingAt&&snap.data().pingAt!==lastPing){
+      lastPing=snap.data().pingAt;cloudSync(true)}
      var b=+localStorage.getItem('majimag-cloud-base')||0;
      if(snap.data().updatedAt>b&&window.toast)
       toast('다른 기기에서 플레이 중이에요 · 이 기기는 저장하지 않아요');
@@ -20813,6 +20818,7 @@ init();
      if(document.hidden)cloudSync(true)});
     window.addEventListener('pagehide',function(){cloudSync(true)});
    }).catch(function(){});
+   },3000);
   });
   return;
  }
