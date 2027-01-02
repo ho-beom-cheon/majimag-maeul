@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <!-- 배포할 때 version.txt와 이 game-build 값을 같은 새 값으로 함께 바꾼다 -->
-<meta name="game-build" content="20270102-1658-ticket-warehouse">
+<meta name="game-build" content="20270102-1659-visits-window">
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2b2014">
@@ -221,16 +221,16 @@ select{min-height:44px;border-radius:10px;border:2px solid #c9a86f;background:#3
 #visitBadge{position:absolute;right:-6px;top:-6px;min-width:20px;padding:0 3px;border-radius:12px;background:#a83929;color:white;border:1px solid #ffc983;font:bold 12px/18px sans-serif}
 .useSummon{display:block;width:100%;margin-bottom:8px;overflow-wrap:anywhere}
 .useSummon:disabled,.visitCard button:disabled{opacity:.5}
-.visitCard{display:flex;align-items:center;gap:7px;padding:8px;margin-bottom:9px;border:1px solid var(--rc,#806748);border-radius:8px;background:#251f1b;color:#ffe1a3;font-size:13px;flex-wrap:wrap}
+.visitCard{display:flex;align-items:center;gap:10px;padding:10px 12px;margin-bottom:8px;border:1px solid var(--rc,#806748);border-left:5px solid var(--rc,#806748);border-radius:14px;background:#3a352f;color:#f3e9d2;font-size:14px;flex-wrap:wrap}
 @media(max-width:480px){
  .visitCard{display:grid;grid-template-columns:64px 1fr auto}
  .visitCard img,.visitCard span{grid-row:1/3}
  .visitCard button{grid-column:3}
 }
-.visitCard img{width:64px;height:76px;object-fit:contain;image-rendering:pixelated}
+.visitCard img{width:52px;height:62px;object-fit:contain;image-rendering:pixelated}
 .visitCard span{flex:1;line-height:1.5}
-.visitCard button{padding:9px 7px;background:#514139;color:#fff2d5;border:1px solid #987957;border-radius:5px;font-size:13px}
-.visitCard .welcome{background:#36593d;border-color:#88af75}
+.visitCard button{padding:10px 12px;background:#2e2a26;color:#f3e9d2;border:1px solid #6b5d4a;border-radius:10px;font-size:13px;font-weight:700}
+.visitCard .welcome{background:#c9972f;border-color:#c9972f;color:#241c10}
 .gridRes{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
 .resCard{--rc:#a8a092;--top:#3a3630;--bot:#262320;position:relative;border:2px solid var(--rc);border-radius:10px;
  box-shadow:inset 0 0 0 2px #1d150e,inset 0 0 0 3.5px rgba(238,224,192,.7);
