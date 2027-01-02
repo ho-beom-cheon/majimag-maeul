@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <!-- 배포할 때 version.txt와 이 game-build 값을 같은 새 값으로 함께 바꾼다 -->
-<meta name="game-build" content="20270102-2137-visit-badge-back">
+<meta name="game-build" content="20270102-2140-right-small">
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2b2014">
@@ -2212,6 +2212,12 @@ select.hallBtn option{background:#2e2a26;color:#f3e9d2}
 
 #zoomCtl #visitBtn{clip-path:none;overflow:visible}
 #visitBadge{right:-4px;top:-4px;z-index:2}
+
+/* 우측 버튼 축소 정렬 (2027-01-02) */
+#zoomCtl{align-items:flex-end;gap:6px}
+#zoomCtl button{width:46px;height:36px;font-size:13px}
+#zoomCtl .foldBtn{width:46px;height:24px}
+#zoomCtl #visitBtn svg{width:20px;height:20px}
 </style>
 </head>
 <body>
