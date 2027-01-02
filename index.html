@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <!-- 배포할 때 version.txt와 이 game-build 값을 같은 새 값으로 함께 바꾼다 -->
-<meta name="game-build" content="20270102-2121-top-ui-pixel-hq">
+<meta name="game-build" content="20270102-2122-visit-icon">
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2b2014">
@@ -2184,6 +2184,8 @@ select.hallBtn option{background:#2e2a26;color:#f3e9d2}
 .cur,#residentCount,#globalDiffBtn,#gear,#zoomCtl button{color:#ffe9b8;text-shadow:2px 2px 0 rgba(0,0,0,.75)}
 #zoomCtl button.on{background:linear-gradient(180deg,#c9972f 0,#c9972f 3px,#8a6a24 3px,#6b4f1a calc(100% - 3px),#3a2a0c calc(100% - 3px));box-shadow:inset 0 0 0 2px #f2c14e,inset 0 0 0 4px #4a3510,0 5px 12px rgba(0,0,0,.55);color:#fff8e6}
 #zoomCtl .dragHandle{color:#d8b878}
+
+#zoomCtl #visitBtn{display:grid;place-items:center}
 </style>
 </head>
 <body>
@@ -2231,7 +2233,7 @@ setTimeout(function(){done=true},12000);})();
 
 <div id="zoomCtl">
   <button id="speedBtn" aria-label="게임 속도 전환" aria-pressed="false">×1</button>
-  <button id="visitBtn">새 주민<span id="visitBadge">0</span></button>
+  <button id="visitBtn" aria-label="새 주민"><svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><circle cx="10" cy="8" r="4"/><path d="M2 21c.7-4.4 4-6.6 8-6.6s7.3 2.2 8 6.6z"/><path d="M18.5 4v6M15.5 7h6" stroke="currentColor" stroke-width="2.4" fill="none"/></svg><span id="visitBadge">0</span></button>
 </div>
 
 <div id="regionCard" role="dialog" aria-label="지역 정보"></div>
