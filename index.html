@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <!-- 배포할 때 version.txt와 이 game-build 값을 같은 새 값으로 함께 바꾼다 -->
-<meta name="game-build" content="20270102-1605-cloud-cost">
+<meta name="game-build" content="20270102-1656-offline-window">
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2b2014">
@@ -17544,17 +17544,28 @@ function showOfflineReport(){
  showSheet('<div class="sheetHead"><span class="sheetTitle">'+
   '마을을 비운 동안</span><button class="closeBtn" id="sheetClose" '+
   'aria-label="닫기">✕</button></div>'+
-  '<p class="gfxDesc">비운 시간 '+dur(r.awayMs)+'<br>정산 시간 '+
-  dur(settled)+(r.capped?' (최대 12시간)':'')+
-  ' · 효율 70% (실제 반영 '+dur(settled*OFFLINE.EFFICIENCY)+')</p>'+
-  '<div class="facRow"><span class="grow t1">골드</span><b>'+
-  exact(r.gold)+'</b></div>'+
-  '<div class="facRow"><span class="grow t1">크리스탈</span><b>'+
-  exact(r.crystal)+'</b></div>'+
+  '<div style="display:flex;gap:8px;margin:4px 0 12px">'+
+  '<span style="flex:1;text-align:center;background:#3a352f;border-radius:999px;padding:7px 4px;font-size:13px">비운 시간 <b>'+dur(r.awayMs)+'</b></span>'+
+  '<span style="flex:1;text-align:center;background:#3a352f;border-radius:999px;padding:7px 4px;font-size:13px">정산 '+dur(settled)+(r.capped?' (최대 12시간)':'')+' · 효율 70%</span></div>'+
+  '<div style="position:relative;display:flex;gap:8px;overflow:hidden;border-radius:14px">'+
+  '<div style="flex:1;background:#3a352f;border:1px solid #c9972f;border-radius:14px;padding:14px;text-align:center">'+
+  '<div style="font-size:13px;color:#d8c9a3">골드</div><b style="font-size:22px;color:#f2c14e">'+exact(r.gold)+'</b></div>'+
+  '<div style="flex:1;background:#3a352f;border:1px solid #7fb8d8;border-radius:14px;padding:14px;text-align:center">'+
+  '<div style="font-size:13px;color:#bcd9ea">크리스탈</div><b style="font-size:22px;color:#9fd4f2">'+exact(r.crystal)+'</b></div>'+
+  '<canvas id="offlineBurst" width="640" height="160" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none"></canvas></div>'+
   '<button class="actBtn" id="offlineOk" '+
-  'style="width:100%;min-height:52px;margin-top:14px">받기</button>',
+  'style="width:100%;min-height:52px;margin-top:14px;background:#c9972f;color:#241c10;font-weight:800">받기</button>',
   'offline','offline');
  $('#offlineOk').onclick=function(){closeSheet();maybeOnboarding()};
+ (function(){var cv=document.getElementById('offlineBurst');if(!cv)return;
+  var cx=cv.getContext('2d'),ps=[],cols=['#f2c14e','#9fd4f2','#fff3c4','#c9972f'];
+  for(var i=0;i<90;i++)ps.push({x:320,y:80,vx:(Math.random()-.5)*11,vy:-Math.random()*7-2,
+   s:3+Math.random()*5,c:cols[i%4],l:1});
+  (function tick(){cx.clearRect(0,0,640,160);var alive=false;
+   ps.forEach(function(q){if(q.l<=0)return;alive=true;q.x+=q.vx;q.y+=q.vy;q.vy+=.35;q.l-=.016;
+    cx.globalAlpha=Math.max(0,q.l);cx.fillStyle=q.c;
+    cx.fillRect(q.x,q.y,q.s,q.s)});cx.globalAlpha=1;
+   if(alive)requestAnimationFrame(tick)})();})();
 }
 /* 단계3 막힘 안내·다음 목표 + 일괄 처리 (그늘이 직접, 구체안 ③④):
    다음 목표 1개만 상시 표시하고 바로가기는 화면 이동까지만 한다.
