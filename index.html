@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <!-- 배포할 때 version.txt와 이 game-build 값을 같은 새 값으로 함께 바꾼다 -->
-<meta name="game-build" content="20270102-2107-session-kick">
+<meta name="game-build" content="20270102-2112-top-ui-game">
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2b2014">
@@ -2141,6 +2141,18 @@ select.hallBtn option{background:#2e2a26;color:#f3e9d2}
 .craftIcoWrap .goodsIco{width:60px;height:60px}
 .craftHead{align-items:center}
 .craftDesc{padding:8px 12px!important;margin-top:8px}
+
+/* UI 상단 게임형 (2027-01-02) */
+#curBar{height:44px;padding:0 14px 0 8px;border-radius:14px;border:2px solid #6b5a3e;background:linear-gradient(180deg,rgba(62,52,40,.96),rgba(38,32,26,.96));box-shadow:0 4px 14px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,236,196,.25)}
+.cur{font-size:15px;font-weight:900;color:#fff3d6;text-shadow:0 1px 2px rgba(0,0,0,.8);padding:4px 9px}
+.cur .ico{width:22px;height:22px;filter:drop-shadow(0 2px 2px rgba(0,0,0,.6))}
+#residentCount{font-weight:900;color:#fff3d6}
+#globalDiffBtn{border-radius:12px;border:2px solid #6b5a3e;background:linear-gradient(180deg,rgba(62,52,40,.96),rgba(38,32,26,.96));box-shadow:0 4px 12px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,236,196,.22);font-weight:900;padding:8px 12px}
+#gear{width:52px;height:52px;border-radius:16px;border:2px solid #6b5a3e;background:linear-gradient(180deg,rgba(62,52,40,.96),rgba(38,32,26,.96));color:#ffe9b8;box-shadow:0 4px 14px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,236,196,.25)}
+#zoomCtl{gap:8px}
+#zoomCtl button{width:60px;height:46px;border-radius:14px;border:2px solid #6b5a3e;background:linear-gradient(180deg,rgba(62,52,40,.96),rgba(38,32,26,.96));color:#fff3d6;font-weight:900;font-size:14px;box-shadow:0 4px 12px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,236,196,.22)}
+#zoomCtl button.on{background:linear-gradient(180deg,#8a6a2f,#6b4f1e);border-color:#f2c14e;color:#fff8e6}
+#zoomCtl button:active,#gear:active,#globalDiffBtn:active{transform:translateY(2px);box-shadow:0 2px 6px rgba(0,0,0,.5)}
 </style>
 </head>
 <body>
