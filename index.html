@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <!-- 배포할 때 version.txt와 이 game-build 값을 같은 새 값으로 함께 바꾼다 -->
-<meta name="game-build" content="20270102-2116-right-buttons">
+<meta name="game-build" content="20270102-2117-top-ui-brass">
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2b2014">
@@ -2172,6 +2172,12 @@ select.hallBtn option{background:#2e2a26;color:#f3e9d2}
 #zoomCtl button{width:52px;height:40px;font-size:14px}
 #zoomCtl{touch-action:none;cursor:grab}
 #zoomCtl .dragHandle{height:16px;display:grid;place-items:center;color:#8a6a42;font-size:11px;letter-spacing:2px;user-select:none}
+
+/* UI 상단 나무·황동 판타지 강하게 (2027-01-02) */
+#curBar,#globalDiffBtn,#gear,#zoomCtl button{border-radius:10px;border:3px solid #b08a3e;outline:2px solid #3a2a12;outline-offset:0;background:repeating-linear-gradient(93deg,rgba(255,220,160,.06) 0 3px,transparent 3px 9px),linear-gradient(180deg,#5d4630,#3d2c1c 55%,#2e2114);box-shadow:0 5px 14px rgba(0,0,0,.6),inset 0 2px 0 rgba(255,226,170,.45),inset 0 -3px 0 rgba(0,0,0,.45);color:#ffe9b8}
+.cur,#residentCount,#globalDiffBtn,#gear,#zoomCtl button{color:#ffe9b8;text-shadow:0 2px 3px rgba(0,0,0,.85)}
+#zoomCtl button.on{background:repeating-linear-gradient(93deg,rgba(255,240,200,.12) 0 3px,transparent 3px 9px),linear-gradient(180deg,#a07c33,#6b4f1e);border-color:#f2c14e;color:#fff8e6}
+#zoomCtl .dragHandle{color:#d8b878}
 </style>
 </head>
 <body>
