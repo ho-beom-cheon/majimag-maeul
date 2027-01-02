@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <!-- 배포할 때 version.txt와 이 game-build 값을 같은 새 값으로 함께 바꾼다 -->
-<meta name="game-build" content="20270102-1713-title-full">
+<meta name="game-build" content="20270102-1714-custom-dropdown">
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2b2014">
@@ -2130,6 +2130,11 @@ select.hallBtn option{background:#2e2a26;color:#f3e9d2}
 .selBar select{font-size:13px!important;min-height:32px!important}
 .facTitle{margin:-12px -12px 0;padding-left:56px;padding-right:56px}
 .facTitle .closeBtn{right:8px}
+.facTitle .closeBtn{top:50%;margin-top:-16px;width:32px;height:32px;flex-basis:32px;right:10px}
+.customDrop{position:fixed;z-index:99;background:#2e2a26;border:1px solid #c9972f;border-radius:12px;padding:4px;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+.customDrop button{display:block;width:100%;text-align:center;background:transparent;border:0;color:#f3e9d2;padding:9px 14px;font-size:14px;border-radius:8px}
+.customDrop button.on{background:#c9972f;color:#241c10;font-weight:800}
+.customDrop button:disabled{opacity:.35}
 </style>
 </head>
 <body>
@@ -20872,6 +20877,24 @@ init();
    encodeURIComponent('https://ho-beom-cheon.github.io/majimag-maeul/')+'&response_type=code';
  };
 })();
+</script>
+<script>
+document.addEventListener('mousedown',function(e){
+ var sel=e.target.closest?e.target.closest('select.diffSelect'):null;
+ if(!sel)return;e.preventDefault();
+ var old=document.querySelector('.customDrop');if(old)old.remove();
+ var r=sel.getBoundingClientRect(),m=document.createElement('div');
+ m.className='customDrop';m.style.left=r.left+'px';m.style.top=(r.bottom+4)+'px';m.style.width=r.width+'px';
+ Array.prototype.forEach.call(sel.options,function(o){
+  var b=document.createElement('button');b.type='button';b.textContent=o.textContent;
+  if(o.selected)b.className='on';b.disabled=o.disabled;
+  b.onclick=function(){sel.value=o.value;m.remove();
+   sel.dispatchEvent(new Event('change',{bubbles:true}))};
+  m.appendChild(b)});
+ document.body.appendChild(m);
+ setTimeout(function(){document.addEventListener('mousedown',function h(ev){
+  if(!m.contains(ev.target)){m.remove();document.removeEventListener('mousedown',h)}})},0);
+},true);
 </script>
 </body>
 </html>
