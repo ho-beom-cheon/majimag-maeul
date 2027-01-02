@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <!-- 배포할 때 version.txt와 이 game-build 값을 같은 새 값으로 함께 바꾼다 -->
-<meta name="game-build" content="20270102-1656-offline-window">
+<meta name="game-build" content="20270102-1657-summon-direct">
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2b2014">
@@ -11715,10 +11715,19 @@ function decideVisit(v,accept){
  refreshVisit();saveGame();
 }
 function buySummon(t){
+ checkVisit();
+ if(visitQueue.length>=VISIT_LIMIT)return toast(
+  '주민 대기 목록이 가득 찼어요 ('+VISIT_LIMIT+'/'+VISIT_LIMIT+
+  ') · 대기 주민을 받거나 돌려보내 비운 뒤 다시 시도하세요');
  if(!spendDiamonds(t.price))return toast('다이아가 부족합니다');
- summonTickets[t.key]++;
- updateHud();saveGame();renderShop();
- $('#purchaseSuccess').showModal();
+ enqueueVisitor(t.weights);
+ refreshVisit();updateHud();saveGame();
+ var v=visitQueue[visitQueue.length-1];
+ if(v)summonFxWindow({grade:v.rarity,name:v.name,
+  color:(RARITY_STYLE[v.rarity]||{}).rc,
+  level:{NORMAL:0,RARE:1,UNIQUE:2,EPIC:3,LEGEND:4,GOD:5}[v.rarity]||0,
+  img:residentSprite(v),
+  sub:v.job+' · Lv.1 · 환생 '+joinRebirthForUnlocked()+'회 · 대기 목록에서 받을 수 있어요'});
 }
 function useSummon(t){
  checkVisit();
@@ -12774,7 +12783,7 @@ function renderShop(){
    return '<button class="shopStarter buySummon" style="box-shadow:inset 4px 0 0 '+RARITY_STYLE[t.key].rc+'">'+
     '<img src="assets/shop/ticket-'+t.key.toLowerCase()+'.webp" alt="">'+
     '<span class="grow"><span class="shopName">'+t.name+'</span>'+
-    '<span class="shopDesc" style="display:block">보유 '+summonTickets[t.key]+'장 · 새 주민 창에서 사용'+
+    '<span class="shopDesc" style="display:block">구매하면 바로 소환돼요'+
     '<span class="shopProb">'+Object.keys(t.weights).map(function(k){
      var total=Object.values(t.weights).reduce(function(a,b){return a+b},0);
      return '<i>'+k+' '+(t.weights[k]/total*100).toFixed(1)+'%</i>'}).join('')+
