@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <!-- 배포할 때 version.txt와 이 game-build 값을 같은 새 값으로 함께 바꾼다 -->
-<meta name="game-build" content="20270102-2135-no-upgrade-note">
+<meta name="game-build" content="20270102-2136-update-toast">
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2b2014">
@@ -2207,6 +2207,8 @@ select.hallBtn option{background:#2e2a26;color:#f3e9d2}
 .goodsStockBadge{display:none}
 
 .facUpgradeNote{display:none}
+
+#toast{white-space:pre-line;text-align:center}
 </style>
 </head>
 <body>
@@ -20778,7 +20780,7 @@ function checkGameBuild(){
     assignDrag||buildEdit;
    if(busy){setTimeout(reloadWhenIdle,5000);return}
    saveGame();
-   toast('새 버전으로 업데이트합니다');
+   toast('새 버전으로\n업데이트합니다');
    setTimeout(function(){location.reload()},700);
   })();
  }).catch(function(){});
