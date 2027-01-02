@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <!-- 배포할 때 version.txt와 이 game-build 값을 같은 새 값으로 함께 바꾼다 -->
-<meta name="game-build" content="20270102-1710-dropdown-small">
+<meta name="game-build" content="20270102-1711-dropdown-center">
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2b2014">
@@ -10390,7 +10390,7 @@ function gearBodyHtml(id,mode,topExtra){
     return '<option value="'+(j*15+weaponBaseIdx(diff))+'"'+
      (job===it.job?' selected':'')+'>'+job+'</option>';
    }).join('')+'</select>';
-  html+='<select class="hallBtn diffSelect selWide" style="flex:0 0 auto;width:110px;margin-left:auto" data-gear-diff-select="'+id+
+  html+='<select class="hallBtn diffSelect selWide" style="flex:0 0 auto;width:110px;margin-left:auto;text-align:center;text-align-last:center" data-gear-diff-select="'+id+
    '" aria-label="난이도 선택">'+
    DIFFS.slice(0,diffCount).map(function(dname,d){
     return '<option value="'+gearIdxOf(d,pair,jobOff)+'"'+
@@ -10405,7 +10405,7 @@ function gearBodyHtml(id,mode,topExtra){
     }).join(''))+'</select></div>';
  }else{
   html+='<div class="selBar">'+(topExtra||'')+
-   '<select class="hallBtn diffSelect selWide" style="flex:0 0 auto;width:110px;margin-left:auto" data-gear-diff-select="'+id+
+   '<select class="hallBtn diffSelect selWide" style="flex:0 0 auto;width:110px;margin-left:auto;text-align:center;text-align-last:center" data-gear-diff-select="'+id+
    '" aria-label="난이도 선택">'+
    DIFFS.map(function(dname,d){
     return '<option value="'+d+'"'+
